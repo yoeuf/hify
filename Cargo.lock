@@ -1679,6 +1679,7 @@ dependencies = [
  "bcrypt",
  "chrono",
  "dotenvy",
+ "http",
  "jsonwebtoken",
  "serde",
  "serde_json",

@@ -1,14 +1,14 @@
 {
-  "dependencies": {
-    "@tanstack/react-query": "^5.99.2",
-    "axios": "^1.15.1",
-    "lucide-react": "^1.8.0",
-    "react-router-dom": "^7.14.1",
-    "recharts": "^3.8.1",
-    "zustand": "^5.0.12"
-  },
-  "devDependencies": {
-    "@tailwindcss/vite": "^4.2.3",
-    "tailwindcss": "^4.2.3"
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "frontend-browser",
+    "desktop-app"
+  ],
+  "scripts": {
+    "dev:browser": "npm -w frontend-browser run dev",
+    "dev:desktop": "npm -w desktop-app run dev",
+    "build:browser": "npm -w frontend-browser run build",
+    "build:desktop": "npm -w desktop-app run build"
   }
 }

@@ -10,6 +10,7 @@ pub mod handlers;
 pub mod middleware;
 pub mod models;
 pub mod router;
+pub mod services;
 
 pub async fn start_server() -> Result<()> {
     dotenv().ok();
@@ -25,9 +26,17 @@ pub async fn start_server() -> Result<()> {
     let pool = db::init::create_pool(&database_url).await?;
     db::init::run_migrations(&pool).await?;
 
+    // State
+    let jwt_secret = env::var("JWT_SECRET")
+        .unwrap_or_else(|_| "dev_secret".to_string());
+    let state = router::AppState {
+        pool,
+        jwt_secret,
+    };
+
     // Routers
-    let public_app = router::create_public_router(pool.clone());
-    let admin_app = router::create_admin_router(pool);
+    let public_app = router::create_public_router(state.clone());
+    let admin_app = router::create_admin_router(state);
 
     // 🌐 BIND PUBLIC SERVER (Listens on all network interfaces)
     // Used by Sub-department managers accessing via browser over the LAN
