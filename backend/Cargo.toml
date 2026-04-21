@@ -1,7 +1,12 @@
 [package]
-name = "hify-server"
+name = "hify-core"
 version = "0.1.0"
 edition = "2024"
+
+[lib]
+name = "hify_core"
+path = "src/lib.rs"
+
 
 [dependencies]
 # HTTP framework
