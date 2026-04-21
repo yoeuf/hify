@@ -8,7 +8,6 @@ pub mod db;
 pub mod errors;
 pub mod handlers;
 pub mod middleware;
-pub mod models;
 pub mod router;
 pub mod services;
 
