@@ -1,9 +1,8 @@
-import React from "react";
 import ModelPage from "../components/ModelPage";
 import { api } from "../lib/api";
 import type { SystemLog } from "@hify/shared";
 
-const LogsPage: React.FC = () => {
+function LogsPage() {
   return (
     <ModelPage<SystemLog> 
       title="System Logs" resource="system-logs" apiMethods={api.systemLogs}

@@ -3,11 +3,9 @@ import { Upload } from "lucide-react";
 import { Button } from "@hify/ui";
 
 interface PersonImportProps {
-  onImportComplete: (msg: string) => void;
-  showMessage: (msg: string, type?: "success" | "error") => void;
 }
 
-export const PersonImport: React.FC<PersonImportProps> = ({ onImportComplete, showMessage }) => {
+export const PersonImport: React.FC<PersonImportProps> = () => {
   return (
     <div style={{ textAlign: 'center', padding: '20px' }}>
       <div style={{ 

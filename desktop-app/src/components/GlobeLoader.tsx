@@ -8,7 +8,6 @@ declare global {
   interface Window {
     d3: any;
     topojson: any;
-    GlobeLoader: any;
   }
 }
 
@@ -23,16 +22,10 @@ const GlobeLoader: React.FC = () => {
     let cancelled = false;
     const loadData = async () => {
       try {
-        // Wait a bit for window libs if they are still loading
-        let attempts = 0;
-        while ((!window.topojson || !window.d3) && attempts < 50) {
-            await new Promise(r => setTimeout(r, 100));
-            attempts++;
-        }
-
         if (!window.topojson || !window.d3) {
-            setError("Visualization libraries (D3/TopoJSON) failed to load.");
-            return;
+           // If they are missing immediately, we might be in an environment where they failed to load
+           setError("D3 or TopoJSON missing.");
+           return;
         }
 
         const topo = await fetch(COUNTRIES_URL).then((r) => r.json());
@@ -92,15 +85,13 @@ const GlobeLoader: React.FC = () => {
       const lambda = (elapsed * ROT_SPEED) % 360;
       projection.rotate([lambda, -12, 0]);
 
-      // Globe disc (subtle)
+      // Globe disc
       ctx.beginPath();
       path(sphere);
       ctx.fillStyle = "rgba(28, 26, 24, 0.04)";
       ctx.fill();
 
       // Countries
-      ctx.lineJoin = "round";
-      ctx.lineCap = "round";
       ctx.strokeStyle = "rgba(28, 26, 24, 0.78)";
       ctx.lineWidth = 0.55;
       ctx.beginPath();
@@ -109,26 +100,11 @@ const GlobeLoader: React.FC = () => {
 
       // Algeria
       if (algeria) {
-        ctx.save();
-        ctx.shadowColor = "oklch(0.62 0.21 27)";
-        ctx.shadowBlur = 10;
-        ctx.fillStyle = "oklch(0.62 0.21 27)";
+        ctx.fillStyle = "rgb(228, 36, 28)"; // Simplified color for testing
         ctx.beginPath();
         path(algeria);
         ctx.fill();
-        ctx.shadowBlur = 0;
-        ctx.strokeStyle = "oklch(0.48 0.18 27)";
-        ctx.lineWidth = 0.6;
-        ctx.stroke();
-        ctx.restore();
       }
-
-      // Sphere outline
-      ctx.beginPath();
-      ctx.arc(cx, cy, R, 0, Math.PI * 2);
-      ctx.strokeStyle = "rgba(28, 26, 24, 0.9)";
-      ctx.lineWidth = 0.8;
-      ctx.stroke();
 
       raf = requestAnimationFrame(draw);
     };
@@ -137,23 +113,12 @@ const GlobeLoader: React.FC = () => {
     return () => cancelAnimationFrame(raf);
   }, [land, algeria, sphere, error]);
 
-  if (error) {
-      return <div style={{ color: '#7a756e', fontSize: '12px' }}>{error}</div>;
-  }
-
-  if (!land) {
-      return <div style={{ color: '#7a756e', fontSize: '12px' }}>Loading Map...</div>;
-  }
+  if (error) return <div style={{ color: '#7a756e', fontSize: '10px' }}>{error}</div>;
+  if (!land) return <div style={{ color: '#7a756e', fontSize: '10px' }}>LOADING GLOBE...</div>;
 
   return (
-    <div className="loader-wrap" style={{ 
-        display: 'flex', 
-        justifyContent: 'center', 
-        alignItems: 'center', 
-        height: '200px', 
-        width: '200px' 
-    }}>
-      <canvas ref={canvasRef} aria-label="Loading" role="status" />
+    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '200px', width: '200px' }}>
+      <canvas ref={canvasRef} />
     </div>
   );
 }

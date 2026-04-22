@@ -13,6 +13,8 @@ import {
   Settings,
   ChevronDown,
   Clock,
+  Globe,
+  FileSpreadsheet,
   type LucideIcon,
 } from "lucide-react";
 
@@ -48,6 +50,7 @@ const GROUP_A: Tab[] = [
   { id: "trainings",   label: "Formations",      icon: GraduationCap, path: "/trainings" },
   { id: "personnel",   label: "Personnel",        icon: Users,         path: "/personnel"  },
   { id: "reports",     label: "Rapports",         icon: FileText,      path: "/reports"    },
+  { id: "import",      label: "Import",          icon: FileSpreadsheet, path: "/import"    },
 ];
 
 const GROUP_B: Tab[] = [
@@ -75,7 +78,7 @@ function Sep() {
       style={{
         width: 1,
         height: 22,
-        background: "rgba(10,10,11,0.08)",
+        background: "var(--nav-sep)",
         flexShrink: 0,
       }}
     />
@@ -110,9 +113,9 @@ function NavBtn({ tab, active, onSelect }: NavBtnProps) {
     background: isA
       ? `linear-gradient(135deg, ${ACCENT}, ${ACCENT_DARK})`
       : hovered
-      ? "rgba(10,10,11,0.05)"
+      ? "var(--nav-hover-bg)"
       : "transparent",
-    color: isA ? "#fff" : "rgba(10,10,11,0.65)",
+    color: isA ? "#fff" : "var(--nav-text-muted)",
     boxShadow: isA
       ? `0 6px 18px ${ACCENT}55, inset 0 1px 0 rgba(255,255,255,0.25)`
       : "none",
@@ -148,11 +151,84 @@ function NavBtn({ tab, active, onSelect }: NavBtnProps) {
   );
 }
 
-/* ── Live clock hook ────────────────────────────────────────────────── */
-function useLiveTime(): string {
-  const [time, setTime] = useState(() => formatTime(new Date()));
+/* ── Web app status hook ────────────────────────────────────────────── */
+const WEB_APP_URL = "http://localhost:5173";
+const ADMIN_API = "http://localhost:3001";
+
+type WebAppStatus = { online: boolean; starting: boolean; start: () => void };
+
+function useWebAppStatus(): WebAppStatus {
+  const [online, setOnline] = useState(false);
+  const [starting, setStarting] = useState(false);
+  const scheduleRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cancelledRef = useRef(false);
+
   useEffect(() => {
-    const tick = () => setTime(formatTime(new Date()));
+    cancelledRef.current = false;
+    let backoff = 4_000;
+
+    const schedule = (delay: number) => {
+      scheduleRef.current = setTimeout(check, delay);
+    };
+
+    async function check() {
+      try {
+        const res = await fetch(`${ADMIN_API}/api/webapp/status`);
+        const data = await res.json();
+        if (cancelledRef.current) return;
+        if (data.online) {
+          setOnline(true);
+          setStarting(false);
+          backoff = 4_000;
+          schedule(5_000);
+        } else {
+          setOnline(false);
+          backoff = Math.min(backoff * 2, 30_000);
+          schedule(backoff);
+        }
+      } catch {
+        if (cancelledRef.current) return;
+        setOnline(false);
+        backoff = Math.min(backoff * 2, 30_000);
+        schedule(backoff);
+      }
+    }
+
+    check();
+    return () => {
+      cancelledRef.current = true;
+      if (scheduleRef.current) clearTimeout(scheduleRef.current);
+    };
+  }, []);
+
+  const start = () => {
+    setStarting(true);
+    fetch(`${ADMIN_API}/api/webapp/start`, { method: "POST" }).catch(() => setStarting(false));
+    // Kick off faster polling to detect when it's ready
+    if (scheduleRef.current) clearTimeout(scheduleRef.current);
+    let attempts = 0;
+    const poll = async () => {
+      if (cancelledRef.current || attempts++ > 40) { setStarting(false); return; }
+      try {
+        const res = await fetch(`${ADMIN_API}/api/webapp/status`);
+        const data = await res.json();
+        if (data.online) { setOnline(true); setStarting(false); return; }
+      } catch { /* backend not up yet */ }
+      scheduleRef.current = setTimeout(poll, 1_500);
+    };
+    scheduleRef.current = setTimeout(poll, 2_000);
+  };
+
+  return { online, starting, start };
+}
+
+/* ── Live clock hook ────────────────────────────────────────────────── */
+type LiveTime = { day: string; time: string };
+
+function useLiveTime(): LiveTime {
+  const [value, setValue] = useState(() => formatTime(new Date()));
+  useEffect(() => {
+    const tick = () => setValue(formatTime(new Date()));
     tick();
     const now = new Date();
     const msToNextMinute =
@@ -167,14 +243,16 @@ function useLiveTime(): string {
       if (intervalId) clearInterval(intervalId);
     };
   }, []);
-  return time;
+  return value;
 }
 
-function formatTime(d: Date): string {
-  return new Intl.DateTimeFormat("fr-FR", {
+function formatTime(d: Date): LiveTime {
+  const day = new Intl.DateTimeFormat("fr-FR", { weekday: "short" }).format(d);
+  const time = new Intl.DateTimeFormat("fr-FR", {
     hour: "2-digit",
     minute: "2-digit",
   }).format(d);
+  return { day: day.replace(".", ""), time };
 }
 
 /* ── FloatingNav ────────────────────────────────────────────────────── */
@@ -195,7 +273,8 @@ export default function FloatingNav({
   const [yearOpen, setYearOpen] = useState<boolean>(false);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const yearRef = useRef<HTMLDivElement>(null);
-  const time = useLiveTime();
+  const { day, time } = useLiveTime();
+  const { online: webOnline, starting: webStarting, start: startWebApp } = useWebAppStatus();
 
   useEffect(() => {
     onVisibilityChange?.(visible);
@@ -276,10 +355,9 @@ export default function FloatingNav({
   };
 
   const glass: CSSProperties = {
-    background: "rgba(255,255,255,0.55)",
-    border: "1px solid rgba(255,255,255,0.7)",
-    boxShadow:
-      "0 1px 0 rgba(255,255,255,0.8) inset, 0 10px 30px rgba(10,10,11,0.08), 0 2px 6px rgba(10,10,11,0.04)",
+    background: "var(--glass-bg)",
+    border: "1px solid var(--glass-border)",
+    boxShadow: "var(--glass-shadow)",
     backdropFilter: "blur(24px) saturate(160%)",
     WebkitBackdropFilter: "blur(24px) saturate(160%)",
   };
@@ -339,7 +417,7 @@ export default function FloatingNav({
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            background: isLocked ? ACCENT : "rgba(10,10,11,0.04)",
+            background: isLocked ? ACCENT : "var(--nav-hover-bg)",
             color: isLocked ? "#fff" : ACCENT,
             transition: "all 280ms cubic-bezier(.34,1.56,.64,1)",
             boxShadow: isLocked ? `0 4px 12px ${ACCENT}55` : "none",
@@ -404,7 +482,7 @@ export default function FloatingNav({
                 gap: 10,
                 borderRadius: 18,
                 fontFamily: "inherit",
-                color: "rgba(10,10,11,0.85)",
+                color: "var(--nav-text)",
                 ...glass,
               }}
             >
@@ -413,7 +491,7 @@ export default function FloatingNav({
                   fontSize: 10,
                   letterSpacing: "0.18em",
                   textTransform: "uppercase",
-                  color: "rgba(10,10,11,0.5)",
+                  color: "var(--nav-text-muted)",
                   fontWeight: 700,
                   lineHeight: 1,
                 }}
@@ -432,7 +510,7 @@ export default function FloatingNav({
               <ChevronDown
                 size={14}
                 style={{
-                  color: "rgba(10,10,11,0.5)",
+                  color: "var(--nav-text-muted)",
                   transform: yearOpen ? "rotate(180deg)" : "none",
                   transition: "transform 280ms",
                 }}
@@ -448,9 +526,9 @@ export default function FloatingNav({
                   minWidth: 200,
                   padding: 6,
                   borderRadius: 14,
-                  background: "rgba(255,255,255,0.9)",
-                  border: "1px solid rgba(255,255,255,0.9)",
-                  boxShadow: "0 20px 60px rgba(10,10,11,0.18)",
+                  background: "var(--glass-bg)",
+                  border: "1px solid var(--glass-border)",
+                  boxShadow: "var(--shadow-xl)",
                   backdropFilter: "blur(24px) saturate(160%)",
                   WebkitBackdropFilter: "blur(24px) saturate(160%)",
                   zIndex: 20,
@@ -480,7 +558,7 @@ export default function FloatingNav({
                         justifyContent: "space-between",
                         gap: 12,
                         background: isY ? `${ACCENT}11` : "transparent",
-                        color: isY ? ACCENT : "rgba(10,10,11,0.85)",
+                        color: isY ? ACCENT : "var(--nav-text)",
                         fontSize: 13,
                         fontWeight: 600,
                         fontFamily: "inherit",
@@ -488,7 +566,7 @@ export default function FloatingNav({
                       }}
                       onMouseEnter={(e) => {
                         if (!isY)
-                          e.currentTarget.style.background = "rgba(10,10,11,0.04)";
+                          e.currentTarget.style.background = "var(--nav-hover-bg)";
                       }}
                       onMouseLeave={(e) => {
                         if (!isY) e.currentTarget.style.background = "transparent";
@@ -513,7 +591,91 @@ export default function FloatingNav({
           </div>
         )}
 
-        {/* Time chip (was date) */}
+        {/* Web app CTA */}
+        <button
+          type="button"
+          onClick={() => webOnline ? window.open(WEB_APP_URL, "_blank") : !webStarting && startWebApp()}
+          title={webOnline ? "Ouvrir l'application web" : webStarting ? "Démarrage en cours…" : "Démarrer l'application web"}
+          style={{
+            appearance: "none",
+            cursor: "pointer",
+            height: 56,
+            padding: "0 18px",
+            display: "flex",
+            alignItems: "center",
+            gap: 10,
+            borderRadius: 18,
+            border: "none",
+            fontFamily: "inherit",
+            color: "var(--nav-text)",
+            transition: "opacity 400ms ease",
+            ...glass,
+            ...sharedSlide,
+          }}
+        >
+          <div
+            style={{
+              width: 28,
+              height: 28,
+              borderRadius: 8,
+              background: webOnline ? "#22c55e22" : webStarting ? `${ACCENT}15` : "var(--nav-hover-bg)",
+              color: webOnline ? "#22c55e" : webStarting ? ACCENT : "var(--nav-text-muted)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              transition: "background 400ms ease, color 400ms ease",
+            }}
+          >
+            {webStarting ? (
+              <div style={{
+                width: 10, height: 10, borderRadius: "50%",
+                border: `2px solid currentColor`,
+                borderTopColor: "transparent",
+                animation: "webAppSpin 0.7s linear infinite",
+              }} />
+            ) : (
+              <Globe size={14} />
+            )}
+          </div>
+          <div style={{ lineHeight: 1 }}>
+            <div
+              style={{
+                fontSize: 10,
+                letterSpacing: "0.18em",
+                textTransform: "uppercase",
+                color: webOnline ? "#22c55e" : webStarting ? ACCENT : "var(--nav-text-muted)",
+                fontWeight: 700,
+                marginBottom: 4,
+                display: "flex",
+                alignItems: "center",
+                gap: 5,
+                transition: "color 400ms ease",
+              }}
+            >
+              <div
+                style={{
+                  width: 5,
+                  height: 5,
+                  borderRadius: "50%",
+                  background: webOnline ? "#22c55e" : webStarting ? ACCENT : "var(--nav-text-muted)",
+                  transition: "background 400ms ease",
+                  flexShrink: 0,
+                  animation: webStarting ? "webAppPulse 1s ease infinite" : "none",
+                }}
+              />
+              {webOnline ? "En ligne" : webStarting ? "Démarrage…" : "Démarrer"}
+            </div>
+            <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: "-0.01em", fontVariantNumeric: "tabular-nums" }}>
+              localhost:5173
+            </div>
+          </div>
+          <style>{`
+            @keyframes webAppSpin { to { transform: rotate(360deg); } }
+            @keyframes webAppPulse { 0%,100% { opacity:1; } 50% { opacity:0.3; } }
+          `}</style>
+        </button>
+
+        {/* Time chip */}
         <div
           style={{
             height: 56,
@@ -522,11 +684,7 @@ export default function FloatingNav({
             alignItems: "center",
             gap: 10,
             borderRadius: 18,
-            fontSize: 13,
-            fontWeight: 700,
-            letterSpacing: "-0.005em",
-            color: "rgba(10,10,11,0.85)",
-            fontVariantNumeric: "tabular-nums",
+            color: "var(--nav-text)",
             ...glass,
             ...sharedSlide,
           }}
@@ -545,7 +703,30 @@ export default function FloatingNav({
           >
             <Clock size={14} />
           </div>
-          <span>{time}</span>
+          <div style={{ lineHeight: 1 }}>
+            <div
+              style={{
+                fontSize: 10,
+                letterSpacing: "0.18em",
+                textTransform: "uppercase",
+                color: "var(--nav-text-muted)",
+                fontWeight: 700,
+                marginBottom: 2,
+              }}
+            >
+              {day}
+            </div>
+            <div
+              style={{
+                fontSize: 13,
+                fontWeight: 700,
+                letterSpacing: "-0.01em",
+                fontVariantNumeric: "tabular-nums",
+              }}
+            >
+              {time}
+            </div>
+          </div>
         </div>
       </div>
     </>

@@ -1,25 +1,10 @@
 import React, { useState } from 'react';
 import Button from './Button';
 
-export interface TabItem {
-  id: string;
-  label: string;
-  icon?: React.ReactNode;
-  badge?: string | number;
-  content: React.ReactNode;
-}
-
-export interface TabsProps {
-  tabs: TabItem[];
-  defaultValue?: string;
-  onChange?: (id: string) => void;
-  className?: string;
-}
-
-const Tabs: React.FC<TabsProps> = ({ tabs, defaultValue, onChange, className = '' }) => {
+const Tabs = ({ tabs, defaultValue, onChange, className = '' }) => {
   const [activeTab, setActiveTab] = useState(defaultValue || (tabs.length > 0 ? tabs[0].id : null));
 
-  const handleTabChange = (id: string) => {
+  const handleTabChange = (id) => {
     setActiveTab(id);
     if (onChange) onChange(id);
   };
@@ -34,7 +19,7 @@ const Tabs: React.FC<TabsProps> = ({ tabs, defaultValue, onChange, className = '
               key={tab.id}
               variant="ghost"
               onClick={() => handleTabChange(tab.id)}
-              className={`!flex-1 !min-w-[120px] !flex !items-center !justify-center !gap-2 !rounded-[10px] !px-4 !py-2.5 !text-xs !font-bold !uppercase !tracking-wider !transition-all !duration-300 !ease-in-out !whitespace-nowrap !h-auto ${
+              className={`!flex-1 !min-w-[120px] !flex !items-center !justify-center !gap-2 !rounded-[10px] !px-4 !py-2.5 !text-xs !font-bold !uppercase !tracking-wider !transition-all !duration-300 !ease-in-out !whitespace-nowrap !h-auto !font-bold ${
                 isActive 
                   ? '!bg-[var(--elevated)] !text-[var(--text-primary)] !shadow-[var(--shadow-sm)]' 
                   : '!text-[var(--text-muted)] hover:!text-[var(--text-primary)] hover:!bg-[var(--background)] hover:!scale-[1.02]'

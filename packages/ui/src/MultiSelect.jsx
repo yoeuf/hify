@@ -1,26 +1,9 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronDown, Search, X, Check, Users } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
 import Button from './Button';
 
-export interface MultiSelectOption {
-  value: string | number;
-  label: string;
-  subLabel?: string;
-}
-
-export interface MultiSelectProps {
-  options?: MultiSelectOption[];
-  value?: (string | number)[];
-  onChange: (value: (string | number)[]) => void;
-  placeholder?: string;
-  label?: string;
-  icon?: LucideIcon;
-  className?: string;
-}
-
-const MultiSelect: React.FC<MultiSelectProps> = ({
+export default function MultiSelect({
   options = [],
   value = [],
   onChange,
@@ -28,12 +11,12 @@ const MultiSelect: React.FC<MultiSelectProps> = ({
   label,
   icon: Icon = Users,
   className = ""
-}) => {
+}) {
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState("");
-  const [dropdownStyle, setDropdownStyle] = useState<React.CSSProperties>({});
-  const triggerRef = useRef<HTMLDivElement>(null);
-  const dropdownRef = useRef<HTMLDivElement>(null);
+  const [dropdownStyle, setDropdownStyle] = useState({});
+  const triggerRef = useRef(null);
+  const dropdownRef = useRef(null);
 
   const selectedOptions = useMemo(() => 
     options.filter(opt => value.includes(opt.value)),
@@ -68,9 +51,9 @@ const MultiSelect: React.FC<MultiSelectProps> = ({
     if (!isOpen) return;
     updatePosition();
 
-    const handleClose = (e: MouseEvent) => {
-      if (triggerRef.current && !triggerRef.current.contains(e.target as Node) &&
-          dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+    const handleClose = (e) => {
+      if (triggerRef.current && !triggerRef.current.contains(e.target) &&
+          dropdownRef.current && !dropdownRef.current.contains(e.target)) {
         setIsOpen(false);
         setSearch("");
       }
@@ -86,19 +69,19 @@ const MultiSelect: React.FC<MultiSelectProps> = ({
     };
   }, [isOpen]);
 
-  const toggleOption = (optValue: string | number) => {
+  const toggleOption = (optValue) => {
     const newValue = value.includes(optValue) 
       ? value.filter(v => v !== optValue) 
       : [...value, optValue];
     onChange(newValue);
   };
 
-  const removeSelected = (e: React.MouseEvent, optValue: string | number) => {
+  const removeSelected = (e, optValue) => {
     e.stopPropagation();
     onChange(value.filter(v => v !== optValue));
   };
 
-  const clearAll = (e: React.MouseEvent) => {
+  const clearAll = (e) => {
     e.stopPropagation();
     onChange([]);
   };
@@ -220,6 +203,4 @@ const MultiSelect: React.FC<MultiSelectProps> = ({
       {dropdownEl}
     </div>
   );
-};
-
-export default MultiSelect;
+}

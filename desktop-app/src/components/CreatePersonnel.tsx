@@ -123,10 +123,7 @@ export default function CreatePersonnel({ onRefresh, onClose, sousDirections, bu
             </h3>
             <Badge variant="primary">Nouveau</Badge>
           </div>
-          <PersonImport 
-            onImportComplete={(msg) => triggerToast(msg, "success")} 
-            showMessage={(msg, type) => triggerToast(msg, type === 'success' ? 'success' : 'error')} 
-          />
+          <PersonImport />
         </div>
 
         {/* Manual Form */}
@@ -146,7 +143,7 @@ export default function CreatePersonnel({ onRefresh, onClose, sousDirections, bu
                 <Input 
                   icon={User}
                   value={personne.name} 
-                  onChange={e => setPersonne({...personne, name: e.target.value})} 
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPersonne({...personne, name: e.target.value})} 
                   required 
                   placeholder="ex. Benali Mohamed"
                 />
@@ -157,7 +154,7 @@ export default function CreatePersonnel({ onRefresh, onClose, sousDirections, bu
                 <Input 
                   icon={Briefcase}
                   value={personne.speciality} 
-                  onChange={e => setPersonne({...personne, speciality: e.target.value})} 
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPersonne({...personne, speciality: e.target.value})} 
                   placeholder="ex. Technicien"
                 />
               </div>
@@ -166,35 +163,35 @@ export default function CreatePersonnel({ onRefresh, onClose, sousDirections, bu
                 label="Grade"
                 options={gradeOptions}
                 value={personne.grade}
-                onChange={val => setPersonne({...personne, grade: String(val)})}
+                onChange={(val: string | number) => setPersonne({...personne, grade: String(val)})}
               />
 
               <Select 
                 label="Sous-Direction"
                 options={sdOptions}
                 value={personne.department_id}
-                onChange={val => setPersonne({...personne, department_id: String(val)})}
+                onChange={(val: string | number) => setPersonne({...personne, department_id: String(val)})}
               />
 
               <Select 
                 label="Profil Budgétaire"
                 options={budgetOptions}
                 value={personne.budget_profile_id}
-                onChange={val => setPersonne({...personne, budget_profile_id: String(val)})}
+                onChange={(val: string | number) => setPersonne({...personne, budget_profile_id: String(val)})}
               />
 
               <Select 
                 label="Statut ATE"
                 options={ateOptions}
                 value={personne.ate_status}
-                onChange={val => setPersonne({...personne, ate_status: String(val)})}
+                onChange={(val: string | number) => setPersonne({...personne, ate_status: String(val)})}
               />
 
               <Select 
                 label="Actif"
                 options={activeOptions}
                 value={personne.is_active}
-                onChange={val => setPersonne({...personne, is_active: String(val)})}
+                onChange={(val: string | number) => setPersonne({...personne, is_active: String(val)})}
               />
 
               <div className="space-y-1.5">
@@ -203,7 +200,7 @@ export default function CreatePersonnel({ onRefresh, onClose, sousDirections, bu
                   type="date"
                   icon={Calendar}
                   value={personne.start_date} 
-                  onChange={e => setPersonne({...personne, start_date: e.target.value})} 
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPersonne({...personne, start_date: e.target.value})} 
                 />
               </div>
             </div>

@@ -1,10 +1,9 @@
-import React, { useState, useMemo, useCallback } from "react";
+import React, { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Search, RotateCcw, Building2, Users, GraduationCap, ArrowUpRight
 } from "lucide-react";
 import { Button } from "@hify/ui";
-import { CustomSelect } from "./CustomSelect";
 
 /* ── Types ──────────────────────────────────────────────────────────── */
 export interface Department {
@@ -44,24 +43,20 @@ export interface DepartmentCardViewProps {
 }
 
 /* ── Design Tokens ( Aurora Sync ) ───────────────────────────────────── */
-const ACCENT = "#E4241C";
-const INK = "#18160f";
-const PAPER = "#f4f1ec";
-const MUTED = "rgba(20,18,16,0.55)";
-const RULE = "rgba(20,18,16,0.08)";
+const RULE = "var(--border)";
 
 const T = {
-  bg: "#f7f5f0",
-  surface: "#ffffff",
-  elevated: "#fbfaf6",
-  ink: "#18160f",
-  ink2: "#4a463b",
-  muted: "#8a8374",
-  muted2: "#b8b3a4",
-  border: "rgba(24, 22, 15, 0.08)",
-  borderStrong: "rgba(24, 22, 15, 0.16)",
-  primary: "oklch(0.48 0.14 35)",
-} as const;
+  bg: "var(--background)",
+  surface: "var(--surface)",
+  elevated: "var(--elevated)",
+  ink: "var(--text-primary)",
+  ink2: "var(--text-secondary)",
+  muted: "var(--text-muted)",
+  muted2: "var(--text-muted2)",
+  border: "var(--border)",
+  borderStrong: "var(--border-strong)",
+  primary: "var(--primary)",
+};
 
 const serif = `'Instrument Serif', 'Iowan Old Style', Georgia, serif`;
 const sans = `'Inter', -apple-system, sans-serif`;

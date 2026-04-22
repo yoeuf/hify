@@ -3,7 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { 
   ArrowLeft, Building2, Users, GraduationCap, 
-  Target, Info, ArrowUpRight, BadgeCheck, Clock, MapPin
+  Target, Info, ArrowUpRight, Clock, MapPin
 } from "lucide-react";
 import { api } from "../../lib/api";
 import { Button } from "@hify/ui";
@@ -17,21 +17,21 @@ const RULE = "rgba(20,18,16,0.08)";
 
 const T = {
   bg: "#f7f5f0",
-  surface: "#ffffff",
-  elevated: "#fbfaf6",
-  ink: "#18160f",
-  ink2: "#4a463b",
-  muted: "#8a8374",
-  muted2: "#b8b3a4",
-  border: "rgba(24, 22, 15, 0.08)",
-  borderStrong: "rgba(24, 22, 15, 0.16)",
-  primary: "oklch(0.48 0.14 35)",
-  primarySoft: "oklch(0.95 0.03 35)",
-  ok: "oklch(0.58 0.12 155)",
-  okSoft: "oklch(0.95 0.04 155)",
-  warn: "oklch(0.72 0.14 65)",
-  warnSoft: "oklch(0.96 0.05 80)",
-} as const;
+  surface: "var(--surface)",
+  elevated: "var(--elevated)",
+  ink: "var(--text-primary)",
+  ink2: "var(--text-secondary)",
+  muted: "var(--text-muted)",
+  muted2: "var(--text-muted2)",
+  border: "var(--border)",
+  borderStrong: "var(--border-strong)",
+  primary: "var(--primary)",
+  primarySoft: "var(--primary-soft)",
+  ok: "var(--color-ok)",
+  okSoft: "var(--color-ok-soft)",
+  warn: "var(--color-warn)",
+  warnSoft: "var(--color-warn-soft)",
+};
 
 const serif = `'Instrument Serif', 'Iowan Old Style', Georgia, serif`;
 const sans = `'Inter', -apple-system, sans-serif`;
@@ -95,9 +95,16 @@ const DepartmentProfile: React.FC = () => {
   const departmentId = Number(id);
 
   // Parallel data fetching
-  const { data: department, isLoading: loadingDept, isError: errorDept } = useQuery({
+  const { 
+    data: department, 
+    isLoading: loadingDept, 
+    isError: errorDept,
+    error: deptError,
+    refetch: refetchDept
+  } = useQuery({
     queryKey: ["department", departmentId],
     queryFn: () => api.departments.get(departmentId),
+    enabled: !isNaN(departmentId),
   });
 
   const { data: employees, isLoading: loadingEmployees } = useQuery({
@@ -110,7 +117,7 @@ const DepartmentProfile: React.FC = () => {
     queryFn: api.trainingAssignments.list,
   });
 
-  const { data: trainings } = useQuery({
+  const { data: trainings, isLoading: loadingTrainings } = useQuery({
     queryKey: ["trainings"],
     queryFn: api.trainings.list,
   });
@@ -126,7 +133,17 @@ const DepartmentProfile: React.FC = () => {
     })),
   [assignments, trainings, departmentId]);
 
-  if (loadingDept || loadingEmployees || loadingAssignments) {
+  if (isNaN(departmentId)) {
+    return (
+      <div style={{ padding: '100px', textAlign: 'center', background: PAPER, minHeight: '100vh' }}>
+        <h2 style={{ fontFamily: serif, fontSize: 32, fontStyle: 'italic', color: ACCENT }}>ID Invalide</h2>
+        <p style={{ color: MUTED, marginTop: 12 }}>L'identifiant de l'unité est manquant ou incorrect.</p>
+        <Button variant="secondary" onClick={() => navigate('/departments')} style={{ marginTop: 24 }}>Retour à la liste</Button>
+      </div>
+    );
+  }
+
+  if (loadingDept || loadingEmployees || loadingAssignments || loadingTrainings) {
     return (
       <div style={{ padding: '100px', textAlign: 'center', background: PAPER, minHeight: '100vh' }}>
         <div className="loading-spinner"></div>
@@ -141,8 +158,13 @@ const DepartmentProfile: React.FC = () => {
     return (
       <div style={{ padding: '100px', textAlign: 'center', background: PAPER, minHeight: '100vh' }}>
         <h2 style={{ fontFamily: serif, fontSize: 32, fontStyle: 'italic', color: ACCENT }}>Erreur de chargement</h2>
-        <p style={{ color: MUTED, marginTop: 12 }}>Unité introuvable ou problème de connexion au serveur.</p>
-        <Button variant="secondary" onClick={() => navigate('/departments')} style={{ marginTop: 24 }}>Retour à la liste</Button>
+        <p style={{ color: MUTED, marginTop: 12 }}>
+          {deptError instanceof Error ? deptError.message : "Unité introuvable ou problème de connexion au serveur."}
+        </p>
+        <div style={{ display: 'flex', gap: 12, justifyContent: 'center', marginTop: 24 }}>
+          <Button variant="secondary" onClick={() => navigate('/departments')}>Retour à la liste</Button>
+          <Button variant="primary" onClick={() => refetchDept()}>Réessayer</Button>
+        </div>
       </div>
     );
   }

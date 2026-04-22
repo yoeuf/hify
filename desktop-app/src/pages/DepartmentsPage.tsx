@@ -4,7 +4,7 @@ import { api } from "../lib/api";
 import { DepartmentCardView, type Department, type Employee, type Training } from "../components/DepartmentCardView";
 
 const T = {
-  bg: "#f7f5f0",
+  bg: "var(--background)",
 };
 
 const DepartmentsPage: React.FC = () => {
@@ -45,7 +45,7 @@ const DepartmentsPage: React.FC = () => {
   const mappedEmployees: Employee[] = useMemo(() => (employees || []).map(e => ({
     id: e.id!,
     name: e.name,
-    department_id: e.department_id
+    department_id: e.department_id || ""
   })), [employees]);
 
   const mappedTrainings: Training[] = useMemo(() => (trainings || []).map(t => ({

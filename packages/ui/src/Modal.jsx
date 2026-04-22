@@ -3,16 +3,7 @@ import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import Button from './Button';
 
-export interface ModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  title?: string;
-  children: React.ReactNode;
-  footer?: React.ReactNode;
-  maxWidth?: string;
-}
-
-const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, footer, maxWidth = 'max-w-xl' }) => {
+const Modal = ({ isOpen, onClose, title, children, footer, maxWidth = 'max-w-xl' }) => {
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = 'hidden';

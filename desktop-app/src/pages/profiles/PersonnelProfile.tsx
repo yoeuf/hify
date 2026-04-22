@@ -2,8 +2,8 @@ import React, { useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { 
-  ArrowLeft, Calendar, Building2, GraduationCap, 
-  Activity, MapPin, BadgeCheck, Clock, User
+  ArrowLeft, Building2, GraduationCap, 
+  Activity, BadgeCheck, Clock, User
 } from "lucide-react";
 import { api } from "../../lib/api";
 import { Button } from "@hify/ui";
@@ -17,21 +17,21 @@ const RULE = "rgba(20,18,16,0.08)";
 
 const T = {
   bg: "#f7f5f0",
-  surface: "#ffffff",
-  elevated: "#fbfaf6",
-  ink: "#18160f",
-  ink2: "#4a463b",
-  muted: "#8a8374",
-  muted2: "#b8b3a4",
-  border: "rgba(24, 22, 15, 0.08)",
-  borderStrong: "rgba(24, 22, 15, 0.16)",
-  primary: "oklch(0.48 0.14 35)",
-  primarySoft: "oklch(0.95 0.03 35)",
-  ok: "oklch(0.58 0.12 155)",
-  okSoft: "oklch(0.95 0.04 155)",
-  warn: "oklch(0.72 0.14 65)",
-  warnSoft: "oklch(0.96 0.05 80)",
-} as const;
+  surface: "var(--surface)",
+  elevated: "var(--elevated)",
+  ink: "var(--text-primary)",
+  ink2: "var(--text-secondary)",
+  muted: "var(--text-muted)",
+  muted2: "var(--text-muted2)",
+  border: "var(--border)",
+  borderStrong: "var(--border-strong)",
+  primary: "var(--primary)",
+  primarySoft: "var(--primary-soft)",
+  ok: "var(--color-ok)",
+  okSoft: "var(--color-ok-soft)",
+  warn: "var(--color-warn)",
+  warnSoft: "var(--color-warn-soft)",
+};
 
 const serif = `'Instrument Serif', 'Iowan Old Style', Georgia, serif`;
 const sans = `'Inter', -apple-system, sans-serif`;
@@ -86,43 +86,50 @@ const PersonnelProfile: React.FC = () => {
   const employeeId = Number(id);
 
   // Fetch parallel data
-  const { data: employee, isLoading: loadingEmployee, isError: errorEmployee } = useQuery({
+  const { 
+    data: employee, 
+    isLoading: loadingEmployee, 
+    isError: errorEmployee,
+    error: employeeError,
+    refetch: refetchEmployee
+  } = useQuery({
     queryKey: ["employee", employeeId],
     queryFn: () => api.employees.get(employeeId),
+    enabled: !isNaN(employeeId),
   });
 
-  const { data: departments } = useQuery({
+  const { data: departments, isLoading: loadingDepts } = useQuery({
     queryKey: ["departments"],
     queryFn: api.departments.list,
   });
 
-  const { data: histories } = useQuery({
+  const { data: histories, isLoading: loadingHistories } = useQuery({
     queryKey: ["trainingHistories"],
     queryFn: api.trainingHistories.list,
   });
 
-  const { data: trainings } = useQuery({
+  const { data: trainings, isLoading: loadingTrainings } = useQuery({
     queryKey: ["trainings"],
     queryFn: api.trainings.list,
   });
 
-  const { data: programProgress } = useQuery({
+  const { data: programProgress, isLoading: loadingProgress } = useQuery({
     queryKey: ["programProgress"],
     queryFn: api.programProgress.list,
   });
 
-  const { data: programs } = useQuery({
+  const { data: programs, isLoading: loadingPrograms } = useQuery({
     queryKey: ["recurringPrograms"],
     queryFn: api.recurringPrograms.list,
   });
 
-  const isLoading = loadingEmployee;
+  const isLoading = loadingEmployee || loadingDepts || loadingHistories || loadingTrainings || loadingProgress || loadingPrograms;
 
   const employeeHistories = useMemo(() => {
     if (!histories || !trainings) return [];
     return histories.filter(h => h.employee_id === employeeId).map(h => ({
       ...h,
-      training: trainings.find(t => t.id === h.assignment_id) // This mapping might be simplified depending on actual DB structure
+      training: trainings.find(t => t.id === h.assignment_id)
     }));
   }, [histories, trainings, employeeId]);
 
@@ -133,6 +140,16 @@ const PersonnelProfile: React.FC = () => {
       program: programs.find(pr => pr.id === p.program_id)
     }));
   }, [programProgress, programs, employeeId]);
+
+  if (isNaN(employeeId)) {
+    return (
+      <div style={{ padding: '100px', textAlign: 'center', background: PAPER, minHeight: '100vh' }}>
+        <h2 style={{ fontFamily: serif, fontSize: 32, fontStyle: 'italic', color: ACCENT }}>ID Invalide</h2>
+        <p style={{ color: MUTED, marginTop: 12 }}>L'identifiant de l'agent est manquant ou incorrect.</p>
+        <Button variant="secondary" onClick={() => navigate('/personnel')} style={{ marginTop: 24 }}>Retour à la liste</Button>
+      </div>
+    );
+  }
 
   if (isLoading) {
     return (
@@ -149,8 +166,13 @@ const PersonnelProfile: React.FC = () => {
     return (
       <div style={{ padding: '100px', textAlign: 'center', background: PAPER, minHeight: '100vh' }}>
         <h2 style={{ fontFamily: serif, fontSize: 32, fontStyle: 'italic', color: ACCENT }}>Erreur de chargement</h2>
-        <p style={{ color: MUTED, marginTop: 12 }}>Agent introuvable ou problème de connexion au serveur.</p>
-        <Button variant="secondary" onClick={() => navigate('/personnel')} style={{ marginTop: 24 }}>Retour à la liste</Button>
+        <p style={{ color: MUTED, marginTop: 12 }}>
+          {employeeError instanceof Error ? employeeError.message : "Agent introuvable ou problème de connexion au serveur."}
+        </p>
+        <div style={{ display: 'flex', gap: 12, justifyContent: 'center', marginTop: 24 }}>
+          <Button variant="secondary" onClick={() => navigate('/personnel')}>Retour à la liste</Button>
+          <Button variant="primary" onClick={() => refetchEmployee()}>Réessayer</Button>
+        </div>
       </div>
     );
   }

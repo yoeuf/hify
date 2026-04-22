@@ -3,26 +3,17 @@ import { createPortal } from 'react-dom';
 import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
 import Button from './Button';
 
-export type ToastType = 'success' | 'error' | 'info';
-
-export interface ToastData {
-  message: string;
-  type: ToastType;
-  duration: number;
-  id: number;
-}
-
 // Custom event to trigger toasts from anywhere
-export const triggerToast = (message: string, type: ToastType = 'info', duration = 3000) => {
+export const triggerToast = (message, type = 'info', duration = 3000) => {
   const event = new CustomEvent('app-toast', { detail: { message, type, duration, id: Date.now() } });
   window.dispatchEvent(event);
 };
 
-export const ToastContainer: React.FC = () => {
-  const [toasts, setToasts] = useState<ToastData[]>([]);
+export const ToastContainer = () => {
+  const [toasts, setToasts] = useState([]);
 
   useEffect(() => {
-    const handleToast = (e: any) => {
+    const handleToast = (e) => {
       const toast = e.detail;
       setToasts(prev => [...prev, toast]);
       
@@ -37,7 +28,7 @@ export const ToastContainer: React.FC = () => {
     return () => window.removeEventListener('app-toast', handleToast);
   }, []);
 
-  const removeToast = (id: number) => {
+  const removeToast = (id) => {
     setToasts(prev => prev.filter(t => t.id !== id));
   };
 
@@ -53,12 +44,7 @@ export const ToastContainer: React.FC = () => {
   );
 };
 
-interface ToastItemProps {
-  toast: ToastData;
-  onClose: () => void;
-}
-
-const ToastItem: React.FC<ToastItemProps> = ({ toast, onClose }) => {
+const ToastItem = ({ toast, onClose }) => {
   const icons = {
     success: <CheckCircle2 size={18} className="text-[#059669]" />,
     error: <AlertCircle size={18} className="text-[var(--danger)]" />,

@@ -1,11 +1,6 @@
 import React from 'react';
 
-export interface SwitchProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  checked?: boolean;
-  onCheckedChange?: (checked: boolean) => void;
-}
-
-const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(({ className = '', checked, onCheckedChange, disabled = false, ...props }, ref) => {
+const Switch = React.forwardRef(({ className = '', checked, onCheckedChange, disabled = false, ...props }, ref) => {
   return (
     <button
       type="button"

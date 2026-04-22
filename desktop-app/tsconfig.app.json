@@ -14,9 +14,11 @@
     "moduleDetection": "force",
     "noEmit": true,
     "jsx": "react-jsx",
+    "allowJs": true,
     "paths": {
       "@hify/shared": ["../packages/shared/src/index.ts"],
-      "@hify/shared/*": ["../packages/shared/src/*/index.ts"]
+      "@hify/shared/*": ["../packages/shared/src/*/index.ts"],
+      "@ui/*": ["../packages/ui/src/*"]
     },
 
     /* Linting */

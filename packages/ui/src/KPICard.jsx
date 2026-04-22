@@ -1,24 +1,14 @@
 import React from 'react';
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
 
-export interface KPICardProps {
-  title: string;
-  value: string | number;
-  icon?: LucideIcon;
-  trend?: number;
-  trendLabel?: string;
-  color?: string;
-}
-
-const KPICard: React.FC<KPICardProps> = ({ 
+export default function KPICard({ 
   title, 
   value, 
   icon: Icon, 
   trend = 0,
   trendLabel = "vs mois précédent",
   color = "var(--primary)"
-}) => {
+}) {
   const isPositive = trend > 0;
   const isNegative = trend < 0;
 
@@ -61,6 +51,4 @@ const KPICard: React.FC<KPICardProps> = ({
       </div>
     </div>
   );
-};
-
-export default KPICard;
+}

@@ -1,17 +1,12 @@
 import React, { useState } from 'react';
-import { Download, FileText, FileSpreadsheet, FileJson } from 'lucide-react';
+import { Download, FileText, FileSpreadsheet, FileJson, Loader2 } from 'lucide-react';
 import Button from './Button';
 
-export interface ExportWidgetProps {
-  onExport?: (type: 'pdf' | 'excel' | 'json') => Promise<void> | void;
-  title?: string;
-}
-
-const ExportWidget: React.FC<ExportWidgetProps> = ({ onExport, title = "Exporter les données" }) => {
+export default function ExportWidget({ onExport, title = "Exporter les données" }) {
   const [isExporting, setIsExporting] = useState(false);
-  const [exportType, setExportType] = useState<'pdf' | 'excel' | 'json' | null>(null);
+  const [exportType, setExportType] = useState(null);
 
-  const handleExport = async (type: 'pdf' | 'excel' | 'json') => {
+  const handleExport = async (type) => {
     setIsExporting(true);
     setExportType(type);
     try {
@@ -66,6 +61,4 @@ const ExportWidget: React.FC<ExportWidgetProps> = ({ onExport, title = "Exporter
       </div>
     </div>
   );
-};
-
-export default ExportWidget;
+}

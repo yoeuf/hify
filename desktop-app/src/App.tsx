@@ -14,6 +14,8 @@ import PersonnelPage from "./pages/PersonnelPage";
 import ReportsPage from "./pages/ReportsPage";
 import SettingsPage from "./pages/SettingsPage";
 import LogsPage from "./pages/LogsPage";
+import UITweaks from "./pages/UITweaks";
+import DataImport from "./pages/DataImport";
 
 // ATE Pages
 import ATEDashboard from "./pages/ATE/ATEDashboard";
@@ -115,6 +117,8 @@ function AppContent() {
             <Route path="/reports" element={<ReportsPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/logs" element={<LogsPage />} />
+            <Route path="/ui-tweaks" element={<UITweaks />} />
+            <Route path="/import" element={<DataImport />} />
 
             <Route path="/ate" element={<ATEDashboard />} />
             <Route path="/ate/modules" element={<ModulesPage />} />

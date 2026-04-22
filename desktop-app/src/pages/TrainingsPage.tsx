@@ -3,12 +3,20 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api";
 import { FormationCardView, type Formation, type Instance } from "../components/FormationCardView";
 
+import { useNavigate } from "react-router-dom";
+import { FileSpreadsheet } from "lucide-react";
+import { Button } from "@hify/ui";
+
 const T = {
-  bg: "#f7f5f0",
+  bg: "var(--background)",
+  primary: "var(--primary)",
+  ink: "var(--text-primary)",
+  ink2: "var(--text-secondary)",
 };
 
 const TrainingsPage: React.FC = () => {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
 
   // Fetch all required data
   const { data: trainings, isLoading: loadingTrainings } = useQuery({
@@ -89,14 +97,26 @@ const TrainingsPage: React.FC = () => {
   }
 
   return (
-    <div style={{ background: T.bg, margin: '-32px -36px', minHeight: 'calc(100vh - 64px)' }}>
-      <FormationCardView 
-        data={mappedData}
-        sousDirections={mappedDepts}
-        annees={mappedYears}
-        activeAnneeId={activeAnneeId}
-        onRefresh={handleRefresh}
-      />
+    <div style={{ background: T.bg, margin: '-32px -36px', minHeight: 'calc(100vh - 64px)', display: 'flex', flexDirection: 'column' }}>
+      <div style={{ padding: '40px 48px 0', display: 'flex', justifyContent: 'flex-end' }}>
+        <Button 
+          variant="secondary" 
+          size="sm" 
+          onClick={() => navigate("/import")}
+          leftIcon={<FileSpreadsheet size={16} />}
+        >
+          Importer Plan de Formation
+        </Button>
+      </div>
+      <div style={{ flex: 1 }}>
+        <FormationCardView 
+          data={mappedData}
+          sousDirections={mappedDepts}
+          annees={mappedYears}
+          activeAnneeId={activeAnneeId}
+          onRefresh={handleRefresh}
+        />
+      </div>
     </div>
   );
 };

@@ -51,7 +51,7 @@ const Layout: React.FC = () => {
         transition: "padding-top 0.42s cubic-bezier(0.34, 1.56, 0.64, 1)",
         minHeight: '100vh'
       }}>
-        <div className="main-content-inner" style={{ background: 'white', borderRadius: '8px', padding: '24px', boxShadow: 'var(--shadow-sm)', minHeight: '200px' }}>
+        <div className="main-content-inner" style={{ background: 'var(--surface)', borderRadius: '8px', padding: '24px', boxShadow: 'var(--shadow-sm)', minHeight: '200px' }}>
           <Outlet />
         </div>
 

@@ -1,25 +1,12 @@
-import React, { useState, useRef, useEffect, useMemo } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown, Search, X, Check } from "lucide-react";
 
-export interface SelectOption {
-  value: string | number;
-  label: string;
-  subLabel?: string;
-}
-
-export interface SelectProps {
-  options?: SelectOption[];
-  value?: string | number;
-  onChange: (value: string | number) => void;
-  placeholder?: string;
-  label?: string;
-  searchable?: boolean;
-  className?: string;
-  error?: string | boolean;
-}
-
-const Select: React.FC<SelectProps> = ({ 
+/**
+ * Premium Select Component — Portal-based dropdown (never clipped by overflow)
+ * Options format: [{ value: 'v1', label: 'Label 1', subLabel: 'Subtitle' }]
+ */
+export default function Select({ 
   options = [], 
   value, 
   onChange, 
@@ -28,12 +15,12 @@ const Select: React.FC<SelectProps> = ({
   searchable = true,
   className = "",
   error = false
-}) => {
+}) {
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState("");
-  const [dropdownStyle, setDropdownStyle] = useState<React.CSSProperties>({});
-  const triggerRef = useRef<HTMLDivElement>(null);
-  const dropdownRef = useRef<HTMLDivElement>(null);
+  const [dropdownStyle, setDropdownStyle] = useState({});
+  const triggerRef = useRef(null);
+  const dropdownRef = useRef(null);
 
   const selectedOption = useMemo(() => 
     options.find(opt => String(opt.value) === String(value)),
@@ -70,10 +57,10 @@ const Select: React.FC<SelectProps> = ({
     if (!isOpen) return;
     updatePosition();
 
-    const handleClose = (e: MouseEvent) => {
+    const handleClose = (e) => {
       if (
-        triggerRef.current && !triggerRef.current.contains(e.target as Node) &&
-        dropdownRef.current && !dropdownRef.current.contains(e.target as Node)
+        triggerRef.current && !triggerRef.current.contains(e.target) &&
+        dropdownRef.current && !dropdownRef.current.contains(e.target)
       ) {
         setIsOpen(false);
         setSearch("");
@@ -91,7 +78,7 @@ const Select: React.FC<SelectProps> = ({
     };
   }, [isOpen]);
 
-  const handleSelect = (val: string | number) => {
+  const handleSelect = (val) => {
     onChange(val);
     setIsOpen(false);
     setSearch("");
@@ -201,9 +188,7 @@ const Select: React.FC<SelectProps> = ({
       </div>
 
       {dropdownEl}
-      {error && <p className="text-xs text-[var(--danger)] mt-1 ml-1">{typeof error === 'string' ? error : 'Erreur'}</p>}
+      {error && <p className="text-xs text-[var(--danger)] mt-1 ml-1">{error}</p>}
     </div>
   );
-};
-
-export default Select;
+}

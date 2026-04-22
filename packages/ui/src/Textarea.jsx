@@ -1,11 +1,6 @@
 import React from 'react';
 
-export interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
-  error?: string;
-  label?: string;
-}
-
-const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(({ className = '', error, label, ...props }, ref) => {
+const Textarea = React.forwardRef(({ className = '', error, label, ...props }, ref) => {
   return (
     <div className={`relative flex flex-col gap-1.5 w-full`}>
       {label && (

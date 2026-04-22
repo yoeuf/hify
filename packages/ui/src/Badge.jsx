@@ -1,10 +1,6 @@
 import React from 'react';
 
-export interface BadgeProps extends React.HTMLAttributes<HTMLDivElement> {
-  variant?: 'neutral' | 'primary' | 'success' | 'warning' | 'danger' | 'info';
-}
-
-const Badge = React.forwardRef<HTMLDivElement, BadgeProps>(({ className = '', variant = 'neutral', children, ...props }, ref) => {
+const Badge = React.forwardRef(({ className = '', variant = 'neutral', children, ...props }, ref) => {
   const baseClasses = 'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2';
   
   const variants = {

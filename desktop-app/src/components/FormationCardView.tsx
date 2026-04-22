@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  Search, RotateCcw, MapPin, Clock, ChevronDown, Info, X,
+  Search, RotateCcw, MapPin, Clock, ChevronDown, Info, X, FileSpreadsheet,
 } from "lucide-react";
 import { Button } from "@hify/ui";
 import { CustomSelect } from "./CustomSelect";
@@ -89,24 +89,24 @@ const fmtCompact = (n: number): string => {
 
 /* Tokens — match your theme or replace with tailwind classes */
 const T = {
-  bg: "#f7f5f0",
-  surface: "#ffffff",
-  elevated: "#fbfaf6",
-  ink: "#18160f",
-  ink2: "#4a463b",
-  muted: "#8a8374",
-  muted2: "#b8b3a4",
-  border: "rgba(24, 22, 15, 0.08)",
-  borderStrong: "rgba(24, 22, 15, 0.16)",
-  primary: "oklch(0.48 0.14 35)",
-  primarySoft: "oklch(0.95 0.03 35)",
-  primaryInk: "oklch(0.38 0.12 35)",
-  gold: "oklch(0.66 0.12 80)",
-  ok: "oklch(0.58 0.12 155)",
-  okSoft: "oklch(0.95 0.04 155)",
-  warn: "oklch(0.72 0.14 65)",
-  warnSoft: "oklch(0.96 0.05 80)",
-} as const;
+  bg: "var(--background)",
+  surface: "var(--surface)",
+  elevated: "var(--elevated)",
+  ink: "var(--text-primary)",
+  ink2: "var(--text-secondary)",
+  muted: "var(--text-muted)",
+  muted2: "var(--text-muted2)",
+  border: "var(--border)",
+  borderStrong: "var(--border-strong)",
+  primary: "var(--primary)",
+  primarySoft: "var(--primary-soft)",
+  primaryInk: "var(--primary-ink)",
+  gold: "var(--color-gold)",
+  ok: "var(--color-ok)",
+  okSoft: "var(--color-ok-soft)",
+  warn: "var(--color-warn)",
+  warnSoft: "var(--color-warn-soft)",
+};
 
 const serif = `'Instrument Serif', 'Iowan Old Style', Georgia, serif`;
 const sans = `'Inter', -apple-system, sans-serif`;

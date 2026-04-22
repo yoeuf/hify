@@ -5,7 +5,7 @@ import { PersonnelCardView, type Employee, type Department, type TrainingHistory
 import CreatePersonnel from "../components/CreatePersonnel";
 
 const T = {
-  bg: "#f7f5f0",
+  bg: "var(--background)",
 };
 
 const PersonnelPage: React.FC = () => {

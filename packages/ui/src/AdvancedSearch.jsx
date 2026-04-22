@@ -1,18 +1,8 @@
 import React, { useState } from 'react';
-import { Search, X, SlidersHorizontal } from 'lucide-react';
+import { Search, Filter, X, SlidersHorizontal } from 'lucide-react';
 import Button from './Button';
 
-export interface AdvancedSearchProps {
-  placeholder?: string;
-  onSearch?: (query: string) => void;
-  onFilterClick?: () => void;
-}
-
-const AdvancedSearch: React.FC<AdvancedSearchProps> = ({ 
-  placeholder = "Rechercher...", 
-  onSearch, 
-  onFilterClick 
-}) => {
+export default function AdvancedSearch({ placeholder = "Rechercher...", onSearch, onFilterClick }) {
   const [query, setQuery] = useState("");
 
   const handleClear = () => {
@@ -53,6 +43,4 @@ const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
       />
     </div>
   );
-};
-
-export default AdvancedSearch;
+}

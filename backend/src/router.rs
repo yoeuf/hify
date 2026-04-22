@@ -26,21 +26,35 @@ fn read_routes() -> Router<AppState> {
         .route("/api/my/training-histories",  get(handlers::auth::my_training_histories))
         // CORE
         .route("/api/years",           get(handlers::core::list_years))
+        .route("/api/years/:id",       get(handlers::core::get_year))
         .route("/api/departments",     get(handlers::core::list_departments))
+        .route("/api/departments/:id", get(handlers::core::get_department))
         .route("/api/budget-profiles", get(handlers::core::list_budget_profiles))
+        .route("/api/budget-profiles/:id", get(handlers::core::get_budget_profile))
         .route("/api/employees",       get(handlers::core::list_employees))
+        .route("/api/employees/:id",   get(handlers::core::get_employee))
         .route("/api/configurations",  get(handlers::core::list_configurations))
+        .route("/api/configurations/:id", get(handlers::core::get_configuration))
         // TRAINING
         .route("/api/trainings",            get(handlers::training::list_trainings))
+        .route("/api/trainings/:id",        get(handlers::training::get_training))
         .route("/api/training-assignments", get(handlers::training::list_training_assignments))
+        .route("/api/training-assignments/:id", get(handlers::training::get_training_assignment))
         .route("/api/training-histories",   get(handlers::training::list_training_histories))
+        .route("/api/training-histories/:id", get(handlers::training::get_training_history))
         // RECURRING
         .route("/api/recurring-programs",  get(handlers::recurring::list_recurring_programs))
+        .route("/api/recurring-programs/:id", get(handlers::recurring::get_recurring_program))
         .route("/api/program-progress",    get(handlers::recurring::list_program_progress))
+        .route("/api/program-progress/:id",get(handlers::recurring::get_program_progress))
         .route("/api/sessions",            get(handlers::recurring::list_sessions))
+        .route("/api/sessions/:id",        get(handlers::recurring::get_session))
         .route("/api/session-attendances", get(handlers::recurring::list_session_attendances))
+        .route("/api/session-attendances/:id", get(handlers::recurring::get_session_attendance))
         .route("/api/session-proofs",      get(handlers::recurring::list_session_proofs))
+        .route("/api/session-proofs/:id",  get(handlers::recurring::get_session_proof))
         .route("/api/teachers",            get(handlers::recurring::list_teachers))
+        .route("/api/teachers/:id",        get(handlers::recurring::get_teacher))
         // SYSTEM
         .route("/api/system-logs", get(handlers::system::list_logs))
 }
@@ -96,6 +110,9 @@ fn write_routes() -> Router<AppState> {
         // SYSTEM
         .route("/api/system-logs",     post(handlers::system::create_log))
         .route("/api/system-logs/:id", delete(handlers::system::delete_log))
+        // WEBAPP
+        .route("/api/webapp/status", get(handlers::webapp::status))
+        .route("/api/webapp/start",  post(handlers::webapp::start))
         // WEB USER MANAGEMENT (admin only)
         .route("/api/web-users",     get(handlers::auth::list_web_users))
         .route("/api/web-users",     post(handlers::auth::create_web_user))
