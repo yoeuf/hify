@@ -1,3 +1,4 @@
+pub mod auth;
 pub mod core;
 pub mod training;
 pub mod recurring;

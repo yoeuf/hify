@@ -27,6 +27,7 @@ import ModuleProfile from "./pages/profiles/ModuleProfile";
 // Action Pages
 import BudgetReallocation from "./pages/actions/BudgetReallocation";
 import FormationAssignment from "./pages/actions/FormationAssignment";
+import WebUsersPage from "./pages/WebUsersPage";
 
 // Legacy/Internal Models
 import ModelPage from "./components/ModelPage";
@@ -68,6 +69,9 @@ function App() {
             {/* Action Pages */}
             <Route path="/budget-reallocation" element={<BudgetReallocation />} />
             <Route path="/formation-assignment" element={<FormationAssignment />} />
+
+            {/* Web User Management */}
+            <Route path="/web-users" element={<WebUsersPage />} />
 
             {/* Internal/Legacy Routes (Optional, can be linked from other pages) */}
             <Route path="/years" element={

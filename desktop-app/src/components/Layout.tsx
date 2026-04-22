@@ -1,5 +1,6 @@
 import React from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
+import { invoke } from "@tauri-apps/api/core";
 
 interface NavItem {
   label: string;
@@ -23,6 +24,7 @@ const navSections: NavSection[] = [
       { label: "Reports & Export", path: "/reports", icon: "📋" },
       { label: "Settings", path: "/settings", icon: "⚙️" },
       { label: "Logs", path: "/logs", icon: "📜" },
+      { label: "Web Users", path: "/web-users", icon: "🌐" },
     ],
   },
   {
@@ -39,6 +41,9 @@ const navSections: NavSection[] = [
 const Layout: React.FC = () => {
   const location = useLocation();
   const [isOnline, setIsOnline] = React.useState<boolean | null>(null);
+  const [isWebOnline, setIsWebOnline] = React.useState<boolean>(false);
+  const [isStarting, setIsStarting] = React.useState<boolean>(false);
+  const [webError, setWebError] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     const checkStatus = async () => {
@@ -48,11 +53,33 @@ const Layout: React.FC = () => {
       } catch {
         setIsOnline(false);
       }
+
+      try {
+        const res = await fetch("http://localhost:5173", { mode: 'no-cors' });
+        setIsWebOnline(true);
+        setWebError(null); // Clear error if we detect it's back online
+      } catch {
+        setIsWebOnline(false);
+      }
     };
     checkStatus();
     const interval = setInterval(checkStatus, 5000);
     return () => clearInterval(interval);
   }, []);
+
+  const handleToggle = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const active = e.target.checked;
+    setIsStarting(true);
+    setWebError(null);
+    try {
+      await invoke("toggle_web_app", { active });
+    } catch (err) {
+      console.error("Failed to toggle web app:", err);
+      setWebError(String(err));
+    } finally {
+      setTimeout(() => setIsStarting(false), 2000);
+    }
+  };
 
   return (
     <div className="app-layout">
@@ -97,6 +124,57 @@ const Layout: React.FC = () => {
               ))}
             </div>
           ))}
+        </div>
+        
+        <div className="sidebar-footer">
+          <div className="cta-card" style={{ borderColor: webError ? 'var(--danger)' : undefined }}>
+            <div className="toggle-row">
+              <span className="toggle-label">Browser App</span>
+              <label className="switch">
+                <input 
+                  type="checkbox" 
+                  checked={isWebOnline} 
+                  onChange={handleToggle}
+                  disabled={isStarting}
+                />
+                <span className="slider"></span>
+              </label>
+            </div>
+            
+            {isWebOnline ? (
+              <>
+                <div className="cta-url">http://localhost:5173</div>
+                <button 
+                  className="btn-primary" 
+                  style={{ width: '100%', fontSize: '11px', padding: '8px', marginTop: '8px' }}
+                  onClick={() => window.open('http://localhost:5173', '_blank')}
+                >
+                  🚀 Launch
+                </button>
+              </>
+            ) : (
+              <div style={{ fontSize: '10px', color: webError ? 'var(--danger)' : 'var(--text-muted)', textAlign: 'center' }}>
+                {isStarting ? 'Starting...' : webError ? `⚠️ ${webError}` : 'Offline — Toggle to run'}
+              </div>
+            )}
+
+            {webError && !isWebOnline && !isStarting && (
+              <button 
+                onClick={() => setWebError(null)}
+                style={{ 
+                  background: 'none', 
+                  border: 'none', 
+                  color: 'var(--text-muted)', 
+                  fontSize: '9px', 
+                  textDecoration: 'underline', 
+                  cursor: 'pointer',
+                  marginTop: '4px' 
+                }}
+              >
+                Clear Error
+              </button>
+            )}
+          </div>
         </div>
       </nav>
       <main className="main-content">

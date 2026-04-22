@@ -204,6 +204,46 @@ pub struct Teacher {
 }
 
 // ============================================================
+// WEB USERS (sub-department managers, read-only access)
+// ============================================================
+
+/// Full row — never sent to clients (contains password_hash).
+#[derive(Debug, Clone, FromRow)]
+pub struct WebUser {
+    pub id: Option<i64>,
+    pub username: String,
+    pub password_hash: String,
+    pub department_id: i64,
+    pub is_active: bool,
+    pub created_at: Option<String>,
+}
+
+/// Safe view — password_hash stripped.
+#[derive(Debug, Serialize, Deserialize, Clone, FromRow)]
+pub struct WebUserView {
+    pub id: Option<i64>,
+    pub username: String,
+    pub department_id: i64,
+    pub is_active: bool,
+    pub created_at: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CreateWebUserRequest {
+    pub username: String,
+    pub password: String,
+    pub department_id: i64,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct UpdateWebUserRequest {
+    pub username: Option<String>,
+    pub password: Option<String>,
+    pub department_id: Option<i64>,
+    pub is_active: Option<bool>,
+}
+
+// ============================================================
 // UTILITY
 // ============================================================
 
