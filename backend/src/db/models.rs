@@ -155,13 +155,22 @@ pub struct RecurringProgram {
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, FromRow)]
-pub struct ProgramCertification {
+pub struct ProgramProgress {
     pub id: Option<i64>,
     pub employee_id: i64,
     pub program_id: i64,
-    pub last_completion_date: String,
-    pub expiry_date: String,
     pub is_current: bool,
+    pub expiry_date: Option<String>,
+    pub hours_count: f64,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, FromRow)]
+pub struct SessionProof {
+    pub id: Option<i64>,
+    pub session_id: i64,
+    pub file_path: String,
+    pub mime_type: Option<String>,
+    pub uploaded_at: String,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, FromRow)]

@@ -1,14 +1,40 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import Layout from "./components/Layout";
-import ModelPage from "./components/ModelPage";
 import "./App.css";
+
+// Pages
+import Dashboard from "./pages/Dashboard";
+import DepartmentsPage from "./pages/DepartmentsPage";
+import TrainingsPage from "./pages/TrainingsPage";
+import PersonnelPage from "./pages/PersonnelPage";
+import ReportsPage from "./pages/ReportsPage";
+import SettingsPage from "./pages/SettingsPage";
+import LogsPage from "./pages/LogsPage";
+
+// ATE Pages
+import ATEDashboard from "./pages/ATE/ATEDashboard";
+import ModulesPage from "./pages/ATE/ModulesPage";
+import TeachersPage from "./pages/ATE/TeachersPage";
+import SessionsPage from "./pages/ATE/SessionsPage";
+
+// Profile Pages
+import DepartmentProfile from "./pages/profiles/DepartmentProfile";
+import TrainingProfile from "./pages/profiles/TrainingProfile";
+import PersonnelProfile from "./pages/profiles/PersonnelProfile";
+import ModuleProfile from "./pages/profiles/ModuleProfile";
+
+// Action Pages
+import BudgetReallocation from "./pages/actions/BudgetReallocation";
+import FormationAssignment from "./pages/actions/FormationAssignment";
+
+// Legacy/Internal Models
+import ModelPage from "./components/ModelPage";
 import { api } from "./lib/api";
 import type { 
-  Year, Department, BudgetProfile, Employee, Configuration,
-  Training, TrainingAssignment, TrainingHistory,
-  RecurringProgram, ProgramCertification, Session, SessionAttendance, Teacher,
-  SystemLog
+  Year, BudgetProfile, Configuration,
+  TrainingAssignment, TrainingHistory,
+  ProgramProgress, SessionAttendance, SessionProof
 } from "@hify/shared";
 
 const queryClient = new QueryClient();
@@ -19,9 +45,31 @@ function App() {
       <BrowserRouter>
         <Routes>
           <Route element={<Layout />}>
-            <Route path="/" element={<Navigate to="/years" replace />} />
+            <Route path="/" element={<Dashboard />} />
             
-            {/* CORE */}
+            {/* Main Pages */}
+            <Route path="/departments" element={<DepartmentsPage />} />
+            <Route path="/departments/:id" element={<DepartmentProfile />} />
+            <Route path="/trainings" element={<TrainingsPage />} />
+            <Route path="/trainings/:id" element={<TrainingProfile />} />
+            <Route path="/personnel" element={<PersonnelPage />} />
+            <Route path="/personnel/:id" element={<PersonnelProfile />} />
+            <Route path="/reports" element={<ReportsPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/logs" element={<LogsPage />} />
+
+            {/* ATE */}
+            <Route path="/ate" element={<ATEDashboard />} />
+            <Route path="/ate/modules" element={<ModulesPage />} />
+            <Route path="/ate/modules/:id" element={<ModuleProfile />} />
+            <Route path="/ate/teachers" element={<TeachersPage />} />
+            <Route path="/ate/sessions" element={<SessionsPage />} />
+
+            {/* Action Pages */}
+            <Route path="/budget-reallocation" element={<BudgetReallocation />} />
+            <Route path="/formation-assignment" element={<FormationAssignment />} />
+
+            {/* Internal/Legacy Routes (Optional, can be linked from other pages) */}
             <Route path="/years" element={
               <ModelPage<Year> 
                 title="Year" resource="years" apiMethods={api.years}
@@ -29,15 +77,6 @@ function App() {
                 fields={[{ name: "value", label: "Year Value", type: "number" }]}
               />
             } />
-            
-            <Route path="/departments" element={
-              <ModelPage<Department> 
-                title="Department" resource="departments" apiMethods={api.departments}
-                columns={[{ header: "ID", accessor: "id" }, { header: "Name", accessor: "name" }]}
-                fields={[{ name: "name", label: "Name", type: "text" }]}
-              />
-            } />
-
             <Route path="/budget-profiles" element={
               <ModelPage<BudgetProfile> 
                 title="Budget Profile" resource="budget-profiles" apiMethods={api.budgetProfiles}
@@ -55,31 +94,6 @@ function App() {
                 ]}
               />
             } />
-
-            <Route path="/employees" element={
-              <ModelPage<Employee> 
-                title="Employee" resource="employees" apiMethods={api.employees}
-                columns={[
-                  { header: "ID", accessor: "id" }, { header: "Name", accessor: "name" },
-                  { header: "Grade", accessor: "grade" }, { header: "Active", accessor: (e) => e.is_active ? "Yes" : "No" }
-                ]}
-                fields={[
-                  { name: "name", label: "Name", type: "text" },
-                  { name: "speciality", label: "Speciality", type: "text" },
-                  { name: "grade", label: "Grade", type: "select", options: [
-                    { label: "Cadre", value: "cadre" }, { label: "Maitrise", value: "maitrise" }, { label: "Execution", value: "execution" }
-                  ]},
-                  { name: "department_id", label: "Department ID", type: "number" },
-                  { name: "budget_profile_id", label: "Budget Profile ID", type: "number" },
-                  { name: "ate_status", label: "ATE Status", type: "select", options: [
-                    { label: "None", value: "none" }, { label: "Active", value: "active" }, { label: "Inactive", value: "inactive" }
-                  ]},
-                  { name: "is_active", label: "Active", type: "boolean" },
-                  { name: "start_date", label: "Start Date", type: "date" },
-                ]}
-              />
-            } />
-
             <Route path="/configurations" element={
               <ModelPage<Configuration> 
                 title="Configuration" resource="configurations" apiMethods={api.configurations}
@@ -87,23 +101,6 @@ function App() {
                 fields={[{ name: "key", label: "Key", type: "text" }, { name: "value", label: "Value", type: "text" }]}
               />
             } />
-
-            {/* TRAINING */}
-            <Route path="/trainings" element={
-              <ModelPage<Training> 
-                title="Training" resource="trainings" apiMethods={api.trainings}
-                columns={[{ header: "ID", accessor: "id" }, { header: "Title", accessor: "title" }, { header: "Location", accessor: "location" }]}
-                fields={[
-                  { name: "title", label: "Title", type: "text" },
-                  { name: "location", label: "Location", type: "text" },
-                  { name: "category", label: "Category", type: "select", options: [
-                    { label: "Common", value: "common" }, { label: "Specific", value: "specific" }
-                  ]},
-                  { name: "is_internal", label: "Internal", type: "boolean" },
-                ]}
-              />
-            } />
-
             <Route path="/training-assignments" element={
               <ModelPage<TrainingAssignment> 
                 title="Training Assignment" resource="training-assignments" apiMethods={api.trainingAssignments}
@@ -124,7 +121,6 @@ function App() {
                 ]}
               />
             } />
-
             <Route path="/training-histories" element={
               <ModelPage<TrainingHistory> 
                 title="Training History" resource="training-histories" apiMethods={api.trainingHistories}
@@ -139,52 +135,26 @@ function App() {
                 ]}
               />
             } />
-
-            {/* RECURRING */}
-            <Route path="/recurring-programs" element={
-              <ModelPage<RecurringProgram> 
-                title="Recurring Program" resource="recurring-programs" apiMethods={api.recurringPrograms}
-                columns={[{ header: "ID", accessor: "id" }, { header: "Name", accessor: "name" }, { header: "Target Group", accessor: "target_group" }]}
-                fields={[
-                  { name: "name", label: "Name", type: "text" },
-                  { name: "target_group", label: "Target Group", type: "text" },
-                  { name: "hours", label: "Hours", type: "number" },
-                  { name: "recurrence_months", label: "Recurrence (Months)", type: "number" },
+            <Route path="/program-progress" element={
+              <ModelPage<ProgramProgress>
+                title="Program Progress" resource="program-progress" apiMethods={api.programProgress}
+                columns={[
+                  { header: "ID", accessor: "id" },
+                  { header: "Employee ID", accessor: "employee_id" },
+                  { header: "Program ID", accessor: "program_id" },
+                  { header: "Hours", accessor: "hours_count" },
+                  { header: "Current", accessor: (p) => p.is_current ? "Yes" : "No" },
+                  { header: "Expiry", accessor: "expiry_date" },
                 ]}
-              />
-            } />
-
-            <Route path="/program-certifications" element={
-              <ModelPage<ProgramCertification> 
-                title="Program Certification" resource="program-certifications" apiMethods={api.programCertifications}
-                columns={[{ header: "ID", accessor: "id" }, { header: "Employee ID", accessor: "employee_id" }, { header: "Expiry", accessor: "expiry_date" }]}
                 fields={[
                   { name: "employee_id", label: "Employee ID", type: "number" },
                   { name: "program_id", label: "Program ID", type: "number" },
-                  { name: "last_completion_date", label: "Last Completion", type: "date" },
-                  { name: "expiry_date", label: "Expiry Date", type: "date" },
+                  { name: "hours_count", label: "Hours Count", type: "number" },
                   { name: "is_current", label: "Current", type: "boolean" },
+                  { name: "expiry_date", label: "Expiry Date", type: "date" },
                 ]}
               />
             } />
-
-            <Route path="/sessions" element={
-              <ModelPage<Session> 
-                title="Session" resource="sessions" apiMethods={api.sessions}
-                columns={[{ header: "ID", accessor: "id" }, { header: "Program ID", accessor: "program_id" }, { header: "Date", accessor: "date" }]}
-                fields={[
-                  { name: "program_id", label: "Program ID", type: "number" },
-                  { name: "teacher_id", label: "Teacher ID", type: "number" },
-                  { name: "date", label: "Date", type: "date" },
-                  { name: "duration_minutes", label: "Duration (Min)", type: "number" },
-                  { name: "status", label: "Status", type: "select", options: [
-                    { label: "Scheduled", value: "scheduled" }, { label: "Completed", value: "completed" }, { label: "Cancelled", value: "cancelled" }
-                  ]},
-                  { name: "session_order", label: "Order", type: "number" },
-                ]}
-              />
-            } />
-
             <Route path="/session-attendances" element={
               <ModelPage<SessionAttendance> 
                 title="Session Attendance" resource="session-attendances" apiMethods={api.sessionAttendances}
@@ -196,36 +166,25 @@ function App() {
                 ]}
               />
             } />
-
-            <Route path="/teachers" element={
-              <ModelPage<Teacher> 
-                title="Teacher" resource="teachers" apiMethods={api.teachers}
-                columns={[{ header: "ID", accessor: "id" }, { header: "Name", accessor: "name" }, { header: "External", accessor: (t) => t.is_external ? "Yes" : "No" }]}
+            <Route path="/session-proofs" element={
+              <ModelPage<SessionProof>
+                title="Session Proof" resource="session-proofs" apiMethods={api.sessionProofs}
+                columns={[
+                  { header: "ID", accessor: "id" },
+                  { header: "Session ID", accessor: "session_id" },
+                  { header: "File", accessor: "file_path" },
+                  { header: "Uploaded", accessor: "uploaded_at" },
+                ]}
                 fields={[
-                  { name: "name", label: "Name", type: "text" },
-                  { name: "email", label: "Email", type: "text" },
-                  { name: "phone", label: "Phone", type: "text" },
-                  { name: "is_external", label: "External", type: "boolean" },
-                  { name: "employee_id", label: "Employee ID", type: "number" },
-                  { name: "is_active", label: "Active", type: "boolean" },
+                  { name: "session_id", label: "Session ID", type: "number" },
+                  { name: "file_path", label: "File Path", type: "text" },
+                  { name: "mime_type", label: "MIME Type", type: "text" },
+                  { name: "uploaded_at", label: "Uploaded At", type: "date" },
                 ]}
               />
             } />
 
-            <Route path="/system-logs" element={
-              <ModelPage<SystemLog> 
-                title="System Log" resource="system-logs" apiMethods={api.systemLogs}
-                columns={[{ header: "ID", accessor: "id" }, { header: "Action", accessor: "action" }, { header: "Timestamp", accessor: "timestamp" }]}
-                fields={[
-                  { name: "log_type", label: "Log Type", type: "select", options: [
-                    { label: "Import", value: "import" }, { label: "Audit", value: "audit" }, { label: "Attendance", value: "attendance" }, { label: "Reallocation", value: "reallocation" }
-                  ]},
-                  { name: "action", label: "Action", type: "text" },
-                  { name: "payload", label: "Payload (JSON)", type: "text" },
-                  { name: "timestamp", label: "Timestamp", type: "date" },
-                ]}
-              />
-            } />
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>
       </BrowserRouter>

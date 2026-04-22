@@ -1,6 +1,7 @@
 use sqlx::SqlitePool;
-use crate::db::models::{RecurringProgram, ProgramCertification, Session, SessionAttendance, Teacher};
-use anyhow::Result;
+use crate::db::models::{RecurringProgram, ProgramProgress, Session, SessionAttendance, SessionProof, Teacher};
+use anyhow::{Result, anyhow};
+use chrono::{NaiveDate, Months, Utc};
 
 // RECURRING PROGRAMS
 pub async fn list_recurring_programs(pool: &SqlitePool) -> Result<Vec<RecurringProgram>> {
@@ -25,24 +26,24 @@ pub async fn delete_recurring_program(pool: &SqlitePool, id: i64) -> Result<()> 
     Ok(())
 }
 
-// PROGRAM CERTIFICATIONS
-pub async fn list_program_certifications(pool: &SqlitePool) -> Result<Vec<ProgramCertification>> {
-    Ok(sqlx::query_as::<_, ProgramCertification>("SELECT * FROM program_certifications").fetch_all(pool).await?)
+// PROGRAM PROGRESS
+pub async fn list_program_progress(pool: &SqlitePool) -> Result<Vec<ProgramProgress>> {
+    Ok(sqlx::query_as::<_, ProgramProgress>("SELECT * FROM program_progress").fetch_all(pool).await?)
 }
-pub async fn create_program_certification(pool: &SqlitePool, pc: ProgramCertification) -> Result<ProgramCertification> {
-    let res = sqlx::query("INSERT INTO program_certifications (employee_id, program_id, last_completion_date, expiry_date, is_current) VALUES (?, ?, ?, ?, ?)")
-        .bind(pc.employee_id).bind(pc.program_id).bind(&pc.last_completion_date).bind(&pc.expiry_date).bind(pc.is_current)
+pub async fn create_program_progress(pool: &SqlitePool, pp: ProgramProgress) -> Result<ProgramProgress> {
+    let res = sqlx::query("INSERT INTO program_progress (employee_id, program_id, is_current, expiry_date, hours_count) VALUES (?, ?, ?, ?, ?)")
+        .bind(pp.employee_id).bind(pp.program_id).bind(pp.is_current).bind(&pp.expiry_date).bind(pp.hours_count)
         .execute(pool).await?;
-    Ok(ProgramCertification { id: Some(res.last_insert_rowid()), ..pc })
+    Ok(ProgramProgress { id: Some(res.last_insert_rowid()), ..pp })
 }
-pub async fn update_program_certification(pool: &SqlitePool, id: i64, pc: ProgramCertification) -> Result<ProgramCertification> {
-    sqlx::query("UPDATE program_certifications SET employee_id = ?, program_id = ?, last_completion_date = ?, expiry_date = ?, is_current = ? WHERE id = ?")
-        .bind(pc.employee_id).bind(pc.program_id).bind(&pc.last_completion_date).bind(&pc.expiry_date).bind(pc.is_current).bind(id)
+pub async fn update_program_progress(pool: &SqlitePool, id: i64, pp: ProgramProgress) -> Result<ProgramProgress> {
+    sqlx::query("UPDATE program_progress SET employee_id = ?, program_id = ?, is_current = ?, expiry_date = ?, hours_count = ? WHERE id = ?")
+        .bind(pp.employee_id).bind(pp.program_id).bind(pp.is_current).bind(&pp.expiry_date).bind(pp.hours_count).bind(id)
         .execute(pool).await?;
-    Ok(ProgramCertification { id: Some(id), ..pc })
+    Ok(ProgramProgress { id: Some(id), ..pp })
 }
-pub async fn delete_program_certification(pool: &SqlitePool, id: i64) -> Result<()> {
-    sqlx::query("DELETE FROM program_certifications WHERE id = ?")
+pub async fn delete_program_progress(pool: &SqlitePool, id: i64) -> Result<()> {
+    sqlx::query("DELETE FROM program_progress WHERE id = ?")
         .bind(id)
         .execute(pool).await?;
     Ok(())
@@ -79,18 +80,33 @@ pub async fn create_session_attendance(pool: &SqlitePool, sa: SessionAttendance)
     let res = sqlx::query("INSERT INTO session_attendances (session_id, employee_id, present) VALUES (?, ?, ?)")
         .bind(sa.session_id).bind(sa.employee_id).bind(sa.present)
         .execute(pool).await?;
-    Ok(SessionAttendance { id: Some(res.last_insert_rowid()), ..sa })
+    let created = SessionAttendance { id: Some(res.last_insert_rowid()), ..sa };
+    if let Some(program_id) = program_id_of_session(pool, created.session_id).await? {
+        recompute_employee_program(pool, created.employee_id, program_id).await?;
+    }
+    Ok(created)
 }
 pub async fn update_session_attendance(pool: &SqlitePool, id: i64, sa: SessionAttendance) -> Result<SessionAttendance> {
     sqlx::query("UPDATE session_attendances SET session_id = ?, employee_id = ?, present = ? WHERE id = ?")
         .bind(sa.session_id).bind(sa.employee_id).bind(sa.present).bind(id)
         .execute(pool).await?;
-    Ok(SessionAttendance { id: Some(id), ..sa })
+    let updated = SessionAttendance { id: Some(id), ..sa };
+    if let Some(program_id) = program_id_of_session(pool, updated.session_id).await? {
+        recompute_employee_program(pool, updated.employee_id, program_id).await?;
+    }
+    Ok(updated)
 }
 pub async fn delete_session_attendance(pool: &SqlitePool, id: i64) -> Result<()> {
+    let row: Option<(i64, i64)> = sqlx::query_as("SELECT session_id, employee_id FROM session_attendances WHERE id = ?")
+        .bind(id).fetch_optional(pool).await?;
     sqlx::query("DELETE FROM session_attendances WHERE id = ?")
         .bind(id)
         .execute(pool).await?;
+    if let Some((session_id, employee_id)) = row {
+        if let Some(program_id) = program_id_of_session(pool, session_id).await? {
+            recompute_employee_program(pool, employee_id, program_id).await?;
+        }
+    }
     Ok(())
 }
 
@@ -115,4 +131,129 @@ pub async fn delete_teacher(pool: &SqlitePool, id: i64) -> Result<()> {
         .bind(id)
         .execute(pool).await?;
     Ok(())
+}
+
+// SESSION PROOFS
+pub async fn list_session_proofs(pool: &SqlitePool) -> Result<Vec<SessionProof>> {
+    Ok(sqlx::query_as::<_, SessionProof>("SELECT * FROM session_proofs").fetch_all(pool).await?)
+}
+pub async fn create_session_proof(pool: &SqlitePool, sp: SessionProof) -> Result<SessionProof> {
+    let uploaded_at = if sp.uploaded_at.is_empty() {
+        Utc::now().format("%Y-%m-%d").to_string()
+    } else {
+        sp.uploaded_at.clone()
+    };
+    let res = sqlx::query("INSERT INTO session_proofs (session_id, file_path, mime_type, uploaded_at) VALUES (?, ?, ?, ?)")
+        .bind(sp.session_id).bind(&sp.file_path).bind(&sp.mime_type).bind(&uploaded_at)
+        .execute(pool).await?;
+    Ok(SessionProof { id: Some(res.last_insert_rowid()), uploaded_at, ..sp })
+}
+pub async fn update_session_proof(pool: &SqlitePool, id: i64, sp: SessionProof) -> Result<SessionProof> {
+    sqlx::query("UPDATE session_proofs SET session_id = ?, file_path = ?, mime_type = ?, uploaded_at = ? WHERE id = ?")
+        .bind(sp.session_id).bind(&sp.file_path).bind(&sp.mime_type).bind(&sp.uploaded_at).bind(id)
+        .execute(pool).await?;
+    Ok(SessionProof { id: Some(id), ..sp })
+}
+pub async fn delete_session_proof(pool: &SqlitePool, id: i64) -> Result<()> {
+    sqlx::query("DELETE FROM session_proofs WHERE id = ?")
+        .bind(id)
+        .execute(pool).await?;
+    Ok(())
+}
+
+// ============================================================
+// PROGRESS COMPUTATION
+// ============================================================
+
+async fn program_id_of_session(pool: &SqlitePool, session_id: i64) -> Result<Option<i64>> {
+    let row: Option<(i64,)> = sqlx::query_as("SELECT program_id FROM sessions WHERE id = ?")
+        .bind(session_id).fetch_optional(pool).await?;
+    Ok(row.map(|r| r.0))
+}
+
+/// Replays all attended, completed sessions for (employee, program) in date order,
+/// accumulating hours. Each time the running total reaches `program.hours`,
+/// marks a completed cycle: is_current=true, expiry = session_date + recurrence_months,
+/// resets hours_count to 0. Final state is upserted into program_progress.
+pub async fn recompute_employee_program(pool: &SqlitePool, employee_id: i64, program_id: i64) -> Result<ProgramProgress> {
+    let program: Option<RecurringProgram> = sqlx::query_as("SELECT * FROM recurring_programs WHERE id = ?")
+        .bind(program_id).fetch_optional(pool).await?;
+    let program = program.ok_or_else(|| anyhow!("program not found: {program_id}"))?;
+    let threshold = program.hours as f64;
+    let recurrence = program.recurrence_months;
+
+    let rows: Vec<(String, i32)> = sqlx::query_as(
+        "SELECT s.date, s.duration_minutes
+         FROM session_attendances sa
+         JOIN sessions s ON s.id = sa.session_id
+         WHERE sa.employee_id = ? AND s.program_id = ?
+           AND sa.present = 1 AND s.status = 'completed'
+         ORDER BY s.date ASC, s.id ASC",
+    )
+    .bind(employee_id).bind(program_id)
+    .fetch_all(pool).await?;
+
+    let mut hours: f64 = 0.0;
+    let mut is_current = false;
+    let mut expiry: Option<String> = None;
+
+    for (date_str, minutes) in rows {
+        hours += (minutes as f64) / 60.0;
+        if hours >= threshold && threshold > 0.0 {
+            is_current = true;
+            expiry = add_months(&date_str, recurrence);
+            hours = 0.0;
+        }
+    }
+
+    // Upsert
+    sqlx::query(
+        "INSERT INTO program_progress (employee_id, program_id, is_current, expiry_date, hours_count)
+         VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT(employee_id, program_id) DO UPDATE SET
+             is_current = excluded.is_current,
+             expiry_date = excluded.expiry_date,
+             hours_count = excluded.hours_count",
+    )
+    .bind(employee_id).bind(program_id).bind(is_current).bind(&expiry).bind(hours)
+    .execute(pool).await?;
+
+    let progress: ProgramProgress = sqlx::query_as(
+        "SELECT * FROM program_progress WHERE employee_id = ? AND program_id = ?",
+    )
+    .bind(employee_id).bind(program_id)
+    .fetch_one(pool).await?;
+
+    Ok(progress)
+}
+
+/// Rebuild program_progress rows for every employee who has attendance in this program.
+pub async fn recompute_program(pool: &SqlitePool, program_id: i64) -> Result<u64> {
+    sqlx::query("DELETE FROM program_progress WHERE program_id = ?")
+        .bind(program_id).execute(pool).await?;
+
+    let employees: Vec<(i64,)> = sqlx::query_as(
+        "SELECT DISTINCT sa.employee_id
+         FROM session_attendances sa
+         JOIN sessions s ON s.id = sa.session_id
+         WHERE s.program_id = ?",
+    )
+    .bind(program_id).fetch_all(pool).await?;
+
+    let mut count = 0u64;
+    for (employee_id,) in employees {
+        recompute_employee_program(pool, employee_id, program_id).await?;
+        count += 1;
+    }
+    Ok(count)
+}
+
+fn add_months(date_str: &str, months: i32) -> Option<String> {
+    let d = NaiveDate::parse_from_str(date_str, "%Y-%m-%d").ok()?;
+    let out = if months >= 0 {
+        d.checked_add_months(Months::new(months as u32))
+    } else {
+        d.checked_sub_months(Months::new((-months) as u32))
+    };
+    out.map(|x| x.format("%Y-%m-%d").to_string())
 }

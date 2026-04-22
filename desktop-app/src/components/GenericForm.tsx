@@ -10,10 +10,11 @@ export interface FieldConfig {
 interface GenericFormProps {
   fields: FieldConfig[];
   onSubmit: (data: any) => void;
+  onCancel?: () => void;
   title: string;
 }
 
-const GenericForm: React.FC<GenericFormProps> = ({ fields, onSubmit, title }) => {
+const GenericForm: React.FC<GenericFormProps> = ({ fields, onSubmit, onCancel, title }) => {
   const [formData, setFormData] = useState<any>({});
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
@@ -90,6 +91,11 @@ const GenericForm: React.FC<GenericFormProps> = ({ fields, onSubmit, title }) =>
           ))}
         </div>
         <div className="form-actions">
+          {onCancel && (
+            <button type="button" className="btn-secondary" onClick={onCancel}>
+              Cancel
+            </button>
+          )}
           <button type="submit" className="btn-primary">
             <span>＋</span>
             Create

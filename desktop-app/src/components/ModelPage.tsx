@@ -18,11 +18,15 @@ interface ModelPageProps<T> {
 
 function ModelPage<T extends { id?: number }>({ title, resource, apiMethods, columns, fields }: ModelPageProps<T>) {
   const queryClient = useQueryClient();
+  const [isModalOpen, setIsModalOpen] = React.useState(false);
   const { data, isLoading, error } = useQuery({ queryKey: [resource], queryFn: apiMethods.list });
 
   const createMutation = useMutation({
     mutationFn: apiMethods.create,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: [resource] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [resource] });
+      setIsModalOpen(false);
+    },
   });
 
   const deleteMutation = useMutation({
@@ -73,21 +77,35 @@ function ModelPage<T extends { id?: number }>({ title, resource, apiMethods, col
 
   return (
     <div className="model-page">
-      <div className="model-page-header">
-        <h1 className="model-page-title">
-          <span className="model-page-title-icon">📁</span>
-          {title} Management
-        </h1>
-        <p className="model-page-subtitle">
-          Create, view, and manage {title.toLowerCase()} records
-        </p>
+      <div className="model-page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+        <div>
+          <h1 className="model-page-title">
+            <span className="model-page-title-icon">📁</span>
+            {title} Management
+          </h1>
+          <p className="model-page-subtitle">
+            Create, view, and manage {title.toLowerCase()} records
+          </p>
+        </div>
+        <button className="btn-primary" onClick={() => setIsModalOpen(true)}>
+          ➕ Add New {title}
+        </button>
       </div>
+
       <div className="model-page-body">
-        <GenericForm
-          title={`Create New ${title}`}
-          fields={fields}
-          onSubmit={(data) => createMutation.mutate(data)}
-        />
+        {isModalOpen && (
+          <div className="modal-overlay" onClick={() => setIsModalOpen(false)}>
+            <div className="modal-content" onClick={e => e.stopPropagation()}>
+              <GenericForm
+                title={`Create New ${title}`}
+                fields={fields}
+                onSubmit={(data) => createMutation.mutate(data)}
+                onCancel={() => setIsModalOpen(false)}
+              />
+            </div>
+          </div>
+        )}
+        
         <GenericTable
           title={`${title} Records`}
           data={data || []}

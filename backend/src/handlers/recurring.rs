@@ -1,7 +1,7 @@
 use axum::{extract::{Path, State}, Json, response::IntoResponse, http::StatusCode};
 use crate::router::AppState;
 use crate::services;
-use crate::db::models::{RecurringProgram, ProgramCertification, Session, SessionAttendance, Teacher};
+use crate::db::models::{RecurringProgram, ProgramProgress, Session, SessionAttendance, SessionProof, Teacher};
 
 macro_rules! crud_handlers {
     ($name:ident, $model:ty, $list_fn:ident, $create_fn:ident, $update_fn:ident, $delete_fn:ident) => {
@@ -33,7 +33,15 @@ macro_rules! crud_handlers {
 }
 
 crud_handlers!(RecurringProgram, RecurringProgram, list_recurring_programs, create_recurring_program, update_recurring_program, delete_recurring_program);
-crud_handlers!(ProgramCertification, ProgramCertification, list_program_certifications, create_program_certification, update_program_certification, delete_program_certification);
+crud_handlers!(ProgramProgress, ProgramProgress, list_program_progress, create_program_progress, update_program_progress, delete_program_progress);
 crud_handlers!(Session, Session, list_sessions, create_session, update_session, delete_session);
 crud_handlers!(SessionAttendance, SessionAttendance, list_session_attendances, create_session_attendance, update_session_attendance, delete_session_attendance);
 crud_handlers!(Teacher, Teacher, list_teachers, create_teacher, update_teacher, delete_teacher);
+crud_handlers!(SessionProof, SessionProof, list_session_proofs, create_session_proof, update_session_proof, delete_session_proof);
+
+pub async fn recompute_program(State(state): State<AppState>, Path(id): Path<i64>) -> impl IntoResponse {
+    match services::recurring::recompute_program(&state.pool, id).await {
+        Ok(count) => (StatusCode::OK, Json(serde_json::json!({ "recomputed_employees": count }))).into_response(),
+        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+    }
+}

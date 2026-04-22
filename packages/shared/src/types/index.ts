@@ -78,13 +78,21 @@ export interface RecurringProgram {
   recurrence_months: number;
 }
 
-export interface ProgramCertification {
+export interface ProgramProgress {
   id?: number;
   employee_id: number;
   program_id: number;
-  last_completion_date: string;
-  expiry_date: string;
   is_current: boolean;
+  expiry_date?: string;
+  hours_count: number;
+}
+
+export interface SessionProof {
+  id?: number;
+  session_id: number;
+  file_path: string;
+  mime_type?: string;
+  uploaded_at: string;
 }
 
 export interface Session {

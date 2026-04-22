@@ -14,37 +14,24 @@ interface NavSection {
 
 const navSections: NavSection[] = [
   {
-    title: "Core",
+    title: "Main Pages",
     items: [
-      { label: "Years", path: "/years", icon: "📅" },
-      { label: "Departments", path: "/departments", icon: "🏢" },
-      { label: "Budget Profiles", path: "/budget-profiles", icon: "💰" },
-      { label: "Employees", path: "/employees", icon: "👤" },
-      { label: "Configurations", path: "/configurations", icon: "⚙️" },
+      { label: "Dashboard", path: "/", icon: "📊" },
+      { label: "Sub-Departments", path: "/departments", icon: "🏢" },
+      { label: "Formations", path: "/trainings", icon: "📚" },
+      { label: "Personnel", path: "/personnel", icon: "👤" },
+      { label: "Reports & Export", path: "/reports", icon: "📋" },
+      { label: "Settings", path: "/settings", icon: "⚙️" },
+      { label: "Logs", path: "/logs", icon: "📜" },
     ],
   },
   {
-    title: "Training",
+    title: "ATE",
     items: [
-      { label: "Trainings", path: "/trainings", icon: "📚" },
-      { label: "Assignments", path: "/training-assignments", icon: "📋" },
-      { label: "Histories", path: "/training-histories", icon: "📜" },
-    ],
-  },
-  {
-    title: "Recurring",
-    items: [
-      { label: "Programs", path: "/recurring-programs", icon: "🔄" },
-      { label: "Certifications", path: "/program-certifications", icon: "🏆" },
-      { label: "Sessions", path: "/sessions", icon: "🎯" },
-      { label: "Attendances", path: "/session-attendances", icon: "✅" },
-      { label: "Teachers", path: "/teachers", icon: "🎓" },
-    ],
-  },
-  {
-    title: "System",
-    items: [
-      { label: "Logs", path: "/system-logs", icon: "📊" },
+      { label: "ATE Dashboard", path: "/ate", icon: "📈" },
+      { label: "ATE Modules", path: "/ate/modules", icon: "🔄" },
+      { label: "ATE Teachers", path: "/ate/teachers", icon: "🎓" },
+      { label: "ATE Sessions", path: "/ate/sessions", icon: "🎯" },
     ],
   },
 ];
