@@ -9,6 +9,12 @@ pub async fn list_logs(State(state): State<AppState>) -> impl IntoResponse {
         Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
     }
 }
+pub async fn get_log(State(state): State<AppState>, Path(id): Path<i64>) -> impl IntoResponse {
+    match services::system::get_log(&state.pool, id).await {
+        Ok(item) => (StatusCode::OK, Json(item)).into_response(),
+        Err(e) => (StatusCode::NOT_FOUND, e.to_string()).into_response(),
+    }
+}
 pub async fn create_log(State(state): State<AppState>, Json(payload): Json<SystemLog>) -> impl IntoResponse {
     match services::system::create_log(&state.pool, payload).await {
         Ok(item) => (StatusCode::CREATED, Json(item)).into_response(),

@@ -7,6 +7,7 @@ use sqlx::FromRow;
 
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, sqlx::Type)]
 #[sqlx(rename_all = "snake_case")]
+#[serde(rename_all = "snake_case")]
 pub enum Grade {
     Cadre,     // C
     Maitrise,  // M
@@ -15,6 +16,7 @@ pub enum Grade {
 
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, sqlx::Type)]
 #[sqlx(rename_all = "snake_case")]
+#[serde(rename_all = "snake_case")]
 pub enum AteStatus {
     None,     // not an ATE (or recurring-program employee)
     Active,   // works in dispatch
@@ -23,6 +25,7 @@ pub enum AteStatus {
 
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, sqlx::Type)]
 #[sqlx(rename_all = "snake_case")]
+#[serde(rename_all = "snake_case")]
 pub enum TrainingCategory {
     Common,   // multiple departments share the same training event
     Specific, // single department only
@@ -30,6 +33,7 @@ pub enum TrainingCategory {
 
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, sqlx::Type)]
 #[sqlx(rename_all = "snake_case")]
+#[serde(rename_all = "snake_case")]
 pub enum AssignmentStatus {
     Pending,
     Approved,
@@ -41,6 +45,7 @@ pub enum AssignmentStatus {
 
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, sqlx::Type)]
 #[sqlx(rename_all = "snake_case")]
+#[serde(rename_all = "snake_case")]
 pub enum HistoryOutcome {
     Completed,
     Absent,
@@ -49,6 +54,7 @@ pub enum HistoryOutcome {
 
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, sqlx::Type)]
 #[sqlx(rename_all = "snake_case")]
+#[serde(rename_all = "snake_case")]
 pub enum SessionStatus {
     Scheduled,
     Completed,
@@ -57,6 +63,7 @@ pub enum SessionStatus {
 
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, sqlx::Type)]
 #[sqlx(rename_all = "snake_case")]
+#[serde(rename_all = "snake_case")]
 pub enum LogType {
     Import,
     Audit,

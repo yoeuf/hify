@@ -7,6 +7,9 @@ use chrono::{NaiveDate, Months, Utc};
 pub async fn list_recurring_programs(pool: &SqlitePool) -> Result<Vec<RecurringProgram>> {
     Ok(sqlx::query_as::<_, RecurringProgram>("SELECT * FROM recurring_programs").fetch_all(pool).await?)
 }
+pub async fn get_recurring_program(pool: &SqlitePool, id: i64) -> Result<RecurringProgram> {
+    Ok(sqlx::query_as::<_, RecurringProgram>("SELECT * FROM recurring_programs WHERE id = ?").bind(id).fetch_one(pool).await?)
+}
 pub async fn create_recurring_program(pool: &SqlitePool, rp: RecurringProgram) -> Result<RecurringProgram> {
     let res = sqlx::query("INSERT INTO recurring_programs (name, target_group, hours, recurrence_months) VALUES (?, ?, ?, ?)")
         .bind(&rp.name).bind(&rp.target_group).bind(rp.hours).bind(rp.recurrence_months)
@@ -29,6 +32,9 @@ pub async fn delete_recurring_program(pool: &SqlitePool, id: i64) -> Result<()> 
 // PROGRAM PROGRESS
 pub async fn list_program_progress(pool: &SqlitePool) -> Result<Vec<ProgramProgress>> {
     Ok(sqlx::query_as::<_, ProgramProgress>("SELECT * FROM program_progress").fetch_all(pool).await?)
+}
+pub async fn get_program_progress(pool: &SqlitePool, id: i64) -> Result<ProgramProgress> {
+    Ok(sqlx::query_as::<_, ProgramProgress>("SELECT * FROM program_progress WHERE id = ?").bind(id).fetch_one(pool).await?)
 }
 pub async fn create_program_progress(pool: &SqlitePool, pp: ProgramProgress) -> Result<ProgramProgress> {
     let res = sqlx::query("INSERT INTO program_progress (employee_id, program_id, is_current, expiry_date, hours_count) VALUES (?, ?, ?, ?, ?)")
@@ -53,6 +59,9 @@ pub async fn delete_program_progress(pool: &SqlitePool, id: i64) -> Result<()> {
 pub async fn list_sessions(pool: &SqlitePool) -> Result<Vec<Session>> {
     Ok(sqlx::query_as::<_, Session>("SELECT * FROM sessions").fetch_all(pool).await?)
 }
+pub async fn get_session(pool: &SqlitePool, id: i64) -> Result<Session> {
+    Ok(sqlx::query_as::<_, Session>("SELECT * FROM sessions WHERE id = ?").bind(id).fetch_one(pool).await?)
+}
 pub async fn create_session(pool: &SqlitePool, session: Session) -> Result<Session> {
     let res = sqlx::query("INSERT INTO sessions (program_id, teacher_id, date, duration_minutes, status, session_order) VALUES (?, ?, ?, ?, ?, ?)")
         .bind(session.program_id).bind(session.teacher_id).bind(&session.date).bind(session.duration_minutes).bind(&session.status).bind(session.session_order)
@@ -75,6 +84,9 @@ pub async fn delete_session(pool: &SqlitePool, id: i64) -> Result<()> {
 // SESSION ATTENDANCES
 pub async fn list_session_attendances(pool: &SqlitePool) -> Result<Vec<SessionAttendance>> {
     Ok(sqlx::query_as::<_, SessionAttendance>("SELECT * FROM session_attendances").fetch_all(pool).await?)
+}
+pub async fn get_session_attendance(pool: &SqlitePool, id: i64) -> Result<SessionAttendance> {
+    Ok(sqlx::query_as::<_, SessionAttendance>("SELECT * FROM session_attendances WHERE id = ?").bind(id).fetch_one(pool).await?)
 }
 pub async fn create_session_attendance(pool: &SqlitePool, sa: SessionAttendance) -> Result<SessionAttendance> {
     let res = sqlx::query("INSERT INTO session_attendances (session_id, employee_id, present) VALUES (?, ?, ?)")
@@ -114,6 +126,9 @@ pub async fn delete_session_attendance(pool: &SqlitePool, id: i64) -> Result<()>
 pub async fn list_teachers(pool: &SqlitePool) -> Result<Vec<Teacher>> {
     Ok(sqlx::query_as::<_, Teacher>("SELECT * FROM teachers").fetch_all(pool).await?)
 }
+pub async fn get_teacher(pool: &SqlitePool, id: i64) -> Result<Teacher> {
+    Ok(sqlx::query_as::<_, Teacher>("SELECT * FROM teachers WHERE id = ?").bind(id).fetch_one(pool).await?)
+}
 pub async fn create_teacher(pool: &SqlitePool, teacher: Teacher) -> Result<Teacher> {
     let res = sqlx::query("INSERT INTO teachers (name, email, phone, is_external, employee_id, is_active) VALUES (?, ?, ?, ?, ?, ?)")
         .bind(&teacher.name).bind(&teacher.email).bind(&teacher.phone).bind(teacher.is_external).bind(teacher.employee_id).bind(teacher.is_active)
@@ -136,6 +151,9 @@ pub async fn delete_teacher(pool: &SqlitePool, id: i64) -> Result<()> {
 // SESSION PROOFS
 pub async fn list_session_proofs(pool: &SqlitePool) -> Result<Vec<SessionProof>> {
     Ok(sqlx::query_as::<_, SessionProof>("SELECT * FROM session_proofs").fetch_all(pool).await?)
+}
+pub async fn get_session_proof(pool: &SqlitePool, id: i64) -> Result<SessionProof> {
+    Ok(sqlx::query_as::<_, SessionProof>("SELECT * FROM session_proofs WHERE id = ?").bind(id).fetch_one(pool).await?)
 }
 pub async fn create_session_proof(pool: &SqlitePool, sp: SessionProof) -> Result<SessionProof> {
     let uploaded_at = if sp.uploaded_at.is_empty() {

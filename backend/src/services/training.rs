@@ -6,6 +6,9 @@ use anyhow::Result;
 pub async fn list_trainings(pool: &SqlitePool) -> Result<Vec<Training>> {
     Ok(sqlx::query_as::<_, Training>("SELECT * FROM trainings").fetch_all(pool).await?)
 }
+pub async fn get_training(pool: &SqlitePool, id: i64) -> Result<Training> {
+    Ok(sqlx::query_as::<_, Training>("SELECT * FROM trainings WHERE id = ?").bind(id).fetch_one(pool).await?)
+}
 pub async fn create_training(pool: &SqlitePool, training: Training) -> Result<Training> {
     let res = sqlx::query("INSERT INTO trainings (title, location, category, is_internal) VALUES (?, ?, ?, ?)")
         .bind(&training.title).bind(&training.location).bind(&training.category).bind(training.is_internal)
@@ -29,6 +32,9 @@ pub async fn delete_training(pool: &SqlitePool, id: i64) -> Result<()> {
 pub async fn list_training_assignments(pool: &SqlitePool) -> Result<Vec<TrainingAssignment>> {
     Ok(sqlx::query_as::<_, TrainingAssignment>("SELECT * FROM training_assignments").fetch_all(pool).await?)
 }
+pub async fn get_training_assignment(pool: &SqlitePool, id: i64) -> Result<TrainingAssignment> {
+    Ok(sqlx::query_as::<_, TrainingAssignment>("SELECT * FROM training_assignments WHERE id = ?").bind(id).fetch_one(pool).await?)
+}
 pub async fn create_training_assignment(pool: &SqlitePool, ta: TrainingAssignment) -> Result<TrainingAssignment> {
     let res = sqlx::query("INSERT INTO training_assignments (training_id, department_id, year_id, duration_days, status, is_reallocated, budget_override, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
         .bind(ta.training_id).bind(ta.department_id).bind(ta.year_id).bind(ta.duration_days).bind(&ta.status).bind(ta.is_reallocated).bind(ta.budget_override).bind(&ta.notes)
@@ -51,6 +57,9 @@ pub async fn delete_training_assignment(pool: &SqlitePool, id: i64) -> Result<()
 // TRAINING HISTORIES
 pub async fn list_training_histories(pool: &SqlitePool) -> Result<Vec<TrainingHistory>> {
     Ok(sqlx::query_as::<_, TrainingHistory>("SELECT * FROM training_histories").fetch_all(pool).await?)
+}
+pub async fn get_training_history(pool: &SqlitePool, id: i64) -> Result<TrainingHistory> {
+    Ok(sqlx::query_as::<_, TrainingHistory>("SELECT * FROM training_histories WHERE id = ?").bind(id).fetch_one(pool).await?)
 }
 pub async fn create_training_history(pool: &SqlitePool, th: TrainingHistory) -> Result<TrainingHistory> {
     let res = sqlx::query("INSERT INTO training_histories (employee_id, assignment_id, outcome, completion_date) VALUES (?, ?, ?, ?)")

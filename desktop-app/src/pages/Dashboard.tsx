@@ -1,222 +1,149 @@
 import React from "react";
-import { useQueryClient } from "@tanstack/react-query";
-import ExcelImporter, { type ColumnDef } from "../components/ExcelImporter";
-import { api } from "../lib/api";
-
-// ─── Column definitions ─────────────────────────────────────────────────────
-
-const departmentCols: ColumnDef[] = [
-  { key: "name", header: "name", required: true, type: "text" },
-];
-
-const budgetProfileCols: ColumnDef[] = [
-  { key: "name",               header: "name",               required: true,  type: "text" },
-  { key: "mission_fee",        header: "mission_fee",         required: true,  type: "number" },
-  { key: "transport_fee",      header: "transport_fee",       required: true,  type: "number" },
-  { key: "max_days",           header: "max_days",            required: true,  type: "number" },
-  { key: "mission_per_night",  header: "mission_per_night",   required: true,  type: "boolean" },
-  { key: "transport_per_night",header: "transport_per_night", required: true,  type: "boolean" },
-];
-
-const yearCols: ColumnDef[] = [
-  { key: "value", header: "value", required: true, type: "number" },
-];
-
-const employeeCols: ColumnDef[] = [
-  { key: "name",              header: "name",              required: true,  type: "text" },
-  { key: "grade",             header: "grade",             required: true,  type: "enum",
-    enumValues: ["cadre", "maitrise", "execution"] },
-  { key: "ate_status",        header: "ate_status",        required: true,  type: "enum",
-    enumValues: ["none", "active", "inactive"] },
-  { key: "is_active",         header: "is_active",         required: true,  type: "boolean" },
-  { key: "speciality",        header: "speciality",        required: false, type: "text" },
-  { key: "department_id",     header: "department_id",     required: false, type: "number" },
-  { key: "budget_profile_id", header: "budget_profile_id", required: false, type: "number" },
-  { key: "start_date",        header: "start_date",        required: false, type: "date" },
-];
-
-const trainingCols: ColumnDef[] = [
-  { key: "title",       header: "title",       required: true,  type: "text" },
-  { key: "category",    header: "category",    required: true,  type: "enum",
-    enumValues: ["common", "specific"] },
-  { key: "is_internal", header: "is_internal", required: true,  type: "boolean" },
-  { key: "location",    header: "location",    required: false, type: "text" },
-];
-
-const assignmentCols: ColumnDef[] = [
-  { key: "training_id",    header: "training_id",   required: true,  type: "number" },
-  { key: "department_id",  header: "department_id", required: true,  type: "number" },
-  { key: "year_id",        header: "year_id",       required: true,  type: "number" },
-  { key: "duration_days",  header: "duration_days", required: true,  type: "number" },
-  { key: "status",         header: "status",        required: true,  type: "enum",
-    enumValues: ["pending", "approved", "rejected", "completed", "urgent", "cancelled"] },
-  { key: "is_reallocated", header: "is_reallocated",required: true,  type: "boolean" },
-  { key: "budget_override",header: "budget_override",required: false, type: "number" },
-  { key: "notes",          header: "notes",         required: false, type: "text" },
-];
-
-const historyCols: ColumnDef[] = [
-  { key: "employee_id",    header: "employee_id",   required: true,  type: "number" },
-  { key: "assignment_id",  header: "assignment_id", required: true,  type: "number" },
-  { key: "outcome",        header: "outcome",       required: true,  type: "enum",
-    enumValues: ["completed", "absent", "partial"] },
-  { key: "completion_date",header: "completion_date",required: false, type: "date" },
-];
-
-const programCols: ColumnDef[] = [
-  { key: "name",              header: "name",              required: true, type: "text" },
-  { key: "target_group",      header: "target_group",      required: true, type: "text" },
-  { key: "hours",             header: "hours",             required: true, type: "number" },
-  { key: "recurrence_months", header: "recurrence_months", required: true, type: "number" },
-];
-
-const teacherCols: ColumnDef[] = [
-  { key: "name",        header: "name",        required: true,  type: "text" },
-  { key: "is_external", header: "is_external", required: true,  type: "boolean" },
-  { key: "is_active",   header: "is_active",   required: true,  type: "boolean" },
-  { key: "email",       header: "email",       required: false, type: "text" },
-  { key: "phone",       header: "phone",       required: false, type: "text" },
-  { key: "employee_id", header: "employee_id", required: false, type: "number" },
-];
-
-const sessionCols: ColumnDef[] = [
-  { key: "program_id",       header: "program_id",       required: true,  type: "number" },
-  { key: "date",             header: "date",             required: true,  type: "date" },
-  { key: "duration_minutes", header: "duration_minutes", required: true,  type: "number" },
-  { key: "session_order",    header: "session_order",    required: true,  type: "number" },
-  { key: "status",           header: "status",           required: true,  type: "enum",
-    enumValues: ["scheduled", "completed", "cancelled"] },
-  { key: "teacher_id",       header: "teacher_id",       required: false, type: "number" },
-];
-
-// ─── Component ────────────────────────────────────────────────────────────────
-
-interface ImportGroup {
-  label: string;
-  items: {
-    entityName: string;
-    icon: string;
-    columns: ColumnDef[];
-    createFn: (data: Record<string, unknown>) => Promise<unknown>;
-    invalidateKey: string;
-  }[];
-}
+import { 
+  Users, 
+  GraduationCap, 
+  Building2, 
+  TrendingUp,
+  Search,
+  Plus
+} from "lucide-react";
+import { 
+  KPICard, 
+  Card, 
+  CardHeader, 
+  CardTitle, 
+  CardContent,
+  Button,
+  AdvancedSearch,
+  Badge
+} from "@hify/ui";
 
 const Dashboard: React.FC = () => {
-  const qc = useQueryClient();
-
-  const invalidate = (key: string) => qc.invalidateQueries({ queryKey: [key] });
-
-  const groups: ImportGroup[] = [
-    {
-      label: "Foundation",
-      items: [
-        {
-          entityName: "Departments", icon: "🏢",
-          columns: departmentCols,
-          createFn: (d) => api.departments.create(d as never),
-          invalidateKey: "departments",
-        },
-        {
-          entityName: "Budget Profiles", icon: "💰",
-          columns: budgetProfileCols,
-          createFn: (d) => api.budgetProfiles.create(d as never),
-          invalidateKey: "budget-profiles",
-        },
-        {
-          entityName: "Years", icon: "📅",
-          columns: yearCols,
-          createFn: (d) => api.years.create(d as never),
-          invalidateKey: "years",
-        },
-      ],
-    },
-    {
-      label: "Personnel",
-      items: [
-        {
-          entityName: "Employees", icon: "👤",
-          columns: employeeCols,
-          createFn: (d) => api.employees.create(d as never),
-          invalidateKey: "employees",
-        },
-        {
-          entityName: "Teachers", icon: "🎓",
-          columns: teacherCols,
-          createFn: (d) => api.teachers.create(d as never),
-          invalidateKey: "teachers",
-        },
-      ],
-    },
-    {
-      label: "Training",
-      items: [
-        {
-          entityName: "Trainings", icon: "📋",
-          columns: trainingCols,
-          createFn: (d) => api.trainings.create(d as never),
-          invalidateKey: "trainings",
-        },
-        {
-          entityName: "Training Assignments", icon: "📌",
-          columns: assignmentCols,
-          createFn: (d) => api.trainingAssignments.create(d as never),
-          invalidateKey: "training-assignments",
-        },
-        {
-          entityName: "Training Histories", icon: "📊",
-          columns: historyCols,
-          createFn: (d) => api.trainingHistories.create(d as never),
-          invalidateKey: "training-histories",
-        },
-      ],
-    },
-    {
-      label: "ATE & Recurring Programs",
-      items: [
-        {
-          entityName: "Recurring Programs", icon: "🔄",
-          columns: programCols,
-          createFn: (d) => api.recurringPrograms.create(d as never),
-          invalidateKey: "recurring-programs",
-        },
-        {
-          entityName: "Sessions", icon: "🗓",
-          columns: sessionCols,
-          createFn: (d) => api.sessions.create(d as never),
-          invalidateKey: "sessions",
-        },
-      ],
-    },
-  ];
-
   return (
-    <div className="page dashboard-import">
-      <div className="dashboard-header">
-        <h1 className="dashboard-title">Data Import</h1>
-        <p className="dashboard-desc">
-          Upload Excel files to populate the system. Download a template for any entity,
-          fill it in, then drop it back to import. Columns marked <span className="required-star">*</span> are required.
-        </p>
+    <div className="space-y-8 animate-in fade-in duration-500">
+      {/* Header Section */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-serif font-black tracking-tight text-[var(--text-primary)]">
+            Tableau de Bord
+          </h1>
+          <p className="text-[var(--text-muted)] font-medium mt-1">
+            Bienvenue sur votre espace de gestion Hify.
+          </p>
+        </div>
+        <div className="flex items-center gap-3">
+          <Button variant="outline" leftIcon={<Search size={18} />}>
+            Recherche Rapide
+          </Button>
+          <Button leftIcon={<Plus size={18} />}>
+            Nouvelle Action
+          </Button>
+        </div>
       </div>
 
-      {groups.map((group) => (
-        <section key={group.label} className="import-group">
-          <h2 className="import-group-label">{group.label}</h2>
-          <div className="importers-grid">
-            {group.items.map((item) => (
-              <ExcelImporter
-                key={item.entityName}
-                entityName={item.entityName}
-                icon={item.icon}
-                columns={item.columns}
-                createFn={item.createFn}
-                onSuccess={() => invalidate(item.invalidateKey)}
-              />
-            ))}
-          </div>
-        </section>
-      ))}
+      {/* KPI Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <KPICard 
+          title="Personnel Total"
+          value="1,284"
+          icon={Users}
+          trend={12}
+          color="#E4241C"
+        />
+        <KPICard 
+          title="Formations Actives"
+          value="42"
+          icon={GraduationCap}
+          trend={8}
+          color="#3b82f6"
+        />
+        <KPICard 
+          title="Départements"
+          value="12"
+          icon={Building2}
+          trend={0}
+          color="#10b981"
+        />
+        <KPICard 
+          title="Taux de Complétion"
+          value="84%"
+          icon={TrendingUp}
+          trend={-2}
+          color="#f59e0b"
+        />
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        {/* Main Section */}
+        <div className="lg:col-span-2 space-y-8">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div>
+                <CardTitle>Activités Récentes</CardTitle>
+                <p className="text-sm text-[var(--text-muted)] mt-1">Dernières mises à jour du système</p>
+              </div>
+              <Badge variant="primary">Temps Réel</Badge>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {[1, 2, 3].map((i) => (
+                  <div key={i} className="flex items-center gap-4 p-4 rounded-2xl bg-[var(--surface-hover)] border border-[var(--border)] group hover:border-[var(--primary)]/30 transition-all">
+                    <div className="w-10 h-10 rounded-full bg-[var(--background)] flex items-center justify-center border border-[var(--border)] shrink-0">
+                      <Plus size={16} className="text-[var(--primary)]" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-bold text-[var(--text-primary)]">Nouvel agent ajouté</p>
+                      <p className="text-xs text-[var(--text-muted)]">Un nouvel agent a été affecté au département Technique.</p>
+                    </div>
+                    <span className="text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)] opacity-50">
+                      Il y a 2h
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Sidebar Section */}
+        <div className="space-y-8">
+          <Card className="bg-[var(--primary)] text-white border-none overflow-hidden relative">
+            <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16 blur-3xl" />
+            <CardHeader>
+              <CardTitle className="text-white">Quick Search</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <p className="text-sm text-white/80">Retrouvez rapidement un agent ou une formation dans la base de données.</p>
+                <AdvancedSearch 
+                  placeholder="Rechercher..." 
+                  onSearch={(q) => console.log(q)}
+                />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Statut Système</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex justify-between items-center">
+                <span className="text-sm font-medium text-[var(--text-muted)]">Base de données</span>
+                <Badge variant="success">Connecté</Badge>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-sm font-medium text-[var(--text-muted)]">Services API</span>
+                <Badge variant="success">En ligne</Badge>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-sm font-medium text-[var(--text-muted)]">Dernière Sync</span>
+                <span className="text-xs font-bold text-[var(--text-primary)]">Il y a 5 min</span>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
     </div>
   );
 };
