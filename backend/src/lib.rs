@@ -21,7 +21,7 @@ pub async fn start_server() -> Result<()> {
 
     // DB - Always use a predictable path for dev
     let database_url = env::var("DATABASE_URL")
-        .unwrap_or_else(|_| "sqlite:/home/yacine/projects/hify/hify.db".to_string());
+        .unwrap_or_else(|_| "sqlite:hify.db".to_string());
     
     tracing::info!("🗄️ Using database at: {}", database_url);
     let pool = db::init::create_pool(&database_url).await?;
