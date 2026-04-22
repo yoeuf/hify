@@ -1,46 +1,27 @@
-import React from "react";
-import { Link, Outlet, useLocation } from "react-router-dom";
-
-interface NavItem {
-  label: string;
-  path: string;
-  icon: string;
-}
-
-interface NavSection {
-  title: string;
-  items: NavItem[];
-}
-
-const navSections: NavSection[] = [
-  {
-    title: "Main Pages",
-    items: [
-      { label: "Dashboard", path: "/", icon: "📊" },
-      { label: "Sub-Departments", path: "/departments", icon: "🏢" },
-      { label: "Formations", path: "/trainings", icon: "📚" },
-      { label: "Personnel", path: "/personnel", icon: "👤" },
-      { label: "Reports & Export", path: "/reports", icon: "📋" },
-      { label: "Settings", path: "/settings", icon: "⚙️" },
-      { label: "Logs", path: "/logs", icon: "📜" },
-    ],
-  },
-  {
-    title: "ATE",
-    items: [
-      { label: "ATE Dashboard", path: "/ate", icon: "📈" },
-      { label: "ATE Modules", path: "/ate/modules", icon: "🔄" },
-      { label: "ATE Teachers", path: "/ate/teachers", icon: "🎓" },
-      { label: "ATE Sessions", path: "/ate/sessions", icon: "🎯" },
-    ],
-  },
-];
+import React, { useState, useEffect } from "react";
+import { Outlet } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import FloatingNav from "./FloatingNav";
+import { api } from "../lib/api";
 
 const Layout: React.FC = () => {
-  const location = useLocation();
-  const [isOnline, setIsOnline] = React.useState<boolean | null>(null);
+  const [isNavLocked, setIsNavLocked] = useState(true);
+  const [activeYearId, setActiveYearId] = useState<string | undefined>();
+  const [isOnline, setIsOnline] = useState<boolean | null>(null);
 
-  React.useEffect(() => {
+  // Fetch years for the FloatingNav
+  const { data: years } = useQuery({
+    queryKey: ["years"],
+    queryFn: api.years.list,
+  });
+
+  const yearList = years?.map(y => ({
+    id: String(y.id),
+    label: String(y.value),
+    active: y.id === Number(activeYearId)
+  })) || [];
+
+  useEffect(() => {
     const checkStatus = async () => {
       try {
         const res = await fetch("http://127.0.0.1:3001/api/years");
@@ -55,53 +36,50 @@ const Layout: React.FC = () => {
   }, []);
 
   return (
-    <div className="app-layout">
-      <nav className="sidebar">
-        <div className="sidebar-header">
-          <div className="sidebar-logo">
-            <div className="sidebar-logo-icon">H</div>
-            <span className="sidebar-logo-text">Hify</span>
-            <span className="sidebar-logo-badge">Admin</span>
-          </div>
-          <div style={{ 
-            fontSize: "10px", 
-            marginTop: "8px", 
-            display: "flex", 
-            alignItems: "center", 
-            gap: "6px",
-            color: isOnline ? "var(--success)" : "var(--danger)"
-          }}>
-            <span style={{ 
-              width: "6px", 
-              height: "6px", 
-              borderRadius: "50%", 
-              background: isOnline ? "var(--success)" : "var(--danger)",
-              boxShadow: `0 0 6px ${isOnline ? "var(--success)" : "var(--danger)"}`
-            }}></span>
-            {isOnline === null ? "CHECKING..." : isOnline ? "BACKEND ONLINE" : "BACKEND OFFLINE"}
-          </div>
-        </div>
-        <div className="sidebar-nav">
-          {navSections.map((section) => (
-            <div key={section.title} className="nav-section">
-              <div className="nav-section-label">{section.title}</div>
-              {section.items.map((item) => (
-                <Link
-                  key={item.path}
-                  to={item.path}
-                  className={`nav-link${location.pathname === item.path ? " active" : ""}`}
-                >
-                  <span className="nav-link-icon">{item.icon}</span>
-                  {item.label}
-                </Link>
-              ))}
-            </div>
-          ))}
-        </div>
-      </nav>
-      <main className="main-content">
-        <div className="main-content-inner">
+    <div className="app-layout" style={{ background: 'var(--bg-primary)', minHeight: '100vh' }}>
+      <FloatingNav 
+        annees={yearList}
+        activeAnnee={activeYearId}
+        onYearChange={(id) => setActiveYearId(id)}
+        onLockChange={(locked) => setIsNavLocked(locked)}
+      />
+      
+      <main className="main-content" style={{ 
+        paddingTop: isNavLocked ? "140px" : "40px",
+        paddingLeft: "24px",
+        paddingRight: "24px",
+        transition: "padding-top 0.42s cubic-bezier(0.34, 1.56, 0.64, 1)",
+        minHeight: '100vh'
+      }}>
+        <div className="main-content-inner" style={{ background: 'white', borderRadius: '8px', padding: '24px', boxShadow: 'var(--shadow-sm)', minHeight: '200px' }}>
           <Outlet />
+        </div>
+
+        {/* Floating Backend Status */}
+        <div style={{ 
+          position: "fixed",
+          bottom: "20px",
+          right: "20px",
+          padding: "8px 12px",
+          background: "var(--bg-card)",
+          border: "1px solid var(--border)",
+          borderRadius: "999px",
+          fontSize: "10px",
+          display: "flex",
+          alignItems: "center",
+          gap: "8px",
+          boxShadow: "var(--shadow-md)",
+          zIndex: 50,
+          color: isOnline ? "var(--success)" : "var(--danger)"
+        }}>
+          <span style={{ 
+            width: "6px", 
+            height: "6px", 
+            borderRadius: "50%", 
+            background: isOnline ? "var(--success)" : "var(--danger)",
+            boxShadow: `0 0 6px ${isOnline ? "var(--success)" : "var(--danger)"}`
+          }}></span>
+          {isOnline === null ? "CHECKING..." : isOnline ? "ONLINE" : "OFFLINE"}
         </div>
       </main>
     </div>

@@ -1,0 +1,14 @@
+{
+  "name": "@hify/ui",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "lucide-react": "^0.474.0",
+    "react": "^19.2.5",
+    "react-dom": "^19.2.5"
+  }
+}

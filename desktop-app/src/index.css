@@ -2,44 +2,44 @@
 
 :root {
   /* Surface colors */
-  --bg-primary: #0f1117;
-  --bg-secondary: #161822;
-  --bg-elevated: #1c1f2e;
-  --bg-card: #1e2132;
-  --bg-input: #141625;
-  --bg-hover: #252940;
-  --bg-sidebar: #0d0e14;
+  --bg-primary: #f4f1ec;
+  --bg-secondary: #edeae4;
+  --bg-elevated: #e6e3dd;
+  --bg-card: #ffffff;
+  --bg-input: #ffffff;
+  --bg-hover: #e0ddd6;
+  --bg-sidebar: #edeae4;
 
   /* Text colors */
-  --text-primary: #e8eaf0;
-  --text-secondary: #8b90a5;
-  --text-muted: #5c6178;
-  --text-heading: #f0f2f8;
-  --text-accent: #818cf8;
+  --text-primary: #1c1a18;
+  --text-secondary: #4a4641;
+  --text-muted: #7a756e;
+  --text-heading: #0d0c0b;
+  --text-accent: #6366f1;
 
   /* Accent & Brand */
-  --accent: #818cf8;
-  --accent-hover: #6366f1;
-  --accent-glow: rgba(129, 140, 248, 0.15);
-  --accent-gradient: linear-gradient(135deg, #818cf8 0%, #a78bfa 50%, #c084fc 100%);
+  --accent: #6366f1;
+  --accent-hover: #4f46e5;
+  --accent-glow: rgba(99, 102, 241, 0.1);
+  --accent-gradient: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
 
   /* Status colors */
-  --success: #34d399;
-  --warning: #fbbf24;
-  --danger: #f87171;
-  --danger-bg: rgba(248, 113, 113, 0.1);
-  --danger-hover: rgba(248, 113, 113, 0.2);
+  --success: #10b981;
+  --warning: #f59e0b;
+  --danger: #ef4444;
+  --danger-bg: rgba(239, 68, 68, 0.1);
+  --danger-hover: rgba(239, 68, 68, 0.2);
 
   /* Borders */
-  --border: #252940;
-  --border-focus: #818cf8;
-  --border-subtle: #1e2132;
+  --border: #dcd9d2;
+  --border-focus: #6366f1;
+  --border-subtle: #e6e3dd;
 
   /* Shadows */
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
-  --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.5);
-  --shadow-glow: 0 0 20px rgba(129, 140, 248, 0.15);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+  --shadow-glow: 0 0 15px rgba(99, 102, 241, 0.1);
 
   /* Radii */
   --radius-sm: 6px;

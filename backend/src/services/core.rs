@@ -6,6 +6,9 @@ use anyhow::Result;
 pub async fn list_years(pool: &SqlitePool) -> Result<Vec<Year>> {
     Ok(sqlx::query_as::<_, Year>("SELECT id, value FROM years").fetch_all(pool).await?)
 }
+pub async fn get_year(pool: &SqlitePool, id: i64) -> Result<Year> {
+    Ok(sqlx::query_as::<_, Year>("SELECT id, value FROM years WHERE id = ?").bind(id).fetch_one(pool).await?)
+}
 pub async fn create_year(pool: &SqlitePool, year: Year) -> Result<Year> {
     let res = sqlx::query("INSERT INTO years (value) VALUES (?)")
         .bind(year.value)
@@ -29,6 +32,9 @@ pub async fn delete_year(pool: &SqlitePool, id: i64) -> Result<()> {
 // DEPARTMENTS
 pub async fn list_departments(pool: &SqlitePool) -> Result<Vec<Department>> {
     Ok(sqlx::query_as::<_, Department>("SELECT id, name FROM departments").fetch_all(pool).await?)
+}
+pub async fn get_department(pool: &SqlitePool, id: i64) -> Result<Department> {
+    Ok(sqlx::query_as::<_, Department>("SELECT id, name FROM departments WHERE id = ?").bind(id).fetch_one(pool).await?)
 }
 pub async fn create_department(pool: &SqlitePool, dept: Department) -> Result<Department> {
     let res = sqlx::query("INSERT INTO departments (name) VALUES (?)")
@@ -54,6 +60,9 @@ pub async fn delete_department(pool: &SqlitePool, id: i64) -> Result<()> {
 pub async fn list_budget_profiles(pool: &SqlitePool) -> Result<Vec<BudgetProfile>> {
     Ok(sqlx::query_as::<_, BudgetProfile>("SELECT * FROM budget_profiles").fetch_all(pool).await?)
 }
+pub async fn get_budget_profile(pool: &SqlitePool, id: i64) -> Result<BudgetProfile> {
+    Ok(sqlx::query_as::<_, BudgetProfile>("SELECT * FROM budget_profiles WHERE id = ?").bind(id).fetch_one(pool).await?)
+}
 pub async fn create_budget_profile(pool: &SqlitePool, bp: BudgetProfile) -> Result<BudgetProfile> {
     let res = sqlx::query("INSERT INTO budget_profiles (name, mission_fee, transport_fee, max_days, mission_per_night, transport_per_night) VALUES (?, ?, ?, ?, ?, ?)")
         .bind(&bp.name).bind(bp.mission_fee).bind(bp.transport_fee).bind(bp.max_days).bind(bp.mission_per_night).bind(bp.transport_per_night)
@@ -77,6 +86,9 @@ pub async fn delete_budget_profile(pool: &SqlitePool, id: i64) -> Result<()> {
 pub async fn list_employees(pool: &SqlitePool) -> Result<Vec<Employee>> {
     Ok(sqlx::query_as::<_, Employee>("SELECT * FROM employees").fetch_all(pool).await?)
 }
+pub async fn get_employee(pool: &SqlitePool, id: i64) -> Result<Employee> {
+    Ok(sqlx::query_as::<_, Employee>("SELECT * FROM employees WHERE id = ?").bind(id).fetch_one(pool).await?)
+}
 pub async fn create_employee(pool: &SqlitePool, emp: Employee) -> Result<Employee> {
     let res = sqlx::query("INSERT INTO employees (name, speciality, grade, department_id, budget_profile_id, ate_status, is_active, start_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
         .bind(&emp.name).bind(&emp.speciality).bind(&emp.grade).bind(emp.department_id).bind(emp.budget_profile_id).bind(&emp.ate_status).bind(emp.is_active).bind(&emp.start_date)
@@ -99,6 +111,9 @@ pub async fn delete_employee(pool: &SqlitePool, id: i64) -> Result<()> {
 // CONFIGURATIONS
 pub async fn list_configurations(pool: &SqlitePool) -> Result<Vec<Configuration>> {
     Ok(sqlx::query_as::<_, Configuration>("SELECT * FROM configurations").fetch_all(pool).await?)
+}
+pub async fn get_configuration(pool: &SqlitePool, id: i64) -> Result<Configuration> {
+    Ok(sqlx::query_as::<_, Configuration>("SELECT * FROM configurations WHERE id = ?").bind(id).fetch_one(pool).await?)
 }
 pub async fn create_configuration(pool: &SqlitePool, config: Configuration) -> Result<Configuration> {
     let res = sqlx::query("INSERT INTO configurations (key, value) VALUES (?, ?)")
