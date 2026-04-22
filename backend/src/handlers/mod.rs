@@ -1,5 +1,5 @@
 pub mod auth;
-pub mod departments;
-pub mod formations;
-pub mod personnel;
-pub mod ate;
+pub mod core;
+pub mod training;
+pub mod recurring;
+pub mod system;

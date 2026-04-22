@@ -1,13 +1,20 @@
 import type {
+  Year,
   Department,
-  CreateDepartmentRequest,
-  UpdateDepartmentRequest,
-  Formation,
-  CreateFormationRequest,
-  Personnel,
-  CreatePersonnelRequest,
-  AteModule,
-  AteSession,
+  BudgetProfile,
+  Employee,
+  Training,
+  TrainingAssignment,
+  TrainingHistory,
+  RecurringProgram,
+  ProgramCertification,
+  Session,
+  SessionAttendance,
+  Teacher,
+  SystemLog,
+  Configuration,
+  CreateRequest,
+  UpdateRequest,
   LoginRequest,
   LoginResponse,
   User,
@@ -30,9 +37,29 @@ export function createApiClient(config: ApiClientConfig) {
 
     const res = await fetch(`${baseUrl}${path}`, { ...options, headers });
     if (!res.ok) {
+      if (res.status === 204) return {} as T;
       throw new Error(`API error: ${res.status} ${res.statusText}`);
     }
     return res.json() as Promise<T>;
+  }
+
+  function createCrud<T>(resource: string) {
+    return {
+      list: () => request<T[]>(`/api/${resource}`),
+      get: (id: number) => request<T>(`/api/${resource}/${id}`),
+      create: (data: CreateRequest<T>) =>
+        request<T>(`/api/${resource}`, {
+          method: "POST",
+          body: JSON.stringify(data),
+        }),
+      update: (id: number, data: UpdateRequest<T>) =>
+        request<T>(`/api/${resource}/${id}`, {
+          method: "PUT",
+          body: JSON.stringify(data),
+        }),
+      delete: (id: number) =>
+        request<void>(`/api/${resource}/${id}`, { method: "DELETE" }),
+    };
   }
 
   return {
@@ -44,40 +71,20 @@ export function createApiClient(config: ApiClientConfig) {
       }),
     me: () => request<User>("/api/auth/me"),
 
-    // Departments
-    listDepartments: () => request<Department[]>("/api/departments"),
-    getDepartment: (id: number) => request<Department>(`/api/departments/${id}`),
-    createDepartment: (data: CreateDepartmentRequest) =>
-      request<Department>("/api/departments", {
-        method: "POST",
-        body: JSON.stringify(data),
-      }),
-    updateDepartment: (id: number, data: UpdateDepartmentRequest) =>
-      request<Department>(`/api/departments/${id}`, {
-        method: "PUT",
-        body: JSON.stringify(data),
-      }),
-    deleteDepartment: (id: number) =>
-      request<void>(`/api/departments/${id}`, { method: "DELETE" }),
-
-    // Formations
-    listFormations: () => request<Formation[]>("/api/formations"),
-    createFormation: (data: CreateFormationRequest) =>
-      request<Formation>("/api/formations", {
-        method: "POST",
-        body: JSON.stringify(data),
-      }),
-
-    // Personnel
-    listPersonnel: () => request<Personnel[]>("/api/personnel"),
-    createPersonnel: (data: CreatePersonnelRequest) =>
-      request<Personnel>("/api/personnel", {
-        method: "POST",
-        body: JSON.stringify(data),
-      }),
-
-    // ATE
-    listAteModules: () => request<AteModule[]>("/api/ate/modules"),
-    listAteSessions: () => request<AteSession[]>("/api/ate/sessions"),
+    // Resources
+    years: createCrud<Year>("years"),
+    departments: createCrud<Department>("departments"),
+    budgetProfiles: createCrud<BudgetProfile>("budget-profiles"),
+    employees: createCrud<Employee>("employees"),
+    trainings: createCrud<Training>("trainings"),
+    trainingAssignments: createCrud<TrainingAssignment>("training-assignments"),
+    trainingHistories: createCrud<TrainingHistory>("training-histories"),
+    recurringPrograms: createCrud<RecurringProgram>("recurring-programs"),
+    programCertifications: createCrud<ProgramCertification>("program-certifications"),
+    sessions: createCrud<Session>("sessions"),
+    sessionAttendances: createCrud<SessionAttendance>("session-attendances"),
+    teachers: createCrud<Teacher>("teachers"),
+    systemLogs: createCrud<SystemLog>("system-logs"),
+    configurations: createCrud<Configuration>("configurations"),
   };
 }

@@ -19,9 +19,11 @@ pub async fn start_server() -> Result<()> {
         .with(tracing_subscriber::fmt::layer())
         .try_init();
 
-    // DB
+    // DB - Always use a predictable path for dev
     let database_url = env::var("DATABASE_URL")
-        .unwrap_or_else(|_| "sqlite:./hify.db".to_string());
+        .unwrap_or_else(|_| "sqlite:/home/yacine/projects/hify/hify.db".to_string());
+    
+    tracing::info!("🗄️ Using database at: {}", database_url);
     let pool = db::init::create_pool(&database_url).await?;
     db::init::run_migrations(&pool).await?;
 
@@ -37,29 +39,36 @@ pub async fn start_server() -> Result<()> {
     let public_app = router::create_public_router(state.clone());
     let admin_app = router::create_admin_router(state);
 
-    // 🌐 BIND PUBLIC SERVER (Listens on all network interfaces)
-    // Used by Sub-department managers accessing via browser over the LAN
+    // 🌐 BIND PUBLIC SERVER
     let public_port = env::var("SERVER_PORT").unwrap_or_else(|_| "3000".to_string());
     let public_addr = format!("0.0.0.0:{}", public_port);
     tracing::info!("🌐 Public server running on http://{}", public_addr);
     let public_listener = tokio::net::TcpListener::bind(&public_addr).await?;
 
-    // 🔐 BIND ADMIN SERVER (Listens strictly on localhost)
-    // Used EXCLUSIVELY by the Admin via the local Tauri desktop app
+    // 🔐 BIND ADMIN SERVER (Now listening on 0.0.0.0 for better connectivity)
     let admin_port = env::var("ADMIN_PORT").unwrap_or_else(|_| "3001".to_string());
-    let admin_addr = format!("127.0.0.1:{}", admin_port);
+    let admin_addr = format!("0.0.0.0:{}", admin_port);
     tracing::info!("🔐 Admin server running on http://{}", admin_addr);
     let admin_listener = tokio::net::TcpListener::bind(&admin_addr).await?;
 
-    // Spawn both listeners concurrently
-    tokio::try_join!(
-        async {
-            axum::serve(public_listener, public_app).await.map_err(anyhow::Error::from)
-        },
-        async {
-            axum::serve(admin_listener, admin_app).await.map_err(anyhow::Error::from)
+    // Spawn both listeners concurrently in separate tasks
+    let public_handle = tokio::spawn(async move {
+        if let Err(e) = axum::serve(public_listener, public_app).await {
+            tracing::error!("🌐 Public server error: {}", e);
         }
-    )?;
+    });
+
+    let admin_handle = tokio::spawn(async move {
+        if let Err(e) = axum::serve(admin_listener, admin_app).await {
+            tracing::error!("🔐 Admin server error: {}", e);
+        }
+    });
+
+    // Keep the main server function alive
+    tokio::select! {
+        _ = public_handle => {},
+        _ = admin_handle => {},
+    }
 
     Ok(())
 }

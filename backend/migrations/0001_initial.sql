@@ -137,3 +137,16 @@ CREATE TABLE IF NOT EXISTS configurations (
     key TEXT NOT NULL UNIQUE,
     value TEXT NOT NULL
 );
+
+-- INDEXES
+CREATE INDEX IF NOT EXISTS idx_employees_department ON employees(department_id);
+CREATE INDEX IF NOT EXISTS idx_employees_budget ON employees(budget_profile_id);
+CREATE INDEX IF NOT EXISTS idx_training_assignments_training ON training_assignments(training_id);
+CREATE INDEX IF NOT EXISTS idx_training_assignments_dept ON training_assignments(department_id);
+CREATE INDEX IF NOT EXISTS idx_training_assignments_year ON training_assignments(year_id);
+CREATE INDEX IF NOT EXISTS idx_training_histories_employee ON training_histories(employee_id);
+CREATE INDEX IF NOT EXISTS idx_training_histories_assignment ON training_histories(assignment_id);
+CREATE INDEX IF NOT EXISTS idx_certifications_employee ON program_certifications(employee_id);
+CREATE INDEX IF NOT EXISTS idx_sessions_program ON sessions(program_id);
+CREATE INDEX IF NOT EXISTS idx_attendance_session ON session_attendances(session_id);
+CREATE INDEX IF NOT EXISTS idx_attendance_employee ON session_attendances(employee_id);

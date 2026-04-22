@@ -1,82 +1,139 @@
-// Department
+// ENUMS
+export type Grade = "cadre" | "maitrise" | "execution";
+export type AteStatus = "none" | "active" | "inactive";
+export type TrainingCategory = "common" | "specific";
+export type AssignmentStatus = "pending" | "approved" | "rejected" | "completed" | "urgent" | "cancelled";
+export type HistoryOutcome = "completed" | "absent" | "partial";
+export type SessionStatus = "scheduled" | "completed" | "cancelled";
+export type LogType = "import" | "audit" | "attendance" | "reallocation";
+
+// CORE ORGANISATION
+export interface Year {
+  id?: number;
+  value: number;
+}
+
 export interface Department {
-  id: number;
-  name: string;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface CreateDepartmentRequest {
+  id?: number;
   name: string;
 }
 
-export interface UpdateDepartmentRequest {
+export interface BudgetProfile {
+  id?: number;
   name: string;
+  mission_fee: number;
+  transport_fee: number;
+  max_days: number;
+  mission_per_night: boolean;
+  transport_per_night: boolean;
 }
 
-// Personnel
-export type PersonnelRank = "c" | "m" | "e"; // cadre, maitrise, execution
-
-export interface Personnel {
-  id: number;
+export interface Employee {
+  id?: number;
   name: string;
-  rank: PersonnelRank;
+  speciality?: string;
+  grade: Grade;
+  department_id?: number;
+  budget_profile_id?: number;
+  ate_status: AteStatus;
+  is_active: boolean;
+  start_date?: string;
+}
+
+// TRAINING
+export interface Training {
+  id?: number;
+  title: string;
+  location?: string;
+  category: TrainingCategory;
+  is_internal: boolean;
+}
+
+export interface TrainingAssignment {
+  id?: number;
+  training_id: number;
   department_id: number;
-  is_ate: boolean;
-  ate_active: boolean;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface CreatePersonnelRequest {
-  name: string;
-  rank: PersonnelRank;
-  department_id: number;
-  is_ate?: boolean;
-  ate_active?: boolean;
-}
-
-// Formation
-export type FormationType = "common" | "specific";
-export type FormationRecurrence = "fixed" | "recurring";
-
-export interface Formation {
-  id: number;
-  name: string;
-  type: FormationType;
-  recurrence: FormationRecurrence;
-  location: string;
+  year_id: number;
   duration_days: number;
-  created_at: string;
-  updated_at: string;
+  status: AssignmentStatus;
+  is_reallocated: boolean;
+  budget_override?: number;
+  notes?: string;
 }
 
-export interface CreateFormationRequest {
+export interface TrainingHistory {
+  id?: number;
+  employee_id: number;
+  assignment_id: number;
+  outcome: HistoryOutcome;
+  completion_date?: string;
+}
+
+// RECURRING PROGRAMS
+export interface RecurringProgram {
+  id?: number;
   name: string;
-  type: FormationType;
-  recurrence: FormationRecurrence;
-  location: string;
-  duration_days: number;
+  target_group: string;
+  hours: number;
+  recurrence_months: number;
 }
 
-// ATE
-export interface AteModule {
-  id: number;
-  name: string;
-  expiration_years: number;
-  created_at: string;
-  updated_at: string;
+export interface ProgramCertification {
+  id?: number;
+  employee_id: number;
+  program_id: number;
+  last_completion_date: string;
+  expiry_date: string;
+  is_current: boolean;
 }
 
-export interface AteSession {
-  id: number;
-  module_id: number;
+export interface Session {
+  id?: number;
+  program_id: number;
+  teacher_id?: number;
   date: string;
-  teacher_name: string;
-  is_external_teacher: boolean;
-  created_at: string;
-  updated_at: string;
+  duration_minutes: number;
+  status: SessionStatus;
+  session_order: number;
 }
+
+export interface SessionAttendance {
+  id?: number;
+  session_id: number;
+  employee_id: number;
+  present: boolean;
+}
+
+export interface Teacher {
+  id?: number;
+  name: string;
+  email?: string;
+  phone?: string;
+  is_external: boolean;
+  employee_id?: number;
+  is_active: boolean;
+}
+
+// UTILITY
+export interface SystemLog {
+  id?: number;
+  log_type: LogType;
+  entity_type?: string;
+  entity_id?: number;
+  action: string;
+  payload: string;
+  timestamp: string;
+}
+
+export interface Configuration {
+  id?: number;
+  key: string;
+  value: string;
+}
+
+// REQUESTS (Generic types for creation/update)
+export type CreateRequest<T> = Omit<T, "id">;
+export type UpdateRequest<T> = Partial<Omit<T, "id">>;
 
 // Auth
 export interface LoginRequest {

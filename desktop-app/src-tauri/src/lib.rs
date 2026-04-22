@@ -12,8 +12,12 @@ pub fn run() {
       
       // Start the shared Axum backend
       tauri::async_runtime::spawn(async {
-        if let Err(e) = hify_core::start_server().await {
-            log::error!("Failed to start Axum server: {}", e);
+        match hify_core::start_server().await {
+            Ok(_) => println!("✅ Axum server started successfully"),
+            Err(e) => {
+                eprintln!("❌ Failed to start Axum server: {}", e);
+                log::error!("Failed to start Axum server: {}", e);
+            }
         }
       });
 

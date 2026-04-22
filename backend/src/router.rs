@@ -1,9 +1,8 @@
-// backend/src/router.rs
 use axum::{routing::{get, post, put, delete}, Router};
-use sqlx::SqlitePool;
 use tower_http::cors::{Any, CorsLayer};
 use tower_http::trace::TraceLayer;
 use http::HeaderValue;
+use sqlx::SqlitePool;
 
 use crate::handlers;
 
@@ -13,40 +12,85 @@ pub struct AppState {
     pub jwt_secret: String,
 }
 
-/// Shared read-only routes used by both public and admin routers.
 fn read_routes() -> Router<AppState> {
     Router::new()
         .route("/api/auth/login", post(handlers::auth::login))
         .route("/api/auth/me",    get(handlers::auth::me))
-        .route("/api/departments",      get(handlers::departments::list))
-        .route("/api/departments/:id",  get(handlers::departments::get_one))
-        .route("/api/formations",       get(handlers::formations::list))
-        .route("/api/personnel",        get(handlers::personnel::list))
-        .route("/api/ate/modules",      get(handlers::ate::list_modules))
-        .route("/api/ate/sessions",     get(handlers::ate::list_sessions))
+        // CORE
+        .route("/api/years", get(handlers::core::list_years))
+        .route("/api/departments", get(handlers::core::list_departments))
+        .route("/api/budget-profiles", get(handlers::core::list_budget_profiles))
+        .route("/api/employees", get(handlers::core::list_employees))
+        .route("/api/configurations", get(handlers::core::list_configurations))
+        // TRAINING
+        .route("/api/trainings", get(handlers::training::list_trainings))
+        .route("/api/training-assignments", get(handlers::training::list_training_assignments))
+        .route("/api/training-histories", get(handlers::training::list_training_histories))
+        // RECURRING
+        .route("/api/recurring-programs", get(handlers::recurring::list_recurring_programs))
+        .route("/api/program-certifications", get(handlers::recurring::list_program_certifications))
+        .route("/api/sessions", get(handlers::recurring::list_sessions))
+        .route("/api/session-attendances", get(handlers::recurring::list_session_attendances))
+        .route("/api/teachers", get(handlers::recurring::list_teachers))
+        // SYSTEM
+        .route("/api/system-logs", get(handlers::system::list_logs))
 }
 
-/// Write routes only available on the admin interface.
 fn write_routes() -> Router<AppState> {
     Router::new()
-        .route("/api/departments",      post(handlers::departments::create))
-        .route("/api/departments/:id",  put(handlers::departments::update))
-        .route("/api/departments/:id",  delete(handlers::departments::delete))
-        .route("/api/formations",       post(handlers::formations::create))
-        .route("/api/personnel",        post(handlers::personnel::create))
+        // CORE
+        .route("/api/years", post(handlers::core::create_year))
+        .route("/api/years/:id", put(handlers::core::update_year))
+        .route("/api/years/:id", delete(handlers::core::delete_year))
+        .route("/api/departments", post(handlers::core::create_department))
+        .route("/api/departments/:id", put(handlers::core::update_department))
+        .route("/api/departments/:id", delete(handlers::core::delete_department))
+        .route("/api/budget-profiles", post(handlers::core::create_budget_profile))
+        .route("/api/budget-profiles/:id", put(handlers::core::update_budget_profile))
+        .route("/api/budget-profiles/:id", delete(handlers::core::delete_budget_profile))
+        .route("/api/employees", post(handlers::core::create_employee))
+        .route("/api/employees/:id", put(handlers::core::update_employee))
+        .route("/api/employees/:id", delete(handlers::core::delete_employee))
+        .route("/api/configurations", post(handlers::core::create_configuration))
+        .route("/api/configurations/:id", put(handlers::core::update_configuration))
+        .route("/api/configurations/:id", delete(handlers::core::delete_configuration))
+        // TRAINING
+        .route("/api/trainings", post(handlers::training::create_training))
+        .route("/api/trainings/:id", put(handlers::training::update_training))
+        .route("/api/trainings/:id", delete(handlers::training::delete_training))
+        .route("/api/training-assignments", post(handlers::training::create_training_assignment))
+        .route("/api/training-assignments/:id", put(handlers::training::update_training_assignment))
+        .route("/api/training-assignments/:id", delete(handlers::training::delete_training_assignment))
+        .route("/api/training-histories", post(handlers::training::create_training_history))
+        .route("/api/training-histories/:id", put(handlers::training::update_training_history))
+        .route("/api/training-histories/:id", delete(handlers::training::delete_training_history))
+        // RECURRING
+        .route("/api/recurring-programs", post(handlers::recurring::create_recurring_program))
+        .route("/api/recurring-programs/:id", put(handlers::recurring::update_recurring_program))
+        .route("/api/recurring-programs/:id", delete(handlers::recurring::delete_recurring_program))
+        .route("/api/program-certifications", post(handlers::recurring::create_program_certification))
+        .route("/api/program-certifications/:id", put(handlers::recurring::update_program_certification))
+        .route("/api/program-certifications/:id", delete(handlers::recurring::delete_program_certification))
+        .route("/api/sessions", post(handlers::recurring::create_session))
+        .route("/api/sessions/:id", put(handlers::recurring::update_session))
+        .route("/api/sessions/:id", delete(handlers::recurring::delete_session))
+        .route("/api/session-attendances", post(handlers::recurring::create_session_attendance))
+        .route("/api/session-attendances/:id", put(handlers::recurring::update_session_attendance))
+        .route("/api/session-attendances/:id", delete(handlers::recurring::delete_session_attendance))
+        .route("/api/teachers", post(handlers::recurring::create_teacher))
+        .route("/api/teachers/:id", put(handlers::recurring::update_teacher))
+        .route("/api/teachers/:id", delete(handlers::recurring::delete_teacher))
+        // SYSTEM
+        .route("/api/system-logs", post(handlers::system::create_log))
+        .route("/api/system-logs/:id", delete(handlers::system::delete_log))
 }
 
-// Public router: read-only endpoints for browser clients over LAN
 pub fn create_public_router(state: AppState) -> Router {
     let allowed_origin = std::env::var("PUBLIC_CORS_ORIGIN")
         .unwrap_or_else(|_| "http://localhost:5173".to_string());
 
     let cors = CorsLayer::new()
-        .allow_origin(
-            allowed_origin
-                .parse::<HeaderValue>()
-                .expect("Invalid PUBLIC_CORS_ORIGIN value"),
-        )
+        .allow_origin(allowed_origin.parse::<HeaderValue>().unwrap())
         .allow_methods([http::Method::GET, http::Method::POST])
         .allow_headers(Any);
 
@@ -56,12 +100,9 @@ pub fn create_public_router(state: AppState) -> Router {
         .with_state(state)
 }
 
-// Admin router: full CRUD, only exposed to localhost (Tauri)
 pub fn create_admin_router(state: AppState) -> Router {
-    let cors = CorsLayer::new()
-        .allow_origin(Any)
-        .allow_methods(Any)
-        .allow_headers(Any);
+    // 🔓 PERMISSIVE CORS for local admin access
+    let cors = CorsLayer::permissive();
 
     read_routes()
         .merge(write_routes())
