@@ -125,7 +125,7 @@ pub fn create_public_router(state: AppState) -> Router {
         .unwrap_or_else(|_| "http://localhost:5173".to_string());
 
     let cors = CorsLayer::new()
-        .allow_origin(allowed_origin.parse::<HeaderValue>().unwrap())
+        .allow_origin(Any)
         .allow_methods([http::Method::GET, http::Method::POST])
         .allow_headers(Any);
 

@@ -47,7 +47,7 @@ pub async fn start_server() -> Result<()> {
 
     // 🔐 BIND ADMIN SERVER (Restricted to localhost for security)
     let admin_port = env::var("ADMIN_PORT").unwrap_or_else(|_| "3001".to_string());
-    let admin_addr = format!("127.0.0.1:{}", admin_port);
+    let admin_addr = format!("0.0.0.0:{}", admin_port);
     tracing::info!("🔐 Admin server running on http://{}", admin_addr);
     let admin_listener = tokio::net::TcpListener::bind(&admin_addr).await?;
 

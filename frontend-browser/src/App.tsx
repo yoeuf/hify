@@ -3,6 +3,7 @@ import { useAuthStore } from './store/auth'
 import LoginPage from './pages/LoginPage'
 import EmployeesPage from './pages/EmployeesPage'
 import Layout from './components/Layout'
+import { ToastContainer } from '@hify/ui'
 
 function ProtectedLayout() {
   const token = useAuthStore((s) => s.token)
@@ -12,12 +13,15 @@ function ProtectedLayout() {
 
 export default function App() {
   return (
-    <Routes>
-      <Route path="/login" element={<LoginPage />} />
-      <Route element={<ProtectedLayout />}>
-        <Route index element={<EmployeesPage />} />
-      </Route>
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+    <>
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route element={<ProtectedLayout />}>
+          <Route index element={<EmployeesPage />} />
+        </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+      <ToastContainer />
+    </>
   )
 }
