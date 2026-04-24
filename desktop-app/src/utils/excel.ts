@@ -23,6 +23,299 @@ export function parseExcelFile(file: File): Promise<ParsedRow[]> {
   });
 }
 
+// Title-case a free-form direction name, keeping short number-suffixed tokens
+// uppercase (e.g. "co2" -> "CO2", "saf" -> "SAF").
+function prettifyDirectionName(s: string): string {
+  return s
+    .replace(/\s+/g, " ")
+    .trim()
+    .split(" ")
+    .map((w) => {
+      if (!w) return w;
+      if (/^[a-z]{2,4}\d+$/i.test(w) || /^[a-z]{2,4}$/i.test(w) && w === w.toUpperCase()) {
+        return w.toUpperCase();
+      }
+      return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+    })
+    .join(" ");
+}
+
+export interface EmployeeRow {
+  row: number;
+  name: string;
+  speciality?: string;
+  grade: "cadre" | "maitrise" | "execution";
+  department_id?: number;
+  ate_status: "none" | "active" | "inactive";
+  is_active: boolean;
+  start_date?: string; // YYYY-MM-DD
+  errors: string[];
+}
+
+export interface EmployeesPlan {
+  rows: EmployeeRow[];
+  totalRows: number;
+}
+
+function parseEmployeeGrade(raw: unknown): "cadre" | "maitrise" | "execution" {
+  const s = String(raw ?? "").trim().toLowerCase();
+  if (s === "c" || s === "cadre") return "cadre";
+  if (s === "m" || s === "maitrise" || s === "maîtrise") return "maitrise";
+  if (s === "e" || s === "execution" || s === "exécution") return "execution";
+  return "execution";
+}
+
+function parseYesNo(raw: unknown): boolean | null {
+  if (raw === null || raw === undefined || raw === "") return null;
+  const s = String(raw).trim().toLowerCase();
+  if (["yes", "y", "oui", "true", "1"].includes(s)) return true;
+  if (["no", "n", "non", "false", "0"].includes(s)) return false;
+  return null;
+}
+
+function parseDateFlexible(raw: unknown): string | undefined {
+  if (raw === null || raw === undefined || raw === "") return undefined;
+  const s = String(raw).trim();
+  // DD/MM/YYYY or DD-MM-YYYY
+  const m1 = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+  if (m1) {
+    const [, d, m, y] = m1;
+    return `${y}-${m.padStart(2, "0")}-${d.padStart(2, "0")}`;
+  }
+  // YYYY-MM-DD already
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+  const date = new Date(s);
+  if (!isNaN(date.getTime())) {
+    return date.toISOString().slice(0, 10);
+  }
+  return undefined;
+}
+
+// Parses a "Personnel" workbook (e.g. personnel_360.xlsx) with columns:
+//   A Nom et Prénom | B Spécialité | C Grade (c/m/e) | D Direction ID |
+//   E ATE (yes/—)   | F is_active (yes/—)            | G Date Entrée (DD/MM/YYYY)
+// Returns one EmployeeRow per data line with per-row validation errors.
+export function parseEmployeesExcel(file: File): Promise<EmployeesPlan> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const data = new Uint8Array(e.target!.result as ArrayBuffer);
+        const workbook = XLSX.read(data, { type: "array", cellDates: true });
+        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+        const ref = sheet["!ref"];
+        if (!ref) {
+          resolve({ rows: [], totalRows: 0 });
+          return;
+        }
+        const range = XLSX.utils.decode_range(ref);
+
+        const cellText = (addr: string): string | null => {
+          const c = (sheet as Record<string, XLSX.CellObject>)[addr];
+          if (!c) return null;
+          const v = c.w ?? (c.v !== undefined && c.v !== null ? String(c.v) : null);
+          return v ? String(v).trim() : null;
+        };
+
+        // Locate header row (first row where col A is a text cell).
+        let headerRow = range.s.r;
+        for (let r = range.s.r; r <= range.e.r; r++) {
+          const a = cellText(`A${r + 1}`);
+          if (a && /nom/i.test(a)) {
+            headerRow = r;
+            break;
+          }
+        }
+
+        const rows: EmployeeRow[] = [];
+
+        for (let r = headerRow + 1; r <= range.e.r; r++) {
+          const rowNum = r + 1;
+          const nameRaw = cellText(`A${rowNum}`);
+          if (!nameRaw) continue;
+
+          const errors: string[] = [];
+          const name = nameRaw.trim();
+          if (!name) {
+            continue;
+          }
+
+          const speciality = cellText(`B${rowNum}`) || undefined;
+          const grade = parseEmployeeGrade(cellText(`C${rowNum}`));
+
+          const deptRaw = cellText(`D${rowNum}`);
+          let department_id: number | undefined;
+          if (deptRaw) {
+            const n = Number(deptRaw);
+            if (Number.isFinite(n) && n > 0) department_id = n;
+            else errors.push(`Direction ID invalide (« ${deptRaw} »)`);
+          }
+
+          const ateBool = parseYesNo(cellText(`E${rowNum}`));
+          const ate_status: "none" | "active" | "inactive" =
+            ateBool === true ? (department_id ? "inactive" : "active") : "none";
+
+          const activeBool = parseYesNo(cellText(`F${rowNum}`));
+          const is_active = activeBool ?? true;
+
+          const start_date = parseDateFlexible(cellText(`G${rowNum}`));
+
+          rows.push({
+            row: rowNum,
+            name,
+            speciality,
+            grade,
+            department_id,
+            ate_status,
+            is_active,
+            start_date,
+            errors,
+          });
+        }
+
+        resolve({ rows, totalRows: rows.length });
+      } catch (err) {
+        reject(err);
+      }
+    };
+    reader.onerror = () => reject(new Error("Failed to read file"));
+    reader.readAsArrayBuffer(file);
+  });
+}
+
+export interface PlanFormationRow {
+  title: string;
+  location?: string;
+  duration_days: number;
+  category: "specific" | "common";
+  row: number; // 1-indexed source row for error reporting
+}
+
+export interface PlanFormation {
+  departmentName: string | null;
+  year: number | null;
+  formations: PlanFormationRow[];
+  warnings: string[];
+}
+
+// Parses a "Budget Annuel de Formation" workbook (e.g.
+// Dir1_Sous-Direction_Gestion_Carburant_CO2.xlsx). Extracts:
+//  - the sous-direction name (from the `DIRECTION CONCERNEE : …` row)
+//  - the fiscal year (from `EXERCICE YYYY`)
+//  - each training line grouped by section ("FORMATION SPECIFIQUE" vs
+//    "FORMATION COMMUNE"), with title / location / duration.
+export function parseFormationPlan(file: File): Promise<PlanFormation> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const data = new Uint8Array(e.target!.result as ArrayBuffer);
+        const workbook = XLSX.read(data, { type: "array", cellDates: true });
+        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+        const ref = sheet["!ref"];
+        if (!ref) {
+          resolve({ departmentName: null, year: null, formations: [], warnings: ["Feuille vide."] });
+          return;
+        }
+        const range = XLSX.utils.decode_range(ref);
+
+        const cellText = (addr: string): string | null => {
+          const c = (sheet as Record<string, XLSX.CellObject>)[addr];
+          if (!c) return null;
+          const v = c.w ?? (c.v !== undefined && c.v !== null ? String(c.v) : null);
+          return v ? String(v).trim() : null;
+        };
+        const cellNumber = (addr: string): number | null => {
+          const c = (sheet as Record<string, XLSX.CellObject>)[addr];
+          if (!c || c.v === undefined || c.v === null || c.v === "") return null;
+          const n = typeof c.v === "number" ? c.v : Number(String(c.v).replace(/\s/g, "").replace(",", "."));
+          return Number.isFinite(n) ? n : null;
+        };
+
+        let departmentName: string | null = null;
+        let year: number | null = null;
+        let currentCategory: "specific" | "common" | null = null;
+        const formations: PlanFormationRow[] = [];
+        const warnings: string[] = [];
+
+        const skipTitles = new Set([
+          "nature & spécialité",
+          "nature et spécialité",
+          "total",
+          "effectif",
+          "lieu",
+          "durée",
+          "durée jrs",
+        ]);
+
+        for (let r = range.s.r; r <= range.e.r; r++) {
+          const rowNum = r + 1;
+
+          // Scan every cell in this row for headline patterns
+          for (let c = range.s.c; c <= range.e.c; c++) {
+            const addr = XLSX.utils.encode_cell({ r, c });
+            const txt = cellText(addr);
+            if (!txt) continue;
+            const flat = txt.replace(/\s+/g, " ").trim();
+
+            const deptMatch = flat.match(/DIRECTION\s+CONCERN[ÉE]E\s*:\s*(.+)/i);
+            if (deptMatch) {
+              const name = prettifyDirectionName(deptMatch[1].trim());
+              if (name) departmentName = name;
+            }
+
+            const yearMatch = flat.match(/EXERCICE\s+(\d{4})/i);
+            if (yearMatch) year = Number(yearMatch[1]);
+
+            if (/FORMATION\s+SPECIFIQUE/i.test(flat) || /^SPECIFIQUE$/i.test(flat)) {
+              currentCategory = "specific";
+            }
+            if (/FORMATION\s+COMMUNE/i.test(flat) || /^COMMUNE$/i.test(flat)) {
+              currentCategory = "common";
+            }
+          }
+
+          // Data rows follow the template layout: B=title, C=location, D=duration
+          const title = cellText(`B${rowNum}`);
+          if (!title) continue;
+          const normalized = title.toLowerCase().replace(/\s+/g, " ");
+          if (skipTitles.has(normalized)) continue;
+          if (/^direction\b/i.test(title)) continue;
+          if (/^budget\b/i.test(title)) continue;
+          if (/nature\s*&\s*sp[ée]cialit[ée]/i.test(title)) continue;
+
+          const duration = cellNumber(`D${rowNum}`);
+          if (duration === null || duration <= 0) continue;
+
+          const location = cellText(`C${rowNum}`) || undefined;
+
+          if (!currentCategory) {
+            warnings.push(
+              `Ligne ${rowNum} : "${title}" ignorée (aucune section FORMATION SPECIFIQUE/COMMUNE détectée avant).`
+            );
+            continue;
+          }
+
+          formations.push({
+            title,
+            location,
+            duration_days: Math.round(duration),
+            category: currentCategory,
+            row: rowNum,
+          });
+        }
+
+        resolve({ departmentName, year, formations, warnings });
+      } catch (err) {
+        reject(err);
+      }
+    };
+    reader.onerror = () => reject(new Error("Failed to read file"));
+    reader.readAsArrayBuffer(file);
+  });
+}
+
+
 export function downloadTemplate(filename: string, headers: string[]): void {
   const ws = XLSX.utils.aoa_to_sheet([headers]);
   // Auto-size columns

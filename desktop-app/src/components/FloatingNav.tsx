@@ -18,7 +18,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-const airAlgerieLogo1 = "/favicon.svg";
+const airAlgerieLogo1 = "/logo.png";
 
 /* ── Types ──────────────────────────────────────────────────────────── */
 type Tab = {
@@ -364,26 +364,6 @@ export default function FloatingNav({
 
   return (
     <>
-      {/* Aurora glow behind nav */}
-      <div
-        aria-hidden
-        style={{
-          position: "fixed",
-          top: -40,
-          left: "50%",
-          transform: "translateX(-50%)",
-          width: 900,
-          height: 160,
-          borderRadius: "50%",
-          background: `radial-gradient(closest-side, ${ACCENT}22, transparent 70%)`,
-          filter: "blur(30px)",
-          pointerEvents: "none",
-          opacity: visible ? 1 : 0,
-          transition: "opacity 320ms ease",
-          zIndex: 99,
-        }}
-      />
-
       {/* Main nav pill */}
       <div
         onMouseEnter={handleNavEnter}

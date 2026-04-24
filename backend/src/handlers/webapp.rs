@@ -30,3 +30,20 @@ pub async fn start() -> impl IntoResponse {
         Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": e.to_string() }))).into_response(),
     }
 }
+
+pub async fn stop() -> impl IntoResponse {
+    if TcpStream::connect("127.0.0.1:5173").await.is_err() {
+        return (StatusCode::OK, Json(json!({ "stopped": false, "reason": "not running" }))).into_response();
+    }
+
+    // Kill any process listening on port 5173. Tries fuser first, falls back to lsof.
+    let result = Command::new("sh")
+        .args(["-c", "fuser -k 5173/tcp 2>/dev/null || lsof -ti:5173 | xargs -r kill -TERM"])
+        .status()
+        .await;
+
+    match result {
+        Ok(_) => (StatusCode::OK, Json(json!({ "stopped": true }))).into_response(),
+        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": e.to_string() }))).into_response(),
+    }
+}

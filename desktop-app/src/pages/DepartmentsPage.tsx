@@ -48,16 +48,30 @@ const DepartmentsPage: React.FC = () => {
     department_id: e.department_id || ""
   })), [employees]);
 
-  const mappedTrainings: Training[] = useMemo(() => (trainings || []).map(t => ({
-    id: t.id!,
-    instances: (assignments || [])
-      .filter(a => a.training_id === t.id)
-      .map(a => ({
-        id: a.id!,
-        sous_direction_id: a.department_id,
-        annee_id: a.year_id
-      }))
-  })), [trainings, assignments]);
+  // Group assignments of the same training by year: one instance per
+  // (training, year) whose `sous_direction_ids` lists every department
+  // attached to that yearly instance (used for common formations shared
+  // across multiple sub-directions).
+  const mappedTrainings: Training[] = useMemo(() => (trainings || []).map(t => {
+    const byYear = new Map<number, { id: number | string; deptIds: number[] }>();
+    for (const a of assignments || []) {
+      if (a.training_id !== t.id) continue;
+      const b = byYear.get(a.year_id);
+      if (b) {
+        if (!b.deptIds.includes(a.department_id)) b.deptIds.push(a.department_id);
+      } else {
+        byYear.set(a.year_id, { id: a.id!, deptIds: [a.department_id] });
+      }
+    }
+    return {
+      id: t.id!,
+      instances: Array.from(byYear.entries()).map(([year_id, b]) => ({
+        id: b.id,
+        sous_direction_ids: b.deptIds,
+        annee_id: year_id,
+      })),
+    };
+  }), [trainings, assignments]);
 
   const mappedYears = useMemo(() => (years || []).map(y => ({
     id: y.id!,

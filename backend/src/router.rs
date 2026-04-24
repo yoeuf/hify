@@ -113,6 +113,7 @@ fn write_routes() -> Router<AppState> {
         // WEBAPP
         .route("/api/webapp/status", get(handlers::webapp::status))
         .route("/api/webapp/start",  post(handlers::webapp::start))
+        .route("/api/webapp/stop",   post(handlers::webapp::stop))
         // WEB USER MANAGEMENT (admin only)
         .route("/api/web-users",     get(handlers::auth::list_web_users))
         .route("/api/web-users",     post(handlers::auth::create_web_user))

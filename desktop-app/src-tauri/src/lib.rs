@@ -34,6 +34,11 @@ async fn toggle_web_app(state: State<'_, AppProcess>, active: bool) -> Result<St
     }
 }
 
+#[tauri::command]
+fn open_url(url: String) -> Result<(), String> {
+    open::that(&url).map_err(|e| e.to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
   tauri::Builder::default()
@@ -60,7 +65,7 @@ pub fn run() {
 
       Ok(())
     })
-    .invoke_handler(tauri::generate_handler![toggle_web_app])
+    .invoke_handler(tauri::generate_handler![toggle_web_app, open_url])
     .run(tauri::generate_context!())
     .expect("error while running tauri application");
 }

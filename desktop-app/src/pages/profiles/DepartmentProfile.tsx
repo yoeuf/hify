@@ -256,10 +256,27 @@ const DepartmentProfile: React.FC = () => {
         <SectionHeader title="Suivi des Formations" icon={GraduationCap} count={deptAssignments.length} />
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {deptAssignments.map((a, i) => (
-            <div key={i} style={{ 
-              background: 'white', padding: '20px 24px', borderRadius: 16, border: `1px solid ${T.border}`,
-              display: 'grid', gridTemplateColumns: '1fr 120px 120px 40px', alignItems: 'center', gap: 20
-            }}>
+            <div
+              key={i}
+              onClick={() =>
+                a.training_id && navigate(`/trainings/${a.training_id}/year/${a.year_id}`)
+              }
+              style={{
+                background: 'white', padding: '20px 24px', borderRadius: 16, border: `1px solid ${T.border}`,
+                display: 'grid', gridTemplateColumns: '1fr 120px 120px 40px', alignItems: 'center', gap: 20,
+                cursor: a.training_id ? 'pointer' : 'default',
+                transition: 'border-color 160ms, transform 160ms',
+              }}
+              onMouseEnter={(e) => {
+                if (!a.training_id) return;
+                (e.currentTarget as HTMLDivElement).style.borderColor = T.borderStrong;
+                (e.currentTarget as HTMLDivElement).style.transform = 'translateY(-1px)';
+              }}
+              onMouseLeave={(e) => {
+                (e.currentTarget as HTMLDivElement).style.borderColor = T.border;
+                (e.currentTarget as HTMLDivElement).style.transform = 'translateY(0)';
+              }}
+            >
               <div>
                 <div style={{ fontFamily: serif, fontSize: 20, color: INK }}>{a.training?.title || "Chargement..."}</div>
                 <div style={{ fontFamily: mono, fontSize: 9, color: T.muted, marginTop: 4, textTransform: 'uppercase' }}>

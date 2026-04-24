@@ -39,32 +39,64 @@ const TrainingsPage: React.FC = () => {
     queryFn: api.trainingAssignments.list,
   });
 
-  // Map backend data to FormationCardView format
-  const mappedData: Formation[] = useMemo(() => (trainings || []).map(t => {
-    const instances: Instance[] = (assignments || [])
-      .filter(a => a.training_id === t.id)
-      .map(a => ({
-        id: a.id!,
-        sous_direction_id: a.department_id,
-        annee_id: a.year_id,
-        status: a.status.toUpperCase(),
-        c: 1, 
-        duree: `${a.duration_days} jours`,
-        cout_stage_da: 0,
-        frais_mission_da: 0,
-        frais_hebt_rest_da: 0,
-        frais_formation_da: 0
-      }));
+  // Emit one Formation per (training, year) bucket — each row in the page is
+  // one instance of a training in a fiscal year, with the department list
+  // aggregated for common formations.
+  const mappedData: Formation[] = useMemo(() => {
+    const out: Formation[] = [];
+    const byTraining = new Map<number, typeof assignments>();
+    for (const a of assignments || []) {
+      const arr = byTraining.get(a.training_id) || [];
+      arr.push(a);
+      byTraining.set(a.training_id, arr);
+    }
+    for (const t of trainings || []) {
+      const tAssigns = byTraining.get(t.id!) || [];
+      if (tAssigns.length === 0) continue;
 
-    return {
-      id: t.id!,
-      nature_specialite: t.title,
-      formation_type: t.category.toUpperCase(),
-      is_internal: t.is_internal,
-      lieu: t.location || undefined,
-      instances
-    };
-  }), [trainings, assignments]);
+      const byYear = new Map<number, typeof tAssigns>();
+      for (const a of tAssigns) {
+        const arr = byYear.get(a.year_id) || [];
+        arr.push(a);
+        byYear.set(a.year_id, arr);
+      }
+
+      for (const [yearId, rows] of byYear) {
+        const deptIds = Array.from(new Set(rows.map(r => r.department_id)));
+        const duration = rows[0].duration_days;
+        const statusOrder = ["cancelled", "rejected", "completed", "approved", "urgent", "pending"];
+        const dominant = rows
+          .slice()
+          .sort((a, b) => statusOrder.indexOf(a.status) - statusOrder.indexOf(b.status))[0];
+        const budget = rows.reduce((s, r) => s + (r.budget_override || 0), 0);
+
+        const inst: Instance = {
+          id: rows[0].id!,
+          sous_direction_ids: deptIds,
+          annee_id: yearId,
+          status: (dominant?.status || "pending").toUpperCase(),
+          c: deptIds.length,
+          duree: `${duration} jours`,
+          cout_stage_da: budget,
+          frais_mission_da: 0,
+          frais_hebt_rest_da: 0,
+          frais_formation_da: 0,
+        };
+
+        out.push({
+          id: `${t.id}-${yearId}`,
+          training_id: t.id!,
+          year_id: yearId,
+          nature_specialite: t.title,
+          formation_type: t.category.toUpperCase(),
+          is_internal: t.is_internal,
+          lieu: t.location || undefined,
+          instances: [inst],
+        });
+      }
+    }
+    return out;
+  }, [trainings, assignments]);
 
   const mappedDepts = useMemo(() => (departments || []).map(d => ({
     id: d.id!,

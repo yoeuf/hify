@@ -1,0 +1,330 @@
+import React, { useRef, useState } from "react";
+import {
+  FileSpreadsheet,
+  Upload,
+  Download,
+  Loader2,
+  CheckCircle2,
+  AlertCircle,
+  Users,
+  Building2,
+  ShieldCheck,
+  UserPlus,
+} from "lucide-react";
+import { Button, Badge, Card } from "@hify/ui";
+import { ImportButton, BackSlideButton, PlaneFlybyButton } from "./CollectionButtons";
+import { parseEmployeesExcel, type EmployeesPlan, type EmployeeRow } from "../utils/excel";
+import { api } from "../lib/api";
+
+type Stage = "idle" | "preview" | "importing" | "done";
+
+interface ImportResult {
+  employeesCreated: number;
+  employeesUpdated: number;
+  employeesSkipped: number;
+  errors: string[];
+}
+
+const T = {
+  ink: "var(--text-primary)",
+  ink2: "var(--text-secondary)",
+  muted: "var(--text-muted)",
+  primary: "var(--primary)",
+  border: "var(--border)",
+  error: "#ef4444",
+  success: "#22c55e",
+};
+
+const PersonnelImporter: React.FC<{ onComplete?: () => void }> = ({ onComplete }) => {
+  const [stage, setStage] = useState<Stage>("idle");
+  const [plan, setPlan] = useState<EmployeesPlan | null>(null);
+  const [parseError, setParseError] = useState<string | null>(null);
+  const [dragOver, setDragOver] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [progressLabel, setProgressLabel] = useState("");
+  const [result, setResult] = useState<ImportResult | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  async function handleFile(file: File) {
+    setParseError(null);
+    try {
+      const parsed = await parseEmployeesExcel(file);
+      if (parsed.rows.length === 0) {
+        setParseError("Aucun employé détecté dans le fichier.");
+        return;
+      }
+      setPlan(parsed);
+      setStage("preview");
+    } catch (err) {
+      setParseError(
+        `Échec de la lecture du fichier : ${err instanceof Error ? err.message : String(err)}`
+      );
+    }
+  }
+
+  function onFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0];
+    if (f) handleFile(f);
+    e.target.value = "";
+  }
+
+  function onDrop(e: React.DragEvent) {
+    e.preventDefault();
+    setDragOver(false);
+    const f = e.dataTransfer.files[0];
+    if (f) handleFile(f);
+  }
+
+  async function runImport() {
+    if (!plan) return;
+    setStage("importing");
+    setProgress(0);
+    const errors: string[] = [];
+
+    try {
+      let created = 0;
+      let updated = 0;
+      let skipped = 0;
+
+      const existingEmployees = await api.employees.list();
+      const existingMap = new Map(existingEmployees.map(e => [e.name.toLowerCase().trim(), e]));
+
+      for (let i = 0; i < plan.rows.length; i++) {
+        const row = plan.rows[i];
+        const key = row.name.toLowerCase().trim();
+        setProgressLabel(`Traitement de ${row.name}…`);
+
+        try {
+          const existing = existingMap.get(key);
+          if (existing) {
+            // For showcase, we just skip or update. Let's assume skip for now to be safe.
+            skipped++;
+          } else {
+            await api.employees.create({
+              name: row.name,
+              speciality: row.speciality,
+              grade: row.grade,
+              department_id: row.department_id,
+              ate_status: row.ate_status,
+              is_active: row.is_active,
+              start_date: row.start_date,
+            });
+            created++;
+          }
+        } catch (err) {
+          errors.push(`Ligne ${row.row} (${row.name}) : ${err instanceof Error ? err.message : "Erreur"}`);
+        }
+        setProgress(Math.round(((i + 1) / plan.rows.length) * 100));
+      }
+
+      setResult({
+        employeesCreated: created,
+        employeesUpdated: updated,
+        employeesSkipped: skipped,
+        errors,
+      });
+      setStage("done");
+      onComplete?.();
+    } catch (err) {
+      setParseError(`Erreur critique : ${err instanceof Error ? err.message : String(err)}`);
+      setStage("idle");
+    }
+  }
+
+  function reset() {
+    setStage("idle");
+    setPlan(null);
+    setParseError(null);
+    setProgress(0);
+    setResult(null);
+  }
+
+  return (
+    <Card style={{ padding: 0, overflow: "hidden", border: `1px solid ${T.border}` }}>
+      {/* Header */}
+      <div
+        style={{
+          padding: "24px 32px",
+          borderBottom: `1px solid ${T.border}`,
+          background: "rgba(24,22,15,0.02)",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <div
+            style={{
+              width: 40,
+              height: 40,
+              borderRadius: 12,
+              background: "rgba(24,22,15,0.05)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              color: T.primary,
+            }}
+          >
+            <Users size={20} />
+          </div>
+          <div>
+            <h3
+              style={{
+                margin: 0,
+                fontFamily: "Instrument Serif",
+                fontSize: 24,
+                fontWeight: 400,
+              }}
+            >
+              Importation du Personnel
+            </h3>
+            <p style={{ margin: 0, fontSize: 13, color: T.muted }}>
+              Mettez à jour la base de données des employés à partir d'un fichier Excel.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Content */}
+      <div style={{ padding: 32 }}>
+        {stage === "idle" && (
+          <>
+            <div
+              style={{
+                border: `2px dashed ${dragOver ? T.primary : T.border}`,
+                borderRadius: 16,
+                padding: "60px 40px",
+                textAlign: "center",
+                cursor: "pointer",
+                transition: "all 0.2s",
+                background: dragOver ? "rgba(24,22,15,0.02)" : "transparent",
+              }}
+              onClick={() => fileRef.current?.click()}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDragOver(true);
+              }}
+              onDragLeave={() => setDragOver(false)}
+              onDrop={onDrop}
+            >
+              <input
+                ref={fileRef}
+                type="file"
+                accept=".xlsx,.xls"
+                style={{ display: "none" }}
+                onChange={onFileChange}
+              />
+              <div
+                style={{
+                  width: 64,
+                  height: 64,
+                  borderRadius: "50%",
+                  background: "rgba(24,22,15,0.03)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  margin: "0 auto 20px",
+                  color: T.muted,
+                }}
+              >
+                <UserPlus size={32} />
+              </div>
+              <h4 style={{ margin: "0 0 8px", fontSize: 16, fontWeight: 600 }}>
+                Glissez votre fichier personnel
+              </h4>
+              <p style={{ margin: 0, fontSize: 14, color: T.muted }}>
+                Prend en charge Nom, Grade, Spécialité et Date d'entrée.
+              </p>
+            </div>
+            {parseError && (
+              <div style={{ marginTop: 16, color: T.error, fontSize: 13, display: "flex", gap: 8 }}>
+                <AlertCircle size={16} /> {parseError}
+              </div>
+            )}
+          </>
+        )}
+
+        {stage === "preview" && plan && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12 }}>
+              <div style={{ padding: 16, border: `1px solid ${T.border}`, borderRadius: 12 }}>
+                <div style={{ fontSize: 11, color: T.muted, textTransform: "uppercase", fontWeight: 700 }}>Total lignes</div>
+                <div style={{ fontSize: 20, fontWeight: 600 }}>{plan.rows.length}</div>
+              </div>
+              <div style={{ padding: 16, border: `1px solid ${T.border}`, borderRadius: 12 }}>
+                <div style={{ fontSize: 11, color: T.muted, textTransform: "uppercase", fontWeight: 700 }}>Employés valides</div>
+                <div style={{ fontSize: 20, fontWeight: 600, color: T.success }}>
+                  {plan.rows.filter(r => r.errors.length === 0).length}
+                </div>
+              </div>
+              <div style={{ padding: 16, border: `1px solid ${T.border}`, borderRadius: 12 }}>
+                <div style={{ fontSize: 11, color: T.muted, textTransform: "uppercase", fontWeight: 700 }}>Erreurs détectées</div>
+                <div style={{ fontSize: 20, fontWeight: 600, color: T.error }}>
+                  {plan.rows.filter(r => r.errors.length > 0).length}
+                </div>
+              </div>
+            </div>
+
+            <div style={{ maxHeight: 300, overflow: "auto", border: `1px solid ${T.border}`, borderRadius: 12 }}>
+              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+                <thead style={{ background: "rgba(0,0,0,0.02)", position: "sticky", top: 0 }}>
+                  <tr>
+                    <th style={{ textAlign: "left", padding: 12, borderBottom: `1px solid ${T.border}` }}>Nom</th>
+                    <th style={{ textAlign: "left", padding: 12, borderBottom: `1px solid ${T.border}` }}>Grade</th>
+                    <th style={{ textAlign: "left", padding: 12, borderBottom: `1px solid ${T.border}` }}>Spécialité</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {plan.rows.slice(0, 10).map((r, i) => (
+                    <tr key={i} style={{ borderBottom: `1px solid ${T.border}` }}>
+                      <td style={{ padding: 12 }}>{r.name}</td>
+                      <td style={{ padding: 12 }}><Badge variant="secondary">{r.grade}</Badge></td>
+                      <td style={{ padding: 12, color: T.muted }}>{r.speciality || "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {plan.rows.length > 10 && (
+                <div style={{ padding: 12, textAlign: "center", fontSize: 12, color: T.muted }}>
+                  Et {plan.rows.length - 10} autres lignes…
+                </div>
+              )}
+            </div>
+
+            <div style={{ display: "flex", gap: 12, justifyContent: "flex-end" }}>
+              <BackSlideButton onClick={reset} label="Annuler" />
+              <ImportButton onClick={runImport} label="Lancer l'importation" />
+            </div>
+          </div>
+        )}
+
+        {stage === "importing" && (
+          <div style={{ textAlign: "center", padding: "40px 0" }}>
+            <Loader2 className="animate-spin" size={40} style={{ color: T.primary, margin: "0 auto 16px" }} />
+            <p>{progressLabel}</p>
+            <div style={{ width: "100%", height: 6, background: "rgba(0,0,0,0.05)", borderRadius: 3, marginTop: 12 }}>
+              <div style={{ width: `${progress}%`, height: "100%", background: T.primary, borderRadius: 3, transition: "width 0.2s" }} />
+            </div>
+          </div>
+        )}
+
+        {stage === "done" && result && (
+          <div style={{ textAlign: "center" }}>
+            <CheckCircle2 size={48} style={{ color: T.success, margin: "0 auto 16px" }} />
+            <h4 style={{ fontSize: 20, fontWeight: 600 }}>Importation terminée</h4>
+            <div style={{ marginTop: 16, display: "flex", justifyContent: "center", gap: 24 }}>
+              <div>
+                <div style={{ fontSize: 24, fontWeight: 700 }}>{result.employeesCreated}</div>
+                <div style={{ fontSize: 12, color: T.muted }}>Créés</div>
+              </div>
+              <div>
+                <div style={{ fontSize: 24, fontWeight: 700 }}>{result.employeesSkipped}</div>
+                <div style={{ fontSize: 12, color: T.muted }}>Ignorés</div>
+              </div>
+            </div>
+            <BackSlideButton onClick={reset} label="Terminer" style={{ marginTop: 32 }} />
+          </div>
+        )}
+      </div>
+    </Card>
+  );
+};
+
+export default PersonnelImporter;

@@ -19,7 +19,7 @@ export interface Employee {
 
 export interface TrainingInstance {
   id: number | string;
-  sous_direction_id: number | string;
+  sous_direction_ids: (number | string)[];
   annee_id: number | string;
 }
 
@@ -203,9 +203,9 @@ export const DepartmentCardView: React.FC<DepartmentCardViewProps> = ({
       }}>
         {filtered.map((sd, idx) => {
           const memberCount = personnes.filter(p => String(p.department_id) === String(sd.id)).length;
-          const formationCount = formations.filter(f => 
-            f.instances?.some(inst => 
-              String(inst.sous_direction_id) === String(sd.id) && 
+          const formationCount = formations.filter(f =>
+            f.instances?.some(inst =>
+              inst.sous_direction_ids.some(id => String(id) === String(sd.id)) &&
               String(inst.annee_id) === String(activeAnneeId)
             )
           ).length;

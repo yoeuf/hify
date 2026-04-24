@@ -6,37 +6,30 @@ import GlobeLoader from "./components/GlobeLoader";
 import { ToastContainer } from "@hify/ui";
 import "./App.css";
 
-// Pages
+// New structure (blank pages during redesign)
 import Dashboard from "./pages/Dashboard";
-import DepartmentsPage from "./pages/DepartmentsPage";
-import TrainingsPage from "./pages/TrainingsPage";
-import PersonnelPage from "./pages/PersonnelPage";
-import ReportsPage from "./pages/ReportsPage";
+import Budget from "./pages/Budget";
+import DepartmentsOverview from "./pages/DepartmentsOverview";
+import DepartmentDetail from "./pages/DepartmentDetail";
+import Employees from "./pages/Employees";
+import ATE from "./pages/ATE";
+import ATEBudget from "./pages/ate/Budget";
+import ATETeachers from "./pages/ate/Teachers";
+import ATEEmployees from "./pages/ate/Employees";
+import Realisation from "./pages/Realisation";
+import RealisationMonth from "./pages/realisation/Month";
+import RealisationTrimester from "./pages/realisation/Trimester";
+import RealisationSemester from "./pages/realisation/Semester";
+import RealisationYear from "./pages/realisation/Year";
+import RealisationCostume from "./pages/realisation/Costume";
 import SettingsPage from "./pages/SettingsPage";
-import LogsPage from "./pages/LogsPage";
-import UITweaks from "./pages/UITweaks";
+import LoginPage from "./pages/LoginPage";
 import DataImport from "./pages/DataImport";
+import ReportsPage from "./pages/ReportsPage";
+import { useAuthStore } from "./store/auth";
 
-// ATE Pages
-import ATEDashboard from "./pages/ATE/ATEDashboard";
-import ModulesPage from "./pages/ATE/ModulesPage";
-import TeachersPage from "./pages/ATE/TeachersPage";
-import SessionsPage from "./pages/ATE/SessionsPage";
-
-// Profile Pages
-import DepartmentProfile from "./pages/profiles/DepartmentProfile";
-import TrainingProfile from "./pages/profiles/TrainingProfile";
-import PersonnelProfile from "./pages/profiles/PersonnelProfile";
-import ModuleProfile from "./pages/profiles/ModuleProfile";
-
-// Action Pages
-import BudgetReallocation from "./pages/actions/BudgetReallocation";
-import FormationAssignment from "./pages/actions/FormationAssignment";
-
-// Legacy/Internal Models
-import ModelPage from "./components/ModelPage";
-import { api } from "./lib/api";
-import type { Year } from "@hify/shared";
+// Kept around
+import ShowcasePage from "./pages/ShowcasePage";
 
 const queryClient = new QueryClient();
 
@@ -69,74 +62,36 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boole
 }
 
 function AppContent() {
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsLoading(false);
-    }, 1500);
-    return () => clearTimeout(timer);
-  }, []);
-
-  if (isLoading) {
-    return (
-      <div style={{ 
-        height: '100vh', 
-        width: '100vw', 
-        display: 'flex', 
-        flexDirection: 'column',
-        justifyContent: 'center', 
-        alignItems: 'center', 
-        background: '#f4f1ec',
-        gap: '20px'
-      }}>
-        <GlobeLoader />
-        <div style={{ 
-          fontFamily: 'Inter, sans-serif', 
-          color: '#1c1a18', 
-          fontWeight: 500,
-          letterSpacing: '2px',
-          fontSize: '14px'
-        }}>HIFY ADMIN</div>
-      </div>
-    );
-  }
+  const token = useAuthStore((s) => s.token);
 
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <Routes>
-          <Route element={<Layout />}>
+          <Route path="/login" element={<LoginPage />} />
+          
+          <Route element={token ? <Layout /> : <Navigate to="/login" replace />}>
             <Route path="/" element={<Dashboard />} />
-            <Route path="/departments" element={<DepartmentsPage />} />
-            <Route path="/departments/:id" element={<DepartmentProfile />} />
-            <Route path="/trainings" element={<TrainingsPage />} />
-            <Route path="/trainings/:id" element={<TrainingProfile />} />
-            <Route path="/personnel" element={<PersonnelPage />} />
-            <Route path="/personnel/:id" element={<PersonnelProfile />} />
-            <Route path="/reports" element={<ReportsPage />} />
+            <Route path="/budget" element={<Budget />} />
+            <Route path="/departments" element={<DepartmentsOverview />} />
+            <Route path="/departments/:id" element={<DepartmentDetail />} />
+            <Route path="/employees" element={<Employees />} />
+            <Route path="/ate" element={<ATE />} />
+            <Route path="/ate/budget" element={<ATEBudget />} />
+            <Route path="/ate/teachers" element={<ATETeachers />} />
+            <Route path="/ate/employees" element={<ATEEmployees />} />
+            <Route path="/realisation" element={<Realisation />} />
+            <Route path="/realisation/month" element={<RealisationMonth />} />
+            <Route path="/realisation/trimester" element={<RealisationTrimester />} />
+            <Route path="/realisation/semester" element={<RealisationSemester />} />
+            <Route path="/realisation/year" element={<RealisationYear />} />
+            <Route path="/realisation/costume" element={<RealisationCostume />} />
             <Route path="/settings" element={<SettingsPage />} />
-            <Route path="/logs" element={<LogsPage />} />
-            <Route path="/ui-tweaks" element={<UITweaks />} />
             <Route path="/import" element={<DataImport />} />
+            <Route path="/reports" element={<ReportsPage />} />
 
-            <Route path="/ate" element={<ATEDashboard />} />
-            <Route path="/ate/modules" element={<ModulesPage />} />
-            <Route path="/ate/modules/:id" element={<ModuleProfile />} />
-            <Route path="/ate/teachers" element={<TeachersPage />} />
-            <Route path="/ate/sessions" element={<SessionsPage />} />
+            <Route path="/showcase" element={<ShowcasePage />} />
 
-            <Route path="/budget-reallocation" element={<BudgetReallocation />} />
-            <Route path="/formation-assignment" element={<FormationAssignment />} />
-
-            <Route path="/years" element={
-              <ModelPage<Year> 
-                title="Year" resource="years" apiMethods={api.years}
-                columns={[{ header: "ID", accessor: "id" }, { header: "Value", accessor: "value" }]}
-                fields={[{ name: "value", label: "Year Value", type: "number" }]}
-              />
-            } />
-            
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>

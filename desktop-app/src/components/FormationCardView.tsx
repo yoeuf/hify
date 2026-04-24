@@ -11,7 +11,7 @@ type Status = "EN_COURS" | "VALIDEE" | "DONE" | string;
 
 export interface Instance {
   id: number | string;
-  sous_direction_id: number;
+  sous_direction_ids: number[];
   annee_id: number;
   status: Status;
   c?: number;
@@ -24,6 +24,8 @@ export interface Instance {
 
 export interface Formation {
   id: number | string;
+  training_id: number | string;
+  year_id?: number | string;
   nature_specialite: string;
   formation_type: "COMMUNE" | "SPECIFIQUE" | string;
   is_internal: boolean;
@@ -71,7 +73,7 @@ interface PersistedFilters {
 }
 
 /* ────────────────────────────── Constants ────────────────────────────── */
-const PERSISTENCE_KEY = "formation_catalog_filters_v2";
+const PERSISTENCE_KEY = "formation_instances_filters_v3";
 const EXPIRATION_TIME = 30 * 60 * 1000;
 
 const fmtDZD = (n: number): string =>
@@ -463,6 +465,15 @@ export const FormationCardView = ({
     );
   }, [searchTerm, typeFilter, yearFilter, sortOrder, statusFilter, originFilter]);
 
+  // Self-heal: if the persisted yearFilter references a year that no longer
+  // exists in the loaded annees list, fall back to the active year (or "ALL").
+  useEffect(() => {
+    if (yearFilter === "ALL") return;
+    if (annees.length === 0) return;
+    const exists = annees.some((a) => String(a.id) === yearFilter);
+    if (!exists) setYearFilter(String(activeAnneeId || "ALL"));
+  }, [annees, yearFilter, activeAnneeId]);
+
   const filtered = useMemo(() => {
     return data
       .filter((f) => {
@@ -473,10 +484,9 @@ export const FormationCardView = ({
           f.lieu?.toLowerCase().includes(q);
         const matchType = typeFilter === "ALL" || f.formation_type === typeFilter;
         const active = filterInstancesByYear(f, yearFilter);
-        if (active.length === 0) return false;
         let matchStatus = true;
         if (statusFilter === "DONE")
-          matchStatus = active.every((i) => i.status === "DONE");
+          matchStatus = active.length > 0 && active.every((i) => i.status === "DONE");
         if (statusFilter === "ONCOURS")
           matchStatus = active.some((i) => i.status !== "DONE");
         const matchOrigin =
@@ -581,8 +591,8 @@ export const FormationCardView = ({
               color: T.ink,
             }}
           >
-            Formations{" "}
-            <span style={{ fontStyle: "italic", color: T.primary }}>actives</span>
+            Instances de{" "}
+            <span style={{ fontStyle: "italic", color: T.primary }}>formations</span>
           </h1>
           <div
             style={{
@@ -948,7 +958,13 @@ export const FormationCardView = ({
             >
               {/* Row */}
               <div
-                onClick={() => toggleExpand(f.id)}
+                onClick={() =>
+                  navigate(
+                    f.year_id !== undefined
+                      ? `/trainings/${f.training_id}/year/${f.year_id}`
+                      : `/trainings/${f.training_id}`
+                  )
+                }
                 style={{
                   display: "grid",
                   gridTemplateColumns: "36px 1fr 120px 100px 180px 44px",
@@ -1093,6 +1109,12 @@ export const FormationCardView = ({
                 </div>
 
                 <div
+                  role="button"
+                  aria-label={expanded ? "Réduire" : "Développer"}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    toggleExpand(f.id);
+                  }}
                   style={{
                     width: 36,
                     height: 36,
@@ -1105,6 +1127,7 @@ export const FormationCardView = ({
                     color: expanded ? T.bg : T.ink,
                     transition: "all 200ms",
                     transform: expanded ? "rotate(180deg)" : "rotate(0)",
+                    cursor: "pointer",
                   }}
                 >
                   <ChevronDown size={14} strokeWidth={2} />
@@ -1145,7 +1168,11 @@ export const FormationCardView = ({
                         size="sm"
                         onClick={(e: React.MouseEvent) => {
                           e.stopPropagation();
-                          navigate(`/trainings/${f.id}`);
+                          navigate(
+                            f.year_id !== undefined
+                              ? `/trainings/${f.training_id}/year/${f.year_id}`
+                              : `/trainings/${f.training_id}`
+                          );
                         }}
                         className="!text-[10px] !font-black !uppercase !tracking-widest !text-primary"
                         leftIcon={<Info size={12} />}
@@ -1163,9 +1190,11 @@ export const FormationCardView = ({
                       }}
                     >
                       {active.map((inst) => {
-                        const sd = sousDirections.find(
-                          (s) => s.id === inst.sous_direction_id
+                        const instDepts = sousDirections.filter((s) =>
+                          inst.sous_direction_ids.includes(s.id)
                         );
+                        const sd = instDepts[0];
+                        const firstDeptId = inst.sous_direction_ids[0];
                         const tot = instanceBudget(inst);
                         const statusColor =
                           inst.status === "DONE"
@@ -1184,9 +1213,9 @@ export const FormationCardView = ({
                             key={inst.id}
                             onClick={(e) => {
                               e.stopPropagation();
-                              navigate(
-                                `/departments/${inst.sous_direction_id}`
-                              );
+                              if (firstDeptId !== undefined) {
+                                navigate(`/departments/${firstDeptId}`);
+                              }
                             }}
                             style={{
                               background: T.surface,
@@ -1220,7 +1249,7 @@ export const FormationCardView = ({
                             >
                               <div style={{ minWidth: 0 }}>
                                 <Micro size={9} color={T.muted}>
-                                  Unité
+                                  {instDepts.length > 1 ? `Unités · ${instDepts.length}` : "Unité"}
                                 </Micro>
                                 <div
                                   style={{
@@ -1231,8 +1260,24 @@ export const FormationCardView = ({
                                     letterSpacing: "-0.005em",
                                   }}
                                 >
-                                  {sd?.name}
+                                  {instDepts.length === 0
+                                    ? "—"
+                                    : instDepts.length === 1
+                                    ? sd?.name
+                                    : `${sd?.name} +${instDepts.length - 1}`}
                                 </div>
+                                {instDepts.length > 1 && (
+                                  <div
+                                    style={{
+                                      marginTop: 4,
+                                      fontFamily: sans,
+                                      fontSize: 11,
+                                      color: T.muted,
+                                    }}
+                                  >
+                                    {instDepts.slice(1).map((d) => d.name).join(" · ")}
+                                  </div>
+                                )}
                               </div>
                               <div
                                 style={{
