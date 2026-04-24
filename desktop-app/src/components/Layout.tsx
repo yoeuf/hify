@@ -50,8 +50,7 @@ const BASE_NAV: TreeNode[] = [
       { id: "ate/employees", label: "Employees", path: "/ate/employees" },
     ],
   },
-  {
-    id: "realisation",
+  { id: "realisation",
     label: "Realisation",
     icon: CheckSquare,
     path: "/realisation",
@@ -63,7 +62,6 @@ const BASE_NAV: TreeNode[] = [
       { id: "realisation/costume", label: "Costume", path: "/realisation/costume" },
     ],
   },
-  { id: "settings", label: "Settings", icon: Settings, path: "/settings" },
   { id: "import", label: "Import", icon: FileSpreadsheet, path: "/import" },
   { id: "reports", label: "Reports", icon: FileText, path: "/reports" },
 ];
@@ -96,84 +94,119 @@ function NavRow({
   const Icon =
     node.icon ?? (hasChildren ? (isOpen ? FolderOpen : Folder) : File);
 
-  const onClick = () => {
+  const onClick = (e: React.MouseEvent) => {
+    // If it has children and no path, or if we click the chevron area, toggle.
+    // Also toggle if we are already on this path.
+    if (hasChildren && (!node.path || selectedPath === node.path)) {
+      onToggle(node.id);
+      return;
+    }
     if (node.path) onNavigate(node.path);
   };
 
   return (
     <>
-      <button
-        type="button"
-        onClick={onClick}
-        onContextMenu={(e) => {
-          if (!onContextMenu) return;
-          e.preventDefault();
-          onContextMenu(node, e.clientX, e.clientY);
-        }}
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 12,
-          width: "100%",
-          padding: `12px 14px 12px ${14 + depth * 18}px`,
-          borderRadius: 10,
-          border: "none",
-          cursor: "pointer",
-          background: isActive ? "oklch(0.95 0.02 35)" : "transparent",
-          color: isActive ? T.primary : T.ink2,
-          fontFamily: sans,
-          fontSize: 13,
-          fontWeight: isActive ? 600 : 500,
-          textAlign: "left",
-          transition: "background 140ms",
-        }}
-        onMouseEnter={(e) => {
-          if (!isActive) e.currentTarget.style.background = T.elevated;
-        }}
-        onMouseLeave={(e) => {
-          if (!isActive) e.currentTarget.style.background = "transparent";
-        }}
-      >
-        <span
-          onClick={(e) => {
-            if (!hasChildren) return;
-            e.stopPropagation();
-            onToggle(node.id);
+      <div style={{ position: 'relative', marginBottom: 8 }}>
+        <button
+          type="button"
+          onClick={onClick}
+          onContextMenu={(e) => {
+            if (!onContextMenu) return;
+            e.preventDefault();
+            onContextMenu(node, e.clientX, e.clientY);
+          }}
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 16,
+            width: "100%",
+            padding: `12px 18px 12px ${18 + depth * 12}px`,
+            borderRadius: 16,
+            border: "none",
+            cursor: "pointer",
+            background: isActive ? "rgba(228, 36, 28, 0.12)" : "transparent",
+            color: isActive ? T.primary : T.ink2,
+            fontFamily: sans,
+            fontSize: 14,
+            fontWeight: isActive ? 700 : 500,
+            textAlign: "left",
+            transition: "all 300ms cubic-bezier(0.23, 1, 0.32, 1)",
+            position: 'relative'
           }}
           onMouseEnter={(e) => {
-            if (hasChildren) e.currentTarget.style.background = T.border;
+            if (!isActive) {
+              e.currentTarget.style.background = "rgba(0,0,0,0.04)";
+              e.currentTarget.style.transform = "translateX(2px)";
+            }
           }}
-          onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            justifyContent: "center",
-            width: 18,
-            height: 18,
-            marginLeft: -2,
-            flexShrink: 0,
-            borderRadius: 4,
-            cursor: hasChildren ? "pointer" : "default",
-            transition: "background 120ms",
+          onMouseLeave={(e) => {
+            if (!isActive) {
+              e.currentTarget.style.background = "transparent";
+              e.currentTarget.style.transform = "translateX(0)";
+            }
           }}
         >
-          <ChevronRight
-            size={12}
-            style={{
-              opacity: hasChildren ? 1 : 0,
-              transform: isOpen ? "rotate(90deg)" : "none",
-              transition: "transform 160ms",
-              color: T.muted,
+          {isActive && (
+            <div style={{
+              position: 'absolute',
+              left: 4,
+              width: 4,
+              height: 22,
+              background: T.primary,
+              borderRadius: 10,
+              boxShadow: `0 0 15px ${T.primary}`
+            }} />
+          )}
+          <span
+            onClick={(e) => {
+              if (!hasChildren) return;
+              e.stopPropagation();
+              onToggle(node.id);
             }}
-          />
-        </span>
-        <Icon size={14} />
-        <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-          {node.label}
-        </span>
-      </button>
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              width: 18,
+              height: 18,
+              marginLeft: -4,
+              flexShrink: 0,
+              borderRadius: 6,
+              cursor: hasChildren ? "pointer" : "default",
+            }}
+          >
+            <ChevronRight
+              size={14}
+              style={{
+                opacity: hasChildren ? 0.4 : 0,
+                transform: isOpen ? "rotate(90deg)" : "none",
+                transition: "transform 400ms cubic-bezier(0.23, 1, 0.32, 1)",
+                color: isActive ? T.primary : T.muted,
+              }}
+            />
+          </span>
+          <Icon size={18} strokeWidth={isActive ? 2.5 : 1.8} style={{ opacity: isActive ? 1 : 0.7 }} />
+          <span style={{ 
+            whiteSpace: "nowrap", 
+            overflow: "hidden", 
+            textOverflow: "ellipsis",
+            letterSpacing: "-0.01em"
+          }}>
+            {node.label}
+          </span>
+        </button>
+      </div>
       {hasChildren && isOpen && (
-        <div style={{ display: "flex", flexDirection: "column", gap: 3, padding: "4px 0 10px" }}>
+        <div style={{ 
+          display: "flex", 
+          flexDirection: "column", 
+          gap: 1, 
+          padding: "2px 0 12px",
+          marginLeft: 26,
+          borderLeft: `1.5px solid rgba(0,0,0,0.04)`,
+          background: 'rgba(0,0,0,0.005)',
+          borderRadius: '0 0 16px 16px'
+        }}>
           {node.children!.map((child) => (
             <NavRow
               key={child.id}
@@ -250,7 +283,19 @@ const Layout: React.FC = () => {
           path: `/departments/${d.id}`,
         }));
 
-      return { ...n, children: [...apiChildren, ...customChildren] };
+      const allChildren = [...apiChildren, ...customChildren];
+      
+      // If empty, add a "Quick Add" placeholder to show it's expandable
+      if (allChildren.length === 0) {
+        allChildren.push({
+          id: "departments/new",
+          label: "Add Department...",
+          icon: Plus,
+          path: "/departments", // Navigate to main page to add
+        });
+      }
+
+      return { ...n, children: allChildren };
     });
     if (order.length === 0) return built;
     const byId = new Map(built.map((n) => [n.id, n]));
@@ -321,9 +366,6 @@ const Layout: React.FC = () => {
       if (should && !next.has(node.id)) {
         next.add(node.id);
         changed = true;
-      } else if (!should && next.has(node.id)) {
-        next.delete(node.id);
-        changed = true;
       }
     });
     if (changed) sidebar.setExpanded(next);
@@ -353,149 +395,154 @@ const Layout: React.FC = () => {
     <div style={{ minHeight: "100vh", background: T.bg, position: "relative" }}>
       <WebAppToggle />
 
-      {/* ── Floating sidebar (showcase style) ── */}
+      {/* ── Floating sidebar (Neo-Modern Permanent Style) ── */}
       <div
         style={{
           position: "fixed",
           left: sidebar.pos.x,
           top: sidebar.pos.y,
-          width: renderWidth,
-          background: T.surface,
-          border: `1px solid ${T.border}`,
-          borderRadius: 14,
-          boxShadow:
-            "0 10px 30px rgba(0,0,0,0.08), 0 2px 8px rgba(0,0,0,0.04)",
+          width: sidebar.width,
+          background: "rgba(255, 255, 255, 0.45)",
+          backdropFilter: "blur(40px) saturate(180%)",
+          WebkitBackdropFilter: "blur(40px) saturate(180%)",
+          border: `1px solid rgba(255, 255, 255, 0.4)`,
+          borderRadius: 26,
+          boxShadow: "0 20px 80px rgba(0,0,0,0.1), 0 0 0 1px rgba(0,0,0,0.02)",
           overflow: "hidden",
-          transition: "width 180ms cubic-bezier(.34,1.56,.64,1)",
+          transition: "transform 300ms cubic-bezier(0.23, 1, 0.32, 1)",
           zIndex: 50,
+          display: "flex",
+          flexDirection: "column",
         }}
       >
-        {/* Header (drag handle) */}
+        {/* Header (Organic Permanent) */}
         <div
+          onMouseDown={sidebar.startDrag}
           style={{
             display: "flex",
             alignItems: "center",
-            gap: 12,
-            padding: "14px 16px",
-            borderBottom: `1px solid ${T.border}`,
+            padding: "32px 36px 24px",
+            background: "transparent",
             userSelect: "none",
-            background: T.elevated,
+            cursor: "grab",
           }}
         >
-          <GripVertical size={14} style={{ color: T.muted, opacity: 0.3 }} />
-          {!sidebar.collapsed && (
-            <span
-              style={{
-                fontFamily: mono,
-                fontSize: 10,
-                fontWeight: 700,
-                textTransform: "uppercase",
-                letterSpacing: "0.14em",
-                color: T.muted,
-                flex: 1,
-              }}
-            >
-              Navigator
-            </span>
-          )}
-          <button
-            data-no-drag
-            type="button"
-            onClick={sidebar.toggleCollapsed}
-            title={sidebar.collapsed ? "Expand" : "Collapse"}
-            style={{
-              width: 24,
-              height: 24,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              background: "transparent",
-              border: "none",
-              borderRadius: 6,
-              cursor: "pointer",
-              color: T.ink2,
-            }}
-            onMouseEnter={(e) => (e.currentTarget.style.background = T.border)}
-            onMouseLeave={(e) =>
-              (e.currentTarget.style.background = "transparent")
-            }
-          >
-            {sidebar.collapsed ? (
-              <PanelLeftOpen size={14} />
-            ) : (
-              <PanelLeftClose size={14} />
-            )}
-          </button>
+          <div style={{ 
+            display: 'flex', 
+            alignItems: 'center', 
+            gap: 12, 
+            flex: 1,
+          }}>
+            <img 
+              src="/air-algerie-logo.svg" 
+              alt="Air Algérie" 
+              style={{ 
+                height: 32, 
+                width: 'auto', 
+                objectFit: 'contain',
+                filter: "drop-shadow(0 4px 8px rgba(0,0,0,0.05))"
+              }} 
+            />
+          </div>
         </div>
 
-        {/* Body */}
-        {!sidebar.collapsed && (
-          <div
-            style={{
-              padding: "16px 12px",
-              maxHeight: "78vh",
-              overflowY: "auto",
-              display: "flex",
-              flexDirection: "column",
-              gap: 6,
-            }}
-          >
-            {NAV.map((node) => {
-              const isDragging = dragId === node.id;
-              const showAbove = dragOver?.id === node.id && !dragOver.after;
-              const showBelow = dragOver?.id === node.id && dragOver.after;
-              return (
-                <div
-                  key={node.id}
-                  style={{
-                    position: "relative",
-                    opacity: isDragging ? 0.4 : 1,
-                    transition: "opacity 120ms",
+        {/* Navigation Body */}
+        <div
+          style={{
+            padding: "16px 20px 24px",
+            maxHeight: "80vh",
+            overflowY: "auto",
+            display: "flex",
+            flexDirection: "column",
+            gap: 4,
+            flex: 1,
+          }}
+          className="sidebar-scroll"
+        >
+          <style>{`
+            .sidebar-scroll::-webkit-scrollbar { width: 4px; }
+            .sidebar-scroll::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.05); borderRadius: 10px; }
+            .sidebar-scroll:hover::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.1); }
+          `}</style>
+          
+          {NAV.map((node) => {
+            const isDragging = dragId === node.id;
+            const showAbove = dragOver?.id === node.id && !dragOver.after;
+            const showBelow = dragOver?.id === node.id && dragOver.after;
+            
+            return (
+              <div
+                key={node.id}
+                style={{
+                  position: "relative",
+                  opacity: isDragging ? 0.4 : 1,
+                  transition: "opacity 200ms",
+                }}
+              >
+                {showAbove && (
+                  <div style={{ position: "absolute", left: 16, right: 16, top: -2, height: 3, background: T.primary, borderRadius: 10, zIndex: 10 }} />
+                )}
+                
+                <NavRow
+                  node={node}
+                  depth={0}
+                  selectedPath={location.pathname}
+                  expanded={sidebar.expanded}
+                  onToggle={sidebar.toggleFolder}
+                  onNavigate={navigate}
+                  onContextMenu={(n, x, y) => {
+                    if (n.id !== "departments") return;
+                    setMenu({ node: n, x, y });
                   }}
-                >
-                  {showAbove && (
-                    <div
-                      style={{
-                        position: "absolute",
-                        left: 4,
-                        right: 4,
-                        top: -1,
-                        height: 2,
-                        background: T.primary,
-                        borderRadius: 2,
-                        pointerEvents: "none",
-                      }}
-                    />
-                  )}
-                  <NavRow
-                    node={node}
-                    depth={0}
-                    selectedPath={location.pathname}
-                    expanded={sidebar.expanded}
-                    onToggle={sidebar.toggleFolder}
-                    onNavigate={navigate}
-                    onContextMenu={(n, x, y) => {
-                      if (n.id !== "departments") return;
-                      setMenu({ node: n, x, y });
-                    }}
-                  />
-                  {showBelow && (
-                    <div
-                      style={{
-                        position: "absolute",
-                        left: 4,
-                        right: 4,
-                        bottom: -1,
-                        height: 2,
-                        background: T.primary,
-                        borderRadius: 2,
-                        pointerEvents: "none",
-                      }}
-                    />
-                  )}
-                </div>
-              );
-            })}
+                />
+                
+                {showBelow && (
+                  <div style={{ position: "absolute", left: 16, right: 16, bottom: -2, height: 3, background: T.primary, borderRadius: 10, zIndex: 10 }} />
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Neo-Modern Footer */}
+        {!sidebar.collapsed && (
+          <div style={{ 
+            padding: "20px 24px", 
+            display: "flex", 
+            justifyContent: "center" 
+          }}>
+            <button 
+              onClick={() => navigate("/settings")}
+              style={{ 
+                background: "rgba(0,0,0,0.03)", 
+                border: "none", 
+                cursor: "pointer", 
+                color: location.pathname === "/settings" ? T.primary : T.muted,
+                padding: "8px 16px",
+                borderRadius: 12,
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                fontFamily: sans,
+                fontSize: 12,
+                fontWeight: 600,
+                transition: "all 300ms ease",
+                boxShadow: location.pathname === "/settings" ? `0 4px 12px ${T.primary}22` : "none"
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.background = T.primary;
+                e.currentTarget.style.color = "#fff";
+                e.currentTarget.style.transform = "translateY(-2px)";
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.background = "rgba(0,0,0,0.03)";
+                e.currentTarget.style.color = T.muted;
+                e.currentTarget.style.transform = "translateY(0)";
+              }}
+            >
+              <Settings size={14} />
+              <span>Preferences</span>
+            </button>
           </div>
         )}
 
@@ -503,22 +550,17 @@ const Layout: React.FC = () => {
         {!sidebar.collapsed && (
           <div
             onMouseDown={sidebar.startResize}
-            title="Drag to resize"
             style={{
               position: "absolute",
               top: 0,
               right: 0,
-              width: 6,
+              width: 4,
               height: "100%",
               cursor: "col-resize",
               background: "transparent",
             }}
-            onMouseEnter={(e) =>
-              (e.currentTarget.style.background = T.border)
-            }
-            onMouseLeave={(e) =>
-              (e.currentTarget.style.background = "transparent")
-            }
+            onMouseEnter={(e) => (e.currentTarget.style.background = T.border)}
+            onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
           />
         )}
       </div>

@@ -18,7 +18,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-const airAlgerieLogo1 = "/logo.png";
+const airAlgerieLogo1 = "/air-algerie-logo.svg";
 
 /* ── Types ──────────────────────────────────────────────────────────── */
 type Tab = {

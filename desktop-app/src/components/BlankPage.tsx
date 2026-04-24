@@ -8,17 +8,17 @@ type Props = {
 
 export default function BlankPage({ eyebrow, title, subtitle }: Props) {
   return (
-    <div style={{ maxWidth: 960 }}>
+    <div style={{ maxWidth: 1200 }}>
       {eyebrow && (
         <div
           style={{
             fontFamily: mono,
-            fontSize: 10,
+            fontSize: 11,
             fontWeight: 700,
             letterSpacing: "0.24em",
             textTransform: "uppercase",
             color: T.muted,
-            marginBottom: 10,
+            marginBottom: 14,
           }}
         >
           {eyebrow}
@@ -27,9 +27,9 @@ export default function BlankPage({ eyebrow, title, subtitle }: Props) {
       <h1
         style={{
           fontFamily: serif,
-          fontSize: 56,
-          lineHeight: 1,
-          letterSpacing: "-0.015em",
+          fontSize: 72,
+          lineHeight: 0.95,
+          letterSpacing: "-0.02em",
           fontWeight: 400,
           color: T.ink,
           margin: 0,
@@ -41,11 +41,11 @@ export default function BlankPage({ eyebrow, title, subtitle }: Props) {
         <p
           style={{
             fontFamily: sans,
-            fontSize: 15,
+            fontSize: 18,
             color: T.ink2,
-            lineHeight: 1.6,
-            maxWidth: 620,
-            margin: "16px 0 0",
+            lineHeight: 1.5,
+            maxWidth: 800,
+            margin: "24px 0 0",
           }}
         >
           {subtitle}
@@ -54,25 +54,25 @@ export default function BlankPage({ eyebrow, title, subtitle }: Props) {
 
       <div
         style={{
-          marginTop: 40,
-          padding: "60px 24px",
+          marginTop: 60,
+          padding: "100px 32px",
           border: `1px dashed ${T.borderStrong}`,
-          borderRadius: 16,
+          borderRadius: 20,
           background: T.surface,
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
-          gap: 8,
+          gap: 12,
           color: T.muted,
         }}
       >
         <div
           style={{
             fontFamily: mono,
-            fontSize: 10,
+            fontSize: 11,
             fontWeight: 700,
-            letterSpacing: "0.18em",
+            letterSpacing: "0.2em",
             textTransform: "uppercase",
           }}
         >
