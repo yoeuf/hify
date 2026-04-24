@@ -29,31 +29,35 @@ import WebAppToggle from "./WebAppToggle";
 
 /* ── Navigation tree ─────────────────────────────────────────────────── */
 const BASE_NAV: TreeNode[] = [
-  { id: "dashboard", label: "Dashboard", icon: LayoutDashboard, path: "/" },
-  { id: "budget", label: "Budget", icon: Wallet, path: "/budget" },
+  { id: "dashboard", label: "Dashboard", icon: LayoutDashboard, path: "/", badge: "Live" },
+  { id: "budget", label: "Budget", icon: Wallet, path: "/budget", description: "Financial tracking" },
   {
     id: "departments",
     label: "Departments",
     icon: Building2,
     path: "/departments",
+    description: "Org structure",
     children: [],
   },
-  { id: "employees", label: "Employees", icon: Users, path: "/employees" },
+  { id: "employees", label: "Employees", icon: Users, path: "/employees", badge: "248" },
   {
     id: "ate",
     label: "ATE",
     icon: Activity,
     path: "/ate",
+    description: "Training & Modules",
     children: [
       { id: "ate/budget", label: "Budget", path: "/ate/budget" },
       { id: "ate/teachers", label: "Teachers", path: "/ate/teachers" },
       { id: "ate/employees", label: "Employees", path: "/ate/employees" },
     ],
   },
-  { id: "realisation",
+  {
+    id: "realisation",
     label: "Realisation",
     icon: CheckSquare,
     path: "/realisation",
+    description: "Performance stats",
     children: [
       { id: "realisation/month", label: "Month", path: "/realisation/month" },
       { id: "realisation/trimester", label: "Trimester", path: "/realisation/trimester" },
@@ -62,8 +66,8 @@ const BASE_NAV: TreeNode[] = [
       { id: "realisation/costume", label: "Costume", path: "/realisation/costume" },
     ],
   },
-  { id: "import", label: "Import", icon: FileSpreadsheet, path: "/import" },
-  { id: "reports", label: "Reports", icon: FileText, path: "/reports" },
+  { id: "import", label: "Import", icon: FileSpreadsheet, path: "/import", description: "Data sync" },
+  { id: "reports", label: "Reports", icon: FileText, path: "/reports", description: "PDF Export" },
 ];
 
 /* ── Tree row (showcase style) ───────────────────────────────────────── */
@@ -122,39 +126,48 @@ function NavRow({
             width: "100%",
             padding: `12px 18px 12px ${18 + depth * 12}px`,
             borderRadius: 16,
-            border: "none",
+            border: isActive ? `1px solid rgba(228, 36, 28, 0.25)` : "1px solid transparent",
             cursor: "pointer",
-            background: isActive ? "rgba(228, 36, 28, 0.12)" : "transparent",
+            background: isActive 
+              ? `radial-gradient(circle at 1px 1px, rgba(228, 36, 28, 0.08) 1px, transparent 0), linear-gradient(135deg, rgba(228, 36, 28, 0.18) 0%, rgba(228, 36, 28, 0.08) 100%)`
+              : "transparent",
+            backgroundSize: "6px 6px, 100% 100%",
             color: isActive ? T.primary : T.ink2,
             fontFamily: sans,
             fontSize: 14,
             fontWeight: isActive ? 700 : 500,
             textAlign: "left",
-            transition: "all 300ms cubic-bezier(0.23, 1, 0.32, 1)",
-            position: 'relative'
+            transition: "all 350ms cubic-bezier(0.23, 1, 0.32, 1)",
+            position: 'relative',
+            boxShadow: isActive 
+              ? `0 10px 25px rgba(228, 36, 28, 0.15), inset 0 1px 1px rgba(255,255,255,0.5), inset 0 -1px 1px rgba(0,0,0,0.02)` 
+              : "none",
+            transform: isActive ? "scale(1.02) translateX(2px)" : "scale(1) translateX(0)",
           }}
           onMouseEnter={(e) => {
             if (!isActive) {
               e.currentTarget.style.background = "rgba(0,0,0,0.04)";
-              e.currentTarget.style.transform = "translateX(2px)";
+              e.currentTarget.style.transform = "translateX(4px)";
+              e.currentTarget.style.boxShadow = "0 4px 12px rgba(0,0,0,0.05)";
             }
           }}
           onMouseLeave={(e) => {
             if (!isActive) {
               e.currentTarget.style.background = "transparent";
               e.currentTarget.style.transform = "translateX(0)";
+              e.currentTarget.style.boxShadow = "none";
             }
           }}
         >
           {isActive && (
             <div style={{
               position: 'absolute',
-              left: 4,
-              width: 4,
-              height: 22,
+              left: -3,
+              width: 6,
+              height: 26,
               background: T.primary,
-              borderRadius: 10,
-              boxShadow: `0 0 15px ${T.primary}`
+              borderRadius: 12,
+              boxShadow: `0 0 25px ${T.primary}, 0 0 50px ${T.primary}55`
             }} />
           )}
           <span
@@ -185,15 +198,65 @@ function NavRow({
               }}
             />
           </span>
-          <Icon size={18} strokeWidth={isActive ? 2.5 : 1.8} style={{ opacity: isActive ? 1 : 0.7 }} />
-          <span style={{ 
-            whiteSpace: "nowrap", 
-            overflow: "hidden", 
-            textOverflow: "ellipsis",
-            letterSpacing: "-0.01em"
-          }}>
-            {node.label}
-          </span>
+          <Icon size={18} strokeWidth={isActive ? 2.8 : 1.8} style={{ 
+            opacity: isActive ? 1 : 0.7,
+            filter: isActive ? `drop-shadow(0 0 10px ${T.primary}55)` : "none"
+          }} />
+          <div style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', flex: 1, position: 'relative', zIndex: 2 }}>
+            <span style={{ 
+              whiteSpace: "nowrap", 
+              overflow: "hidden", 
+              textOverflow: "ellipsis",
+              letterSpacing: "-0.01em",
+              textShadow: isActive ? `0 1px 2px rgba(0,0,0,0.15)` : "none"
+            }}>
+              {node.label}
+            </span>
+            {node.description && (
+              <span style={{ 
+                fontSize: 10, 
+                color: isActive ? T.primary : T.muted,
+                opacity: isActive ? 1 : 0.5, 
+                fontWeight: isActive ? 600 : 500, 
+                whiteSpace: 'nowrap' 
+              }}>
+                {node.description}
+              </span>
+            )}
+          </div>
+          {node.badge && (
+            <span style={{
+              fontSize: 9,
+              fontWeight: 800,
+              padding: "2px 6px",
+              background: isActive ? T.primary : "rgba(0,0,0,0.06)",
+              color: isActive ? "#fff" : T.muted,
+              borderRadius: 6,
+              marginLeft: 'auto',
+              textTransform: 'uppercase',
+              letterSpacing: '0.05em',
+              zIndex: 2
+            }}>
+              {node.badge}
+            </span>
+          )}
+          
+          {/* MATERIAL TEXTURE OVERLAY */}
+          {isActive && (
+            <div style={{
+              position: 'absolute',
+              inset: 0,
+              borderRadius: 16,
+              background: `
+                linear-gradient(135deg, rgba(255,255,255,0.15) 0%, transparent 50%, rgba(0,0,0,0.05) 100%),
+                radial-gradient(circle at 1px 1px, rgba(255,255,255,0.05) 1px, transparent 0)
+              `,
+              backgroundSize: "100% 100%, 3px 3px",
+              pointerEvents: 'none',
+              zIndex: 1,
+              opacity: 0.6
+            }} />
+          )}
         </button>
       </div>
       {hasChildren && isOpen && (
