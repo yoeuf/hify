@@ -11,9 +11,6 @@ import {
   CheckSquare,
   Settings,
   ChevronRight,
-  GripVertical,
-  PanelLeftClose,
-  PanelLeftOpen,
   Folder,
   FolderOpen,
   File,
@@ -29,7 +26,7 @@ import WebAppToggle from "./WebAppToggle";
 
 /* ── Navigation tree ─────────────────────────────────────────────────── */
 const BASE_NAV: TreeNode[] = [
-  { id: "dashboard", label: "Dashboard", icon: LayoutDashboard, path: "/", badge: "Live" },
+  { id: "dashboard", label: "Dashboard", icon: LayoutDashboard, path: "/dashboard", badge: "Live" },
   { id: "budget", label: "Budget", icon: Wallet, path: "/budget", description: "Financial tracking" },
   {
     id: "departments",
@@ -98,7 +95,7 @@ function NavRow({
   const Icon =
     node.icon ?? (hasChildren ? (isOpen ? FolderOpen : Folder) : File);
 
-  const onClick = (e: React.MouseEvent) => {
+  const onClick = () => {
     // If it has children and no path, or if we click the chevron area, toggle.
     // Also toggle if we are already on this path.
     if (hasChildren && (!node.path || selectedPath === node.path)) {
@@ -300,7 +297,7 @@ const Layout: React.FC = () => {
   const [adding, setAdding] = useState(false);
 
   // Persisted top-level order
-  const [order, setOrder] = useState<string[]>(() => {
+  const [order] = useState<string[]>(() => {
     if (typeof window === "undefined") return [];
     try {
       const raw = window.localStorage.getItem(NAV_ORDER_KEY);
@@ -318,8 +315,8 @@ const Layout: React.FC = () => {
   }, [order]);
 
   // Drag state for top-level reordering
-  const [dragId, setDragId] = useState<string | null>(null);
-  const [dragOver, setDragOver] = useState<{ id: string; after: boolean } | null>(null);
+  const [dragId] = useState<string | null>(null);
+  const [dragOver] = useState<{ id: string; after: boolean } | null>(null);
 
   const { data: apiDepts } = useQuery({
     queryKey: ["departments"],

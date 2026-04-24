@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, Outlet } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState, useEffect, Component, type ReactNode } from "react";
 import Layout from "./components/Layout";
@@ -7,6 +7,7 @@ import { ToastContainer } from "@hify/ui";
 import "./App.css";
 
 // New structure (blank pages during redesign)
+import NavigationHub from "./pages/NavigationHub";
 import Dashboard from "./pages/Dashboard";
 import Budget from "./pages/Budget";
 import DepartmentsOverview from "./pages/DepartmentsOverview";
@@ -26,6 +27,7 @@ import SettingsPage from "./pages/SettingsPage";
 import LoginPage from "./pages/LoginPage";
 import DataImport from "./pages/DataImport";
 import ReportsPage from "./pages/ReportsPage";
+import TrainingsPage from "./pages/TrainingsPage";
 import { useAuthStore } from "./store/auth";
 
 // Kept around
@@ -70,27 +72,33 @@ function AppContent() {
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           
-          <Route element={token ? <Layout /> : <Navigate to="/login" replace />}>
-            <Route path="/" element={<Dashboard />} />
-            <Route path="/budget" element={<Budget />} />
-            <Route path="/departments" element={<DepartmentsOverview />} />
-            <Route path="/departments/:id" element={<DepartmentDetail />} />
-            <Route path="/employees" element={<Employees />} />
-            <Route path="/ate" element={<ATE />} />
-            <Route path="/ate/budget" element={<ATEBudget />} />
-            <Route path="/ate/teachers" element={<ATETeachers />} />
-            <Route path="/ate/employees" element={<ATEEmployees />} />
-            <Route path="/realisation" element={<Realisation />} />
-            <Route path="/realisation/month" element={<RealisationMonth />} />
-            <Route path="/realisation/trimester" element={<RealisationTrimester />} />
-            <Route path="/realisation/semester" element={<RealisationSemester />} />
-            <Route path="/realisation/year" element={<RealisationYear />} />
-            <Route path="/realisation/costume" element={<RealisationCostume />} />
-            <Route path="/settings" element={<SettingsPage />} />
-            <Route path="/import" element={<DataImport />} />
-            <Route path="/reports" element={<ReportsPage />} />
+          <Route element={token ? <Outlet /> : <Navigate to="/login" replace />}>
+            {/* Hub is outside the standard sidebar layout */}
+            <Route path="/" element={<NavigationHub />} />
 
-            <Route path="/showcase" element={<ShowcasePage />} />
+            {/* Internal pages use the sidebar layout */}
+            <Route element={<Layout />}>
+              <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/budget" element={<Budget />} />
+              <Route path="/departments" element={<DepartmentsOverview />} />
+              <Route path="/departments/:id" element={<DepartmentDetail />} />
+              <Route path="/employees" element={<Employees />} />
+              <Route path="/ate" element={<ATE />} />
+              <Route path="/ate/budget" element={<ATEBudget />} />
+              <Route path="/ate/teachers" element={<ATETeachers />} />
+              <Route path="/ate/employees" element={<ATEEmployees />} />
+              <Route path="/realisation" element={<Realisation />} />
+              <Route path="/realisation/month" element={<RealisationMonth />} />
+              <Route path="/realisation/trimester" element={<RealisationTrimester />} />
+              <Route path="/realisation/semester" element={<RealisationSemester />} />
+              <Route path="/realisation/year" element={<RealisationYear />} />
+              <Route path="/realisation/costume" element={<RealisationCostume />} />
+              <Route path="/settings" element={<SettingsPage />} />
+              <Route path="/import" element={<DataImport />} />
+              <Route path="/reports" element={<ReportsPage />} />
+              <Route path="/trainings" element={<TrainingsPage />} />
+              <Route path="/showcase" element={<ShowcasePage />} />
+            </Route>
 
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>

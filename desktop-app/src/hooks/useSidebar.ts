@@ -4,8 +4,10 @@ export type TreeNode = {
   id: string;
   label: string;
   path?: string;
-  icon?: React.ComponentType<{ size?: number }>;
+  icon?: React.ComponentType<{ size?: number; strokeWidth?: number; style?: React.CSSProperties }>;
   children?: TreeNode[];
+  badge?: string;
+  description?: string;
 };
 
 export function flattenIds(tree: TreeNode[]): string[] {
