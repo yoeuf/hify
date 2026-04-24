@@ -3,7 +3,9 @@ import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../store/auth'
 import { api } from '../api/client'
 import LoginGlobe from '../components/LoginGlobe'
-import { Input, Button, Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@hify/ui'
+import { Input, Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@hify/ui'
+import { PlaneButton } from '../components/CollectionButtons'
+import { T } from '../lib/tokens'
 
 export default function LoginPage() {
   const [username, setUsername] = useState('')
@@ -86,9 +88,15 @@ export default function LoginPage() {
               </div>
             </CardContent>
             <CardFooter>
-              <Button type="submit" className="w-full" disabled={loading}>
-                {loading ? 'Signing in…' : 'Sign in'}
-              </Button>
+              <PlaneButton 
+                type="submit" 
+                variant="ghost"
+                size="sm"
+                label={loading ? "Authenticating…" : "Unlock Dashboard"}
+                disabled={loading}
+                style={{ width: '100%', height: 42, borderRadius: 10, fontSize: 14, fontWeight: 700 }}
+                accent={T.primary}
+              />
             </CardFooter>
           </form>
         </Card>

@@ -1,5 +1,4 @@
 import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
 
 export interface AuthUser {
   id: number | null
@@ -19,16 +18,11 @@ interface AuthState {
   logout: () => void
 }
 
-export const useAuthStore = create<AuthState>()(
-  persist(
-    (set) => ({
-      token: null,
-      user: null,
-      setToken: (token) => set({ token }),
-      setUser: (user) => set({ user }),
-      login: (token, user) => set({ token, user }),
-      logout: () => set({ token: null, user: null }),
-    }),
-    { name: 'hify-desktop-auth' },
-  ),
-)
+export const useAuthStore = create<AuthState>((set) => ({
+  token: null,
+  user: null,
+  setToken: (token) => set({ token }),
+  setUser: (user) => set({ user }),
+  login: (token, user) => set({ token, user }),
+  logout: () => set({ token: null, user: null }),
+}));

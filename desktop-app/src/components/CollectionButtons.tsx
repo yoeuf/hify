@@ -190,7 +190,7 @@ export const PlaneButton: React.FC<PlaneButtonProps> = ({
   const padL = 4, padR = Math.round(sz.h * 0.45), padTop = Math.round(sz.h * 0.03), padBot = Math.round(sz.h * 0.55);
   const vbW = 1000, vbH = sz.h + padTop + padBot;
   const trailY = padTop + sz.h + padBot * 0.7;
-  const pathD = `M ${padL} ${trailY} L ${vbW * 0.76} ${trailY} C ${vbW * 0.9} ${trailY}, ${vbW * 0.99} ${padTop + sz.h + padBot * 0.15}, ${vbW - padR + padR * 0.45} ${padTop + sz.h * 0.82}`;
+  const pathD = `M ${padL} ${trailY} L ${vbW * 0.84} ${trailY} C ${vbW * 0.95} ${trailY}, ${vbW * 0.99} ${padTop + sz.h + padBot * 0.3}, ${vbW - padR + padR * 0.45} ${padTop + sz.h * 0.82}`;
 
   return (
     <button

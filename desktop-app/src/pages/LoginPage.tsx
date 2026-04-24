@@ -109,13 +109,12 @@ export default function LoginPage() {
             <CardFooter className="mt-8 overflow-visible">
               <PlaneButton 
                 type="submit" 
-                variant="solid"
-                size="lg"
+                variant="ghost"
+                size="sm"
                 label={loading ? "Authenticating…" : "Unlock Dashboard"}
                 disabled={loading}
-                style={{ width: '100%', height: 64, borderRadius: 16, fontSize: 20 }}
-                primary={T.primary}
-                accent="#fff" 
+                style={{ width: '100%', height: 42, borderRadius: 10, fontSize: 14, fontWeight: 700 }}
+                accent={T.primary}
               />
             </CardFooter>
           </form>
