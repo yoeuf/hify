@@ -122,6 +122,12 @@ export interface Teacher {
   is_active: boolean;
 }
 
+export interface TeacherProgram {
+  id?: number;
+  teacher_id: number;
+  program_id: number;
+}
+
 // UTILITY
 export interface SystemLog {
   id?: number;

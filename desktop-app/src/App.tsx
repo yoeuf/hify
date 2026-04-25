@@ -13,9 +13,11 @@ import Budget from "./pages/Budget";
 import DepartmentsOverview from "./pages/DepartmentsOverview";
 import DepartmentDetail from "./pages/DepartmentDetail";
 import Employees from "./pages/Employees";
+import EmployeeProfile from "./pages/EmployeeProfile";
 import ATE from "./pages/ATE";
 import ATEBudget from "./pages/ate/Budget";
 import ATETeachers from "./pages/ate/Teachers";
+import TeacherProfile from "./pages/ate/TeacherProfile";
 import ATEEmployees from "./pages/ate/Employees";
 import Realisation from "./pages/Realisation";
 import RealisationMonth from "./pages/realisation/Month";
@@ -83,9 +85,11 @@ function AppContent() {
               <Route path="/departments" element={<DepartmentsOverview />} />
               <Route path="/departments/:id" element={<DepartmentDetail />} />
               <Route path="/employees" element={<Employees />} />
+              <Route path="/personnel/:id" element={<EmployeeProfile />} />
               <Route path="/ate" element={<ATE />} />
               <Route path="/ate/budget" element={<ATEBudget />} />
               <Route path="/ate/teachers" element={<ATETeachers />} />
+              <Route path="/ate/teachers/:id" element={<TeacherProfile />} />
               <Route path="/ate/employees" element={<ATEEmployees />} />
               <Route path="/realisation" element={<Realisation />} />
               <Route path="/realisation/month" element={<RealisationMonth />} />

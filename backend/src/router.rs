@@ -53,8 +53,10 @@ fn read_routes() -> Router<AppState> {
         .route("/api/session-attendances/:id", get(handlers::recurring::get_session_attendance))
         .route("/api/session-proofs",      get(handlers::recurring::list_session_proofs))
         .route("/api/session-proofs/:id",  get(handlers::recurring::get_session_proof))
-        .route("/api/teachers",            get(handlers::recurring::list_teachers))
-        .route("/api/teachers/:id",        get(handlers::recurring::get_teacher))
+        .route("/api/teachers",             get(handlers::recurring::list_teachers))
+        .route("/api/teachers/:id",         get(handlers::recurring::get_teacher))
+        .route("/api/teacher-programs",     get(handlers::recurring::list_teacher_programs))
+        .route("/api/teacher-programs/:id", get(handlers::recurring::get_teacher_program))
         // SYSTEM
         .route("/api/system-logs", get(handlers::system::list_logs))
 }
@@ -92,6 +94,7 @@ fn write_routes() -> Router<AppState> {
         .route("/api/recurring-programs/:id",          put(handlers::recurring::update_recurring_program))
         .route("/api/recurring-programs/:id",          delete(handlers::recurring::delete_recurring_program))
         .route("/api/recurring-programs/:id/recompute",post(handlers::recurring::recompute_program))
+        .route("/api/program-progress/seed-ate",       post(handlers::recurring::seed_all_ate_progress))
         .route("/api/program-progress",                post(handlers::recurring::create_program_progress))
         .route("/api/program-progress/:id",            put(handlers::recurring::update_program_progress))
         .route("/api/program-progress/:id",            delete(handlers::recurring::delete_program_progress))
@@ -107,6 +110,8 @@ fn write_routes() -> Router<AppState> {
         .route("/api/teachers",                        post(handlers::recurring::create_teacher))
         .route("/api/teachers/:id",                    put(handlers::recurring::update_teacher))
         .route("/api/teachers/:id",                    delete(handlers::recurring::delete_teacher))
+        .route("/api/teacher-programs",                post(handlers::recurring::create_teacher_program))
+        .route("/api/teacher-programs/:id",            delete(handlers::recurring::delete_teacher_program))
         // SYSTEM
         .route("/api/system-logs",     post(handlers::system::create_log))
         .route("/api/system-logs/:id", delete(handlers::system::delete_log))

@@ -210,6 +210,14 @@ pub struct Teacher {
     pub is_active: bool,
 }
 
+/// Explicit assignment: this teacher is authorised to teach this program.
+#[derive(Debug, Serialize, Deserialize, Clone, FromRow)]
+pub struct TeacherProgram {
+    pub id: Option<i64>,
+    pub teacher_id: i64,
+    pub program_id: i64,
+}
+
 // ============================================================
 // WEB USERS (sub-department managers, read-only access)
 // ============================================================

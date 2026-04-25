@@ -1,27 +1,127 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { LogOut, LayoutDashboard, Plane } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import {
+  LogOut, LayoutDashboard, Plane,
+  LayoutGrid, BarChart2, GraduationCap, Users,
+  Plus, BookOpen, Calendar, TrendingUp, Target, FileText, CalendarDays,
+} from "lucide-react";
+import { motion, AnimatePresence, useMotionValue, useTransform } from "framer-motion";
 import { api } from "../lib/api";
 import { useAuthStore } from "../store/auth";
-import { T, sans } from "../lib/tokens";
 import { PlaneButton } from "../components/CollectionButtons";
 
 type Section = "departments" | "ate" | "realisations" | "formation";
 
-const SECTIONS: { id: Section; label: string }[] = [
-  { id: "departments", label: "Departments" },
-  { id: "ate", label: "ATE" },
-  { id: "realisations", label: "Réalisations" },
-  { id: "formation", label: "Formation" },
+const SECTIONS: { id: Section; label: string; sublabel: string }[] = [
+  { id: "departments", label: "Departments", sublabel: "Organizational Units" },
+  { id: "ate", label: "ATE", sublabel: "Analysis & Tools" },
+  { id: "realisations", label: "Réalisations", sublabel: "Performance Tracking" },
+  { id: "formation", label: "Formation", sublabel: "Training Programs" },
 ];
+
+// Noise texture overlay via SVG filter
+const NoiseTexture = () => (
+  <svg className="absolute inset-0 w-full h-full opacity-[0.035] pointer-events-none z-10" aria-hidden>
+    <filter id="noise">
+      <feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" stitchTiles="stitch" />
+      <feColorMatrix type="saturate" values="0" />
+    </filter>
+    <rect width="100%" height="100%" filter="url(#noise)" />
+  </svg>
+);
+
+// Tile for department names — full text visible, wraps on long names
+const DeptTile: React.FC<{ label: string; onClick: () => void }> = ({ label, onClick }) => {
+  const [hov, setHov] = React.useState(false);
+  return (
+    <button
+      onClick={onClick}
+      onMouseEnter={() => setHov(true)}
+      onMouseLeave={() => setHov(false)}
+      style={{
+        width: "100%", minHeight: 56,
+        padding: "12px 16px 12px 14px",
+        borderRadius: 10,
+        background: hov
+          ? "rgba(211,30,40,0.18)"
+          : "rgba(255,255,255,0.09)",
+        border: `1px solid ${hov ? "rgba(211,30,40,0.55)" : "rgba(255,255,255,0.16)"}`,
+        color: hov ? "#fff" : "rgba(255,255,255,0.88)",
+        fontSize: 11, fontWeight: 700, letterSpacing: "0.07em", textTransform: "uppercase",
+        cursor: "pointer", outline: "none",
+        transition: "all 0.2s ease",
+        display: "flex", alignItems: "flex-start", gap: 10,
+        fontFamily: "'DM Sans', sans-serif",
+        boxShadow: hov
+          ? "0 4px 20px -6px rgba(211,30,40,0.35), inset 0 1px 0 rgba(255,255,255,0.08)"
+          : "inset 0 1px 0 rgba(255,255,255,0.06)",
+        textAlign: "left",
+      }}
+    >
+      <span style={{
+        width: 5, height: 5, borderRadius: "50%", flexShrink: 0,
+        marginTop: 3,
+        background: hov ? "#d31e28" : "rgba(255,255,255,0.4)",
+        boxShadow: hov ? "0 0 8px rgba(211,30,40,1)" : "none",
+        transition: "all 0.2s",
+      }} />
+      <span style={{ flex: 1, minWidth: 0, lineHeight: 1.5 }}>
+        {label}
+      </span>
+    </button>
+  );
+};
+
+// Rich icon card for ATE / Formation / Réalisations sections
+const SectionCard: React.FC<{
+  label: string;
+  icon: React.ComponentType<{ size?: number; style?: React.CSSProperties }>;
+  onClick: () => void;
+  accent?: string;
+}> = ({ label, icon: Icon, onClick, accent }) => {
+  const [hov, setHov] = React.useState(false);
+  const col = accent || "#fff";
+  return (
+    <button
+      onClick={onClick}
+      onMouseEnter={() => setHov(true)}
+      onMouseLeave={() => setHov(false)}
+      style={{
+        width: "100%", minHeight: 92,
+        padding: "18px 20px 16px",
+        borderRadius: 12,
+        background: hov ? "rgba(255,255,255,0.11)" : "rgba(255,255,255,0.07)",
+        border: `1px solid ${hov ? "rgba(255,255,255,0.22)" : "rgba(255,255,255,0.13)"}`,
+        cursor: "pointer", outline: "none",
+        transition: "all 0.22s ease",
+        display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 12,
+        fontFamily: "'DM Sans', sans-serif",
+        boxShadow: hov
+          ? "0 10px 30px -8px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.1)"
+          : "inset 0 1px 0 rgba(255,255,255,0.06)",
+      }}
+    >
+      <Icon size={18} style={{ color: hov ? col : "rgba(255,255,255,0.5)", transition: "color 0.2s" }} />
+      <span style={{
+        color: hov ? "#fff" : "rgba(255,255,255,0.82)",
+        fontSize: 11, fontWeight: 700, letterSpacing: "0.07em", textTransform: "uppercase",
+        transition: "color 0.2s",
+      }}>
+        {label}
+      </span>
+    </button>
+  );
+};
 
 export default function NavigationHub() {
   const [activeTab, setActiveTab] = useState<Section>("departments");
-  const [direction, setDirection] = useState(0); // 1 for down, -1 for up
+  const [planeRotation, setPlaneRotation] = useState(45);
+  const [hoveredSection, setHoveredSection] = useState<Section | null>(null);
   const navigate = useNavigate();
   const logout = useAuthStore((s) => s.logout);
+  const mouseX = useMotionValue(0);
+  const mouseY = useMotionValue(0);
 
   const currentIndex = SECTIONS.findIndex((s) => s.id === activeTab);
   const prevIndex = useRef(currentIndex);
@@ -36,7 +136,17 @@ export default function NavigationHub() {
     navigate("/login");
   };
 
-  // Keyboard and Scroll Navigation
+  // Parallax mouse tracking
+  const handleMouseMove = (e: React.MouseEvent) => {
+    const { innerWidth, innerHeight } = window;
+    mouseX.set((e.clientX / innerWidth - 0.5) * 30);
+    mouseY.set((e.clientY / innerHeight - 0.5) * 20);
+  };
+
+  const bgX = useTransform(mouseX, (v) => `${-v * 0.4}px`);
+  const bgY = useTransform(mouseY, (v) => `${-v * 0.4}px`);
+
+  // Keyboard + Scroll Navigation
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.code === "Space") {
@@ -44,28 +154,27 @@ export default function NavigationHub() {
         const nextIndex = (currentIndex + 1) % SECTIONS.length;
         setActiveTab(SECTIONS[nextIndex].id);
       }
+      if (e.code === "ArrowDown") {
+        const nextIndex = Math.min(currentIndex + 1, SECTIONS.length - 1);
+        if (nextIndex !== currentIndex) setActiveTab(SECTIONS[nextIndex].id);
+      }
+      if (e.code === "ArrowUp") {
+        const nextIndex = Math.max(currentIndex - 1, 0);
+        if (nextIndex !== currentIndex) setActiveTab(SECTIONS[nextIndex].id);
+      }
     };
 
     let lastScrollTime = 0;
     const handleWheel = (e: WheelEvent) => {
       const now = Date.now();
-      if (now - lastScrollTime < 500) return; // Throttle scroll
-      
+      if (now - lastScrollTime < 600) return;
       if (Math.abs(e.deltaY) > 20) {
         if (e.deltaY > 0) {
-          // Scroll Down
           const nextIndex = Math.min(currentIndex + 1, SECTIONS.length - 1);
-          if (nextIndex !== currentIndex) {
-            setActiveTab(SECTIONS[nextIndex].id);
-            lastScrollTime = now;
-          }
+          if (nextIndex !== currentIndex) { setActiveTab(SECTIONS[nextIndex].id); lastScrollTime = now; }
         } else {
-          // Scroll Up
           const nextIndex = Math.max(currentIndex - 1, 0);
-          if (nextIndex !== currentIndex) {
-            setActiveTab(SECTIONS[nextIndex].id);
-            lastScrollTime = now;
-          }
+          if (nextIndex !== currentIndex) { setActiveTab(SECTIONS[nextIndex].id); lastScrollTime = now; }
         }
       }
     };
@@ -79,9 +188,8 @@ export default function NavigationHub() {
   }, [currentIndex]);
 
   useEffect(() => {
-    if (currentIndex > prevIndex.current) setDirection(1);
-    else if (currentIndex < prevIndex.current) setDirection(-1);
-    else setDirection(0);
+    if (currentIndex > prevIndex.current) setPlaneRotation(135);      // point down-right: about to travel down
+    else if (currentIndex < prevIndex.current) setPlaneRotation(-45); // point up-right: about to travel up
     prevIndex.current = currentIndex;
   }, [currentIndex]);
 
@@ -89,221 +197,291 @@ export default function NavigationHub() {
     hidden: { opacity: 0 },
     visible: {
       opacity: 1,
-      transition: {
-        staggerChildren: 0.05
-      }
+      transition: { staggerChildren: 0.06, delayChildren: 0.05 },
     },
     exit: {
       opacity: 0,
-      transition: {
-        staggerChildren: 0.02,
-        staggerDirection: -1
-      }
-    }
+      transition: { staggerChildren: 0.03, staggerDirection: -1 },
+    },
   };
 
   const itemVariants = {
-    hidden: { opacity: 0, y: 20, scale: 0.95 },
-    visible: { opacity: 1, y: 0, scale: 1 },
-    exit: { opacity: 0, scale: 0.9, transition: { duration: 0.2 } }
+    hidden: { opacity: 0, y: 24, scale: 0.93, filter: "blur(4px)" },
+    visible: {
+      opacity: 1, y: 0, scale: 1, filter: "blur(0px)",
+      transition: { type: "spring", stiffness: 340, damping: 28 },
+    },
+    exit: {
+      opacity: 0, scale: 0.88, filter: "blur(6px)",
+      transition: { duration: 0.18 },
+    },
   };
 
-  const renderCTAs = () => {
-    return (
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={activeTab}
-          variants={containerVariants}
-          initial="hidden"
-          animate="visible"
-          exit="exit"
-          className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 max-w-5xl px-12"
-        >
-          {activeTab === "departments" && (
-            <>
-              {(departments || []).slice(0, 11).map((dept) => (
-                <motion.div key={dept.id} variants={itemVariants}>
-                  <PlaneButton
-                    label={dept.name}
-                    onClick={() => navigate(`/departments/${dept.id}`)}
-                    size="sm"
-                    variant="solid"
-                    style={{ width: '100%', minWidth: 160 }}
-                  />
-                </motion.div>
-              ))}
-              <motion.div variants={itemVariants}>
-                <PlaneButton
-                  label="All Units"
-                  onClick={() => navigate("/departments")}
-                  size="sm"
-                  variant="solid"
-                  accent="#d31e28"
-                  style={{ width: '100%' }}
+  const sectionData: Record<
+    "ate" | "formation" | "realisations",
+    { label: string; path: string; icon: React.ComponentType<any>; accent?: string }[]
+  > = {
+    ate: [
+      { label: "Overview",  path: "/ate",            icon: LayoutGrid    },
+      { label: "Budget",    path: "/ate/budget",     icon: BarChart2     },
+      { label: "Teachers",  path: "/ate/teachers",   icon: GraduationCap },
+      { label: "Employees", path: "/ate/employees",  icon: Users         },
+    ],
+    formation: [
+      { label: "New Program", path: "/import",    icon: Plus,         accent: "#10b981" },
+      { label: "Catalog",     path: "/trainings", icon: BookOpen      },
+      { label: "Sessions",    path: "/trainings", icon: Calendar      },
+      { label: "Planning",    path: "/trainings", icon: CalendarDays  },
+    ],
+    realisations: [
+      { label: "Monthly",   path: "/realisation/month", icon: Calendar    },
+      { label: "Annual",    path: "/realisation/year",  icon: TrendingUp  },
+      { label: "Tracking",  path: "/realisation",       icon: Target      },
+      { label: "Reports",   path: "/reports",           icon: FileText    },
+    ],
+  };
+
+  const renderCTAs = () => (
+    <AnimatePresence mode="wait">
+      <motion.div
+        key={activeTab}
+        variants={containerVariants}
+        initial="hidden"
+        animate="visible"
+        exit="exit"
+        className={
+          activeTab === "departments"
+            ? "grid grid-cols-2 md:grid-cols-3 gap-3 max-w-3xl px-10"
+            : "grid grid-cols-2 lg:grid-cols-4 gap-4 max-w-3xl px-10"
+        }
+      >
+        {activeTab === "departments" && (
+          <>
+            {(departments || []).slice(0, 11).map((dept) => (
+              <motion.div key={dept.id} variants={itemVariants}>
+                <DeptTile
+                  label={dept.name}
+                  onClick={() => navigate(`/departments/${dept.id}`)}
                 />
               </motion.div>
-            </>
-          )}
-          {activeTab === "ate" && (
-            <>
-              {["Overview", "Budget", "Teachers", "Employees"].map((label) => (
-                <motion.div key={label} variants={itemVariants}>
-                  <PlaneButton 
-                    label={label} 
-                    onClick={() => navigate(`/ate${label === 'Overview' ? '' : '/' + label.toLowerCase()}`)} 
-                    size="md" 
-                    variant="solid"
-                    style={{ width: '100%' }}
-                  />
-                </motion.div>
-              ))}
-            </>
-          )}
-          {activeTab === "formation" && (
-            <>
-              {[
-                { label: "New Program", path: "/import", accent: "#10b981" },
-                { label: "Catalog", path: "/trainings" },
-                { label: "Sessions", path: "/trainings" },
-                { label: "Planning", path: "/trainings" }
-              ].map((item) => (
-                <motion.div key={item.label} variants={itemVariants}>
-                  <PlaneButton 
-                    label={item.label} 
-                    onClick={() => navigate(item.path)} 
-                    size="md" 
-                    variant="solid" 
-                    accent={item.accent}
-                    style={{ width: '100%' }}
-                  />
-                </motion.div>
-              ))}
-            </>
-          )}
-          {activeTab === "realisations" && (
-            <>
-              {[
-                { label: "Monthly", path: "/realisation/month" },
-                { label: "Annual", path: "/realisation/year" },
-                { label: "Tracking", path: "/realisation" },
-                { label: "Reports", path: "/reports" }
-              ].map((item) => (
-                <motion.div key={item.label} variants={itemVariants}>
-                  <PlaneButton 
-                    label={item.label} 
-                    onClick={() => navigate(item.path)} 
-                    size="md" 
-                    variant="solid" 
-                    style={{ width: '100%' }}
-                  />
-                </motion.div>
-              ))}
-            </>
-          )}
-        </motion.div>
-      </AnimatePresence>
-    );
-  };
+            ))}
+            <motion.div variants={itemVariants}>
+              <PlaneButton
+                label="All Units"
+                onClick={() => navigate("/departments")}
+                size="sm"
+                variant="solid"
+                accent="#d31e28"
+                style={{ width: "100%" }}
+              />
+            </motion.div>
+          </>
+        )}
+        {(activeTab === "ate" || activeTab === "formation" || activeTab === "realisations") &&
+          sectionData[activeTab].map((item) => (
+            <motion.div key={item.label} variants={itemVariants}>
+              <SectionCard
+                label={item.label}
+                icon={item.icon}
+                onClick={() => navigate(item.path)}
+                accent={item.accent}
+              />
+            </motion.div>
+          ))}
+      </motion.div>
+    </AnimatePresence>
+  );
 
   return (
-    <div className="fixed inset-0 bg-[#1c1a18] overflow-hidden flex flex-col font-sans select-none">
-      {/* Background Image with Red Overlay */}
+    <div
+      className="fixed inset-0 overflow-hidden flex flex-col select-none"
+      style={{ background: "#100e0c", fontFamily: "'DM Sans', sans-serif" }}
+      onMouseMove={handleMouseMove}
+    >
+      <NoiseTexture />
+
+      {/* === BACKGROUND LAYER === */}
       <div className="absolute inset-0 z-0">
-        <img
-          src="/air_algerie_plane.png"
-          alt="Air Algérie Plane"
-          className="w-full h-full object-cover opacity-40"
+        {/* Parallax plane image */}
+        <motion.div
+          className="absolute inset-[-5%]"
+          style={{ x: bgX, y: bgY }}
+        >
+          <img
+            src="/air_algerie_plane.png"
+            alt=""
+            aria-hidden
+            className="w-full h-full object-cover opacity-30"
+            style={{ filter: "saturate(0.7) contrast(1.1)" }}
+          />
+        </motion.div>
+
+        {/* Layered gradient vignette */}
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(ellipse 80% 60% at 40% 50%, transparent 0%, #100e0c 75%), linear-gradient(to top, #100e0c 0%, transparent 40%, #100e0c 100%)",
+          }}
         />
-        <div className="absolute inset-0 bg-[#d31e28]/20 mix-blend-multiply" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#1c1a18] via-transparent to-[#1c1a18]/40" />
-        
-        {/* Subtle animated light sweep */}
-        <motion.div 
-          animate={{ x: ['-100%', '200%'] }}
-          transition={{ duration: 10, repeat: Infinity, ease: "linear" }}
-          className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent skew-x-12 pointer-events-none"
+        {/* Red atmospheric bleed */}
+        <div
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            background:
+              "radial-gradient(ellipse 50% 50% at 30% 60%, rgba(211,30,40,0.12) 0%, transparent 70%)",
+          }}
+        />
+
+        {/* Light sweep */}
+        <motion.div
+          animate={{ x: ["-120%", "220%"] }}
+          transition={{ duration: 12, repeat: Infinity, ease: "linear", repeatDelay: 3 }}
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            background:
+              "linear-gradient(105deg, transparent 40%, rgba(255,255,255,0.04) 50%, transparent 60%)",
+          }}
         />
       </div>
 
-      {/* Header Bar */}
-      <header className="relative z-20 flex items-center justify-between px-10 py-8">
-        <div className="flex items-center gap-6">
+      {/* === HEADER === */}
+      <header className="relative z-20 flex items-center justify-between px-10 pt-8 pb-4">
+        {/* Left actions */}
+        <div className="flex items-center gap-5">
           <button
             onClick={handleLogout}
-            className="group flex flex-col items-start transition-all"
+            className="group flex items-center gap-2.5 px-3 py-1.5 rounded-full transition-all duration-300"
+            style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)" }}
+            onMouseEnter={(e) => (e.currentTarget.style.background = "rgba(211,30,40,0.15)")}
+            onMouseLeave={(e) => (e.currentTarget.style.background = "rgba(255,255,255,0.04)")}
           >
-            <div className="flex items-center gap-2">
-              <div className="p-2 rounded-full bg-white/5 group-hover:bg-[#d31e28]/20 transition-colors">
-                <LogOut size={16} className="text-[#d31e28]" />
-              </div>
-              <span className="text-sm font-bold text-white tracking-tight">Sign Out</span>
-            </div>
+            <LogOut size={13} style={{ color: "#d31e28" }} />
+            <span className="text-xs font-semibold text-white/70 group-hover:text-white tracking-wider uppercase transition-colors">
+              Sign Out
+            </span>
           </button>
-          
-          <div className="h-8 w-px bg-white/10" />
+
+          <div className="w-px h-5 bg-white/10" />
 
           <Link
             to="/dashboard"
-            className="group flex flex-col items-start transition-all"
+            className="group flex items-center gap-2.5 px-3 py-1.5 rounded-full transition-all duration-300"
+            style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)" }}
+            onMouseEnter={(e) => (e.currentTarget.style.background = "rgba(255,255,255,0.08)")}
+            onMouseLeave={(e) => (e.currentTarget.style.background = "rgba(255,255,255,0.04)")}
           >
-            <div className="flex items-center gap-2">
-              <div className="p-2 rounded-full bg-white/5 group-hover:bg-white/10 transition-colors">
-                <LayoutDashboard size={16} className="text-white/60" />
-              </div>
-              <span className="text-sm font-bold text-white tracking-tight">Dashboard</span>
-            </div>
+            <LayoutDashboard size={13} className="text-white/40 group-hover:text-white/70 transition-colors" />
+            <span className="text-xs font-semibold text-white/50 group-hover:text-white/80 tracking-wider uppercase transition-colors">
+              Dashboard
+            </span>
           </Link>
         </div>
 
-        <div className="absolute left-1/2 -translate-x-1/2 flex items-center gap-4">
-          <div className="flex flex-col items-end leading-none">
-            <span className="text-2xl font-black tracking-[0.2em] text-white">HIFY</span>
-            <span className="text-[8px] font-bold tracking-[0.4em] text-[#d31e28]">AIR ALGÉRIE</span>
+        {/* Centre wordmark */}
+        <div className="absolute left-1/2 -translate-x-1/2 flex items-center gap-5">
+          <div className="flex flex-col items-end leading-none gap-1">
+            <span
+              className="text-3xl font-black tracking-[0.25em] text-white"
+              style={{ letterSpacing: "0.3em", fontFamily: "'DM Sans', sans-serif" }}
+            >
+              HIFY
+            </span>
+            <div className="flex items-center gap-2">
+              <div className="h-px flex-1 bg-[#d31e28]/60" />
+              <span className="text-[8px] font-bold tracking-[0.5em] text-[#d31e28]">
+                AIR ALGÉRIE
+              </span>
+              <div className="h-px flex-1 bg-[#d31e28]/60" />
+            </div>
           </div>
-          <div className="w-px h-8 bg-white/20" />
-          <img src="/air-algerie-logo.svg" alt="Air Algérie" className="h-10 w-auto brightness-0 invert opacity-90" />
+          <div className="w-px h-10" style={{ background: "linear-gradient(to bottom, transparent, rgba(255,255,255,0.2), transparent)" }} />
+          <img
+            src="/air-algerie-logo.svg"
+            alt="Air Algérie"
+            className="h-10 w-auto brightness-0 invert opacity-80"
+          />
         </div>
 
         <div className="w-48" />
       </header>
 
-      {/* Right-Side Navigation Rail */}
-      <div className="absolute right-12 top-1/2 -translate-y-1/2 z-20 flex flex-col items-end gap-12">
+      {/* === RIGHT NAVIGATION RAIL === */}
+      <div className="absolute right-10 top-1/2 -translate-y-1/2 z-20 flex items-stretch gap-5">
+        {/* Buttons column */}
+        <div className="flex flex-col items-end gap-8">
+        {/* Section index counter */}
+        <div className="flex items-center gap-2 mb-2 opacity-30">
+          <span className="text-[10px] font-mono text-white tracking-widest">
+            {String(currentIndex + 1).padStart(2, "0")} / {String(SECTIONS.length).padStart(2, "0")}
+          </span>
+        </div>
+
         {SECTIONS.map((section) => {
           const isActive = activeTab === section.id;
+          const isHovered = hoveredSection === section.id;
           return (
             <button
               key={section.id}
               onClick={() => setActiveTab(section.id)}
-              className="group flex items-center gap-6 outline-none"
+              onMouseEnter={() => setHoveredSection(section.id)}
+              onMouseLeave={() => setHoveredSection(null)}
+              className="group flex items-center gap-5 outline-none"
             >
-              <div className="flex flex-col items-end">
-                <span className={`text-sm font-bold tracking-wider transition-all duration-300 ${isActive ? 'text-white' : 'text-white/30 group-hover:text-white/60'}`}>
+              <div className="flex flex-col items-end gap-0.5">
+                <AnimatePresence>
+                  {(isActive || isHovered) && (
+                    <motion.span
+                      initial={{ opacity: 0, y: 4 }}
+                      animate={{ opacity: 0.4, y: 0 }}
+                      exit={{ opacity: 0, y: 4 }}
+                      transition={{ duration: 0.2 }}
+                      className="text-[9px] font-medium tracking-widest text-white uppercase"
+                    >
+                      {section.sublabel}
+                    </motion.span>
+                  )}
+                </AnimatePresence>
+                <span
+                  className="text-sm font-bold tracking-wider transition-all duration-300"
+                  style={{
+                    color: isActive ? "#fff" : isHovered ? "rgba(255,255,255,0.6)" : "rgba(255,255,255,0.25)",
+                  }}
+                >
                   {section.label}
                 </span>
-                <motion.div 
+                <motion.div
                   initial={false}
-                  animate={{ width: isActive ? "100%" : "0%", opacity: isActive ? 1 : 0 }}
-                  className="h-0.5 bg-[#d31e28]" 
+                  animate={{ width: isActive ? "100%" : isHovered ? "40%" : "0%", opacity: isActive ? 1 : 0.5 }}
+                  transition={{ duration: 0.3, ease: "easeOut" }}
+                  style={{ height: 1.5, background: "#d31e28", borderRadius: 2 }}
                 />
               </div>
-              
-              <div className="w-6 h-6 flex items-center justify-center relative">
-                {!isActive && (
-                  <div className="w-2 h-2 rounded-full bg-white/20 group-hover:bg-white/40 transition-all duration-300" />
-                )}
-                {isActive && (
+
+              {/* Plane / dot indicator */}
+              <div className="w-6 h-6 flex items-center justify-center">
+                {!isActive ? (
+                  <motion.div
+                    animate={{ scale: isHovered ? 1.6 : 1, opacity: isHovered ? 0.6 : 0.2 }}
+                    className="w-1.5 h-1.5 rounded-full bg-white"
+                  />
+                ) : (
                   <motion.div
                     layoutId="activePlane"
                     initial={false}
-                    animate={{ 
-                      rotate: direction === 1 ? 135 : direction === -1 ? -45 : 45,
+                    animate={{ rotate: planeRotation }}
+                    onLayoutAnimationComplete={() => setPlaneRotation(45)}
+                    transition={{
+                      layout: { type: "spring", stiffness: 260, damping: 28, delay: 0.09 },
+                      rotate: { type: "spring", stiffness: 420, damping: 20 },
                     }}
-                    transition={{ type: "spring", stiffness: 300, damping: 30 }}
                   >
-                    <Plane 
-                      size={22} 
-                      className="text-[#d31e28] drop-shadow-[0_0_15px_rgba(211,30,40,0.8)]" 
+                    <Plane
+                      size={20}
+                      style={{
+                        color: "#d31e28",
+                        filter: "drop-shadow(0 0 12px rgba(211,30,40,0.9)) drop-shadow(0 0 4px rgba(211,30,40,0.6))",
+                      }}
                     />
                   </motion.div>
                 )}
@@ -311,29 +489,100 @@ export default function NavigationHub() {
             </button>
           );
         })}
-        <div className="h-24 w-px bg-gradient-to-b from-white/10 to-transparent mt-4 self-center" />
+        </div>{/* end buttons column */}
+
+        {/* Decorative tail line — right side */}
+        <div
+          style={{
+            width: 1,
+            background: "linear-gradient(to bottom, transparent, rgba(255,255,255,0.14) 25%, rgba(255,255,255,0.14) 75%, transparent)",
+            pointerEvents: "none",
+          }}
+        />
       </div>
 
-      {/* Content Area */}
+      {/* === MAIN CONTENT === */}
       <main className="relative z-10 flex-1 flex flex-col items-center justify-center">
+        {/* Section title above buttons */}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={`title-${activeTab}`}
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 10 }}
+            transition={{ duration: 0.3 }}
+            className="mb-8 flex flex-col items-center gap-1"
+          >
+            <span
+              className="text-[10px] font-bold tracking-[0.5em] uppercase"
+              style={{ color: "#d31e28", opacity: 0.8 }}
+            >
+              {SECTIONS.find((s) => s.id === activeTab)?.sublabel}
+            </span>
+            <span className="text-4xl font-black text-white tracking-tight">
+              {SECTIONS.find((s) => s.id === activeTab)?.label}
+            </span>
+          </motion.div>
+        </AnimatePresence>
+
         <div className="relative w-full flex items-center justify-center">
-            {/* Subtle glow behind CTAs */}
-            <div className="absolute inset-0 bg-[#d31e28]/5 blur-[120px] rounded-full pointer-events-none" />
-            
-            <div className="relative z-10">
-                {renderCTAs()}
-            </div>
+          {/* Glow halo */}
+          <motion.div
+            animate={{ scale: [1, 1.05, 1], opacity: [0.06, 0.1, 0.06] }}
+            transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
+            className="absolute w-[600px] h-[300px] rounded-full pointer-events-none"
+            style={{ background: "radial-gradient(ellipse, rgba(211,30,40,0.3) 0%, transparent 70%)" }}
+          />
+          <div className="relative z-10">{renderCTAs()}</div>
         </div>
+
+        {/* Scroll hint */}
+        <motion.div
+          animate={{ opacity: [0.2, 0.5, 0.2] }}
+          transition={{ duration: 3, repeat: Infinity }}
+          className="mt-12 flex flex-col items-center gap-2 pointer-events-none"
+        >
+          <div className="flex gap-1">
+            {SECTIONS.map((s, i) => (
+              <div
+                key={s.id}
+                className="rounded-full transition-all duration-400"
+                style={{
+                  width: activeTab === s.id ? 20 : 4,
+                  height: 4,
+                  background: activeTab === s.id ? "#d31e28" : "rgba(255,255,255,0.2)",
+                }}
+              />
+            ))}
+          </div>
+          <span className="text-[9px] tracking-[0.4em] text-white/20 uppercase font-medium">
+            Scroll or Space to navigate
+          </span>
+        </motion.div>
       </main>
 
-      {/* Footer Branding */}
-      <footer className="relative z-20 px-10 py-8 flex justify-between items-end">
-        <div className="flex flex-col gap-1">
-            <span className="text-xs font-medium text-white/40">© 2026 HIFY × Air Algérie.</span>
+      {/* === FOOTER === */}
+      <footer className="relative z-20 px-10 py-7 flex justify-between items-end">
+        <span className="text-[10px] font-medium tracking-widest text-white/20 uppercase">
+          © 2026 HIFY × Air Algérie
+        </span>
+
+        {/* Giant ghost wordmark */}
+        <div
+          className="absolute bottom-2 right-8 font-black text-8xl tracking-tighter pointer-events-none"
+          style={{
+            color: "transparent",
+            WebkitTextStroke: "1px rgba(255,255,255,0.04)",
+            userSelect: "none",
+          }}
+        >
+          ALGERIA
         </div>
-        <div className="text-white/5 font-black text-7xl tracking-tighter absolute bottom-4 right-10 pointer-events-none">
-            AFRICA
-        </div>
+
+        {/* Build stamp */}
+        <span className="text-[9px] tracking-widest text-white/15 font-mono uppercase">
+          v2.0 · {new Date().getFullYear()}
+        </span>
       </footer>
     </div>
   );

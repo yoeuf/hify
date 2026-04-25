@@ -1,9 +1,11 @@
 import React, { useState } from "react";
-import { ArrowLeft, FileSpreadsheet, Users, ChevronRight } from "lucide-react";
+import { FileSpreadsheet, Users, ChevronRight, UserCheck, RefreshCw, ChevronDown } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { BackSlideButton } from "../components/CollectionButtons";
 import FormationPlanImporter from "../components/FormationPlanImporter";
 import PersonnelImporter from "../components/PersonnelImporter";
+import TeachersImporter from "../components/TeachersImporter";
+import RecurringProgramsImporter from "../components/RecurringProgramsImporter";
 
 const T = {
   bg: "var(--background)",
@@ -16,7 +18,16 @@ const T = {
 
 const DataImport: React.FC = () => {
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState<"formation" | "personnel">("formation");
+  const [activeTab, setActiveTab] = useState<"formation" | "personnel" | "teachers" | "recurring">("formation");
+  const [dropOpen, setDropOpen] = useState(false);
+
+  const TAB_OPTIONS: { value: typeof activeTab; label: string; icon: React.ReactNode }[] = [
+    { value: "formation",  label: "Plan de Formation",   icon: <FileSpreadsheet size={15} /> },
+    { value: "personnel",  label: "Personnel (RH)",      icon: <Users size={15} /> },
+    { value: "teachers",   label: "Formateurs",          icon: <UserCheck size={15} /> },
+    { value: "recurring",  label: "Prog. Récurrents",    icon: <RefreshCw size={15} /> },
+  ];
+  const activeOption = TAB_OPTIONS.find((o) => o.value === activeTab)!;
 
   return (
     <div
@@ -55,26 +66,67 @@ const DataImport: React.FC = () => {
               </p>
             </div>
             
-            {/* Tab Switcher */}
-            <div style={{ 
-              display: "flex", 
-              background: "rgba(0,0,0,0.03)", 
-              padding: 4, 
-              borderRadius: 14,
-              border: `1px solid ${T.border}`,
-            }}>
-              <TabBtn 
-                active={activeTab === "formation"} 
-                onClick={() => setActiveTab("formation")}
-                icon={<FileSpreadsheet size={16} />}
-                label="Plan de Formation"
-              />
-              <TabBtn 
-                active={activeTab === "personnel"} 
-                onClick={() => setActiveTab("personnel")}
-                icon={<Users size={16} />}
-                label="Personnel (RH)"
-              />
+            {/* Tab Switcher — dropdown */}
+            <div style={{ position: "relative" }}>
+              <button
+                onClick={() => setDropOpen((o) => !o)}
+                style={{
+                  display: "flex", alignItems: "center", gap: 10,
+                  padding: "10px 16px", borderRadius: 12,
+                  border: `1px solid ${T.border}`,
+                  background: "#fff", cursor: "pointer",
+                  fontSize: 14, fontWeight: 600, color: T.primary,
+                  boxShadow: "0 2px 8px rgba(0,0,0,0.06)",
+                  minWidth: 210,
+                }}
+              >
+                <span style={{ color: T.primary }}>{activeOption.icon}</span>
+                <span style={{ flex: 1, textAlign: "left" }}>{activeOption.label}</span>
+                <ChevronDown
+                  size={15}
+                  style={{
+                    color: T.muted,
+                    transform: dropOpen ? "rotate(180deg)" : "none",
+                    transition: "transform 180ms ease",
+                  }}
+                />
+              </button>
+
+              {dropOpen && (
+                <>
+                  <div
+                    style={{ position: "fixed", inset: 0, zIndex: 10 }}
+                    onClick={() => setDropOpen(false)}
+                  />
+                  <div style={{
+                    position: "absolute", top: "calc(100% + 6px)", right: 0,
+                    background: "#fff", borderRadius: 14,
+                    border: `1px solid ${T.border}`,
+                    boxShadow: "0 8px 32px rgba(0,0,0,0.10)",
+                    padding: 6, zIndex: 20, minWidth: 210,
+                  }}>
+                    {TAB_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.value}
+                        onClick={() => { setActiveTab(opt.value); setDropOpen(false); }}
+                        style={{
+                          display: "flex", alignItems: "center", gap: 10,
+                          width: "100%", padding: "9px 12px", borderRadius: 9,
+                          border: "none", cursor: "pointer", fontSize: 13, fontWeight: 500,
+                          background: activeTab === opt.value ? `rgba(228,36,28,0.06)` : "transparent",
+                          color: activeTab === opt.value ? T.primary : T.ink,
+                          textAlign: "left",
+                        }}
+                      >
+                        <span style={{ color: activeTab === opt.value ? T.primary : T.muted }}>
+                          {opt.icon}
+                        </span>
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -83,31 +135,62 @@ const DataImport: React.FC = () => {
         <div style={{ animation: "fnavFadeIn 400ms ease-out" }}>
           <style>{`@keyframes fnavFadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }`}</style>
           
-          {activeTab === "formation" ? (
+          {activeTab === "formation" && (
             <div style={{ display: "grid", gridTemplateColumns: "1fr 320px", gap: 32 }}>
               <FormationPlanImporter onComplete={() => console.log("Formation import complete")} />
-              <SidebarInfo 
+              <SidebarInfo
                 title="Plan de Formation"
                 description="Ce module analyse les budgets annuels de formation. Il crée les sous-directions, les exercices fiscaux et peuple le catalogue de formations."
                 items={[
                   "Extraction automatique des méta-données",
                   "Validation de cohérence budgétaire",
                   "Détection des doublons",
-                  "Support formats .xlsx et .xls"
+                  "Support formats .xlsx et .xls",
                 ]}
               />
             </div>
-          ) : (
+          )}
+          {activeTab === "personnel" && (
             <div style={{ display: "grid", gridTemplateColumns: "1fr 320px", gap: 32 }}>
               <PersonnelImporter onComplete={() => console.log("Personnel import complete")} />
-              <SidebarInfo 
+              <SidebarInfo
                 title="Données RH"
                 description="Importez votre effectif complet. Ce parseur intelligent gère les grades, les spécialités et l'historique d'entrée."
                 items={[
                   "Mapping automatique des colonnes",
                   "Normalisation des noms et grades",
                   "Validation des dates d'entrée",
-                  "Traitement des statuts ATE"
+                  "Traitement des statuts ATE",
+                ]}
+              />
+            </div>
+          )}
+          {activeTab === "teachers" && (
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 320px", gap: 32 }}>
+              <TeachersImporter onComplete={() => console.log("Teachers import complete")} />
+              <SidebarInfo
+                title="Formateurs"
+                description="Intégrez votre liste de formateurs externes. Le système dédoublonne automatiquement par nom et marque chaque entrée comme formateur externe actif."
+                items={[
+                  "Colonnes : name, email, phone",
+                  "Dédoublonnage automatique par nom",
+                  "Marquage is_external = true",
+                  "Support formats .xlsx et .xls",
+                ]}
+              />
+            </div>
+          )}
+          {activeTab === "recurring" && (
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 320px", gap: 32 }}>
+              <RecurringProgramsImporter onComplete={() => console.log("Recurring programs import complete")} />
+              <SidebarInfo
+                title="Programmes Récurrents"
+                description="Importez vos modules de formation récurrents ATE. Chaque programme est créé avec le groupe cible ate et dédoublonné automatiquement par nom."
+                items={[
+                  "Colonnes : name, hours, recurrence",
+                  "Groupe cible : ate (fixe)",
+                  "Dédoublonnage automatique par nom",
+                  "Support formats .xlsx et .xls",
                 ]}
               />
             </div>
@@ -118,31 +201,6 @@ const DataImport: React.FC = () => {
   );
 };
 
-const TabBtn: React.FC<{ active: boolean; onClick: () => void; icon: React.ReactNode; label: string }> = ({ 
-  active, onClick, icon, label 
-}) => (
-  <button
-    onClick={onClick}
-    style={{
-      display: "flex",
-      alignItems: "center",
-      gap: 8,
-      padding: "8px 16px",
-      borderRadius: 10,
-      border: "none",
-      cursor: "pointer",
-      background: active ? "#fff" : "transparent",
-      color: active ? T.primary : T.muted,
-      fontSize: 13,
-      fontWeight: 600,
-      boxShadow: active ? "0 4px 12px rgba(0,0,0,0.05)" : "none",
-      transition: "all 200ms ease",
-    }}
-  >
-    {icon}
-    {label}
-  </button>
-);
 
 const SidebarInfo: React.FC<{ title: string; description: string; items: string[] }> = ({ title, description, items }) => (
   <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>

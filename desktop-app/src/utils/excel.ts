@@ -316,6 +316,116 @@ export function parseFormationPlan(file: File): Promise<PlanFormation> {
 }
 
 
+// ── Teachers parser ──────────────────────────────────────────────────────────
+// Reads a workbook whose first sheet has a header row: name | email | phone
+export interface TeacherRow {
+  row: number;
+  name: string;
+  email?: string;
+  phone?: string;
+  errors: string[];
+}
+
+export interface TeachersPlan {
+  rows: TeacherRow[];
+}
+
+export function parseTeachersExcel(file: File): Promise<TeachersPlan> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const data = new Uint8Array(e.target!.result as ArrayBuffer);
+        const workbook = XLSX.read(data, { type: "array" });
+        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+        const raw = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, {
+          defval: "",
+          raw: false,
+        });
+
+        const rows: TeacherRow[] = raw.map((r, i) => {
+          const name = String(r["name"] ?? r["Nom"] ?? r["NAME"] ?? "").trim();
+          const email = String(r["email"] ?? r["Email"] ?? r["EMAIL"] ?? "").trim() || undefined;
+          const phone = String(r["phone"] ?? r["Phone"] ?? r["téléphone"] ?? "").trim() || undefined;
+          const errors: string[] = [];
+          if (!name) errors.push("Nom manquant");
+          return { row: i + 2, name, email, phone, errors };
+        });
+
+        resolve({ rows: rows.filter((r) => r.name) });
+      } catch (err) {
+        reject(err);
+      }
+    };
+    reader.onerror = () => reject(new Error("Failed to read file"));
+    reader.readAsArrayBuffer(file);
+  });
+}
+
+// ── Recurring Programs parser ────────────────────────────────────────────────
+// Expects columns: name | hours | recurrence_months | target_group (optional, default "ate")
+export interface RecurringProgramRow {
+  row: number;
+  name: string;
+  hours: number;
+  recurrence_months: number;
+  target_group: string;
+  errors: string[];
+}
+
+export interface RecurringProgramsPlan {
+  rows: RecurringProgramRow[];
+}
+
+export function parseRecurringProgramsExcel(file: File): Promise<RecurringProgramsPlan> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const data = new Uint8Array(e.target!.result as ArrayBuffer);
+        const workbook = XLSX.read(data, { type: "array" });
+        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+        const raw = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, {
+          defval: "",
+          raw: false,
+        });
+
+        const rows: RecurringProgramRow[] = raw.map((r, i) => {
+          const errors: string[] = [];
+
+          const name = String(
+            r["name"] ?? r["Name"] ?? r["Nom"] ?? r["nom"] ?? ""
+          ).trim();
+          if (!name) errors.push("Nom manquant");
+
+          const rawHours = r["hours"] ?? r["Hours"] ?? r["heures"] ?? r["Heures"] ?? "";
+          const hours = Number(String(rawHours).replace(",", ".").trim());
+          if (!Number.isFinite(hours) || hours <= 0) errors.push("Heures invalides");
+
+          const rawMonths =
+            r["recurrence_months"] ?? r["Recurrence_months"] ?? r["recurrence"] ?? r["Recurrence"] ?? r["mois"] ?? r["Mois"] ?? "";
+          const recurrence_months = Number(String(rawMonths).replace(",", ".").trim());
+          if (!Number.isFinite(recurrence_months) || recurrence_months <= 0)
+            errors.push("Récurrence invalide");
+
+          const target_group =
+            String(
+              r["target_group"] ?? r["Target_group"] ?? r["groupe"] ?? r["Groupe"] ?? ""
+            ).trim() || "ate";
+
+          return { row: i + 2, name, hours, recurrence_months, target_group, errors };
+        });
+
+        resolve({ rows: rows.filter((r) => r.name) });
+      } catch (err) {
+        reject(err);
+      }
+    };
+    reader.onerror = () => reject(new Error("Failed to read file"));
+    reader.readAsArrayBuffer(file);
+  });
+}
+
 export function downloadTemplate(filename: string, headers: string[]): void {
   const ws = XLSX.utils.aoa_to_sheet([headers]);
   // Auto-size columns

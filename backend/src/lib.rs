@@ -27,6 +27,14 @@ pub async fn start_server() -> Result<()> {
     let pool = db::init::create_pool(&database_url).await?;
     db::init::run_migrations(&pool).await?;
 
+    // Seed any ATE employee × ATE program pairs missing from program_progress.
+    // INSERT OR IGNORE makes this idempotent — safe to run on every startup.
+    match services::recurring::seed_all_ate_progress(&pool).await {
+        Ok(n) if n > 0 => tracing::info!("🌱 Seeded {} ATE program-progress row(s)", n),
+        Ok(_) => {}
+        Err(e) => tracing::warn!("⚠️  ATE progress seed failed: {}", e),
+    }
+
     // State
     let jwt_secret = env::var("JWT_SECRET")
         .unwrap_or_else(|_| "dev_secret".to_string());

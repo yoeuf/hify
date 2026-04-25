@@ -1,6 +1,7 @@
 node_modules/
 .env
 .gemini/
+inspire/
 .claude/
 .vscode/
 .idea/

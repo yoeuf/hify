@@ -1,5 +1,5 @@
 use sqlx::SqlitePool;
-use crate::db::models::{RecurringProgram, ProgramProgress, Session, SessionAttendance, SessionProof, Teacher};
+use crate::db::models::{RecurringProgram, ProgramProgress, Session, SessionAttendance, SessionProof, Teacher, TeacherProgram};
 use anyhow::{Result, anyhow};
 use chrono::{NaiveDate, Months, Utc};
 
@@ -63,6 +63,22 @@ pub async fn get_session(pool: &SqlitePool, id: i64) -> Result<Session> {
     Ok(sqlx::query_as::<_, Session>("SELECT * FROM sessions WHERE id = ?").bind(id).fetch_one(pool).await?)
 }
 pub async fn create_session(pool: &SqlitePool, session: Session) -> Result<Session> {
+    // Enforce: if a teacher is specified they must be assigned to this program.
+    if let Some(tid) = session.teacher_id {
+        let assigned: Option<(i64,)> = sqlx::query_as(
+            "SELECT id FROM teacher_programs WHERE teacher_id = ? AND program_id = ?",
+        )
+        .bind(tid)
+        .bind(session.program_id)
+        .fetch_optional(pool)
+        .await?;
+        if assigned.is_none() {
+            return Err(anyhow!(
+                "Teacher {} is not assigned to program {}",
+                tid, session.program_id
+            ));
+        }
+    }
     let res = sqlx::query("INSERT INTO sessions (program_id, teacher_id, date, duration_minutes, status, session_order) VALUES (?, ?, ?, ?, ?, ?)")
         .bind(session.program_id).bind(session.teacher_id).bind(&session.date).bind(session.duration_minutes).bind(&session.status).bind(session.session_order)
         .execute(pool).await?;
@@ -264,6 +280,103 @@ pub async fn recompute_program(pool: &SqlitePool, program_id: i64) -> Result<u64
         count += 1;
     }
     Ok(count)
+}
+
+// ATE PROGRESS SEEDING
+
+/// Insert a program_progress row (is_current=false, expiry=start_date+recurrence, hours=0)
+/// for every ATE recurring program this ATE employee doesn't have yet.
+/// Returns the number of rows inserted.
+pub async fn seed_employee_ate_progress(pool: &SqlitePool, employee_id: i64) -> Result<usize> {
+    let row: Option<(String, Option<String>)> = sqlx::query_as(
+        "SELECT ate_status, start_date FROM employees WHERE id = ?",
+    )
+    .bind(employee_id)
+    .fetch_optional(pool)
+    .await?;
+
+    let (_ate_status, start_date) = match row {
+        Some(r) if r.0 != "none" => r,
+        _ => return Ok(0),
+    };
+
+    let start = match start_date {
+        Some(s) if !s.is_empty() => s,
+        _ => return Ok(0),
+    };
+
+    let programs: Vec<(i64, i32)> = sqlx::query_as(
+        "SELECT id, recurrence_months FROM recurring_programs WHERE lower(target_group) = 'ate'",
+    )
+    .fetch_all(pool)
+    .await?;
+
+    let mut seeded = 0usize;
+    for (program_id, recurrence_months) in programs {
+        let expiry = add_months(&start, recurrence_months);
+        let res = sqlx::query(
+            "INSERT OR IGNORE INTO program_progress \
+             (employee_id, program_id, is_current, expiry_date, hours_count) \
+             VALUES (?, ?, 0, ?, 0.0)",
+        )
+        .bind(employee_id)
+        .bind(program_id)
+        .bind(&expiry)
+        .execute(pool)
+        .await?;
+        if res.rows_affected() > 0 {
+            seeded += 1;
+        }
+    }
+    Ok(seeded)
+}
+
+/// Seed all ATE employees who are missing program_progress rows.
+/// Returns total rows inserted across all employees.
+pub async fn seed_all_ate_progress(pool: &SqlitePool) -> Result<usize> {
+    let ids: Vec<(i64,)> =
+        sqlx::query_as("SELECT id FROM employees WHERE ate_status != 'none'")
+            .fetch_all(pool)
+            .await?;
+
+    let mut total = 0usize;
+    for (id,) in ids {
+        total += seed_employee_ate_progress(pool, id).await?;
+    }
+    Ok(total)
+}
+
+// TEACHER PROGRAMS
+pub async fn list_teacher_programs(pool: &SqlitePool) -> Result<Vec<TeacherProgram>> {
+    Ok(sqlx::query_as::<_, TeacherProgram>("SELECT * FROM teacher_programs").fetch_all(pool).await?)
+}
+pub async fn get_teacher_program(pool: &SqlitePool, id: i64) -> Result<TeacherProgram> {
+    Ok(sqlx::query_as::<_, TeacherProgram>("SELECT * FROM teacher_programs WHERE id = ?").bind(id).fetch_one(pool).await?)
+}
+pub async fn create_teacher_program(pool: &SqlitePool, tp: TeacherProgram) -> Result<TeacherProgram> {
+    let res = sqlx::query(
+        "INSERT OR IGNORE INTO teacher_programs (teacher_id, program_id) VALUES (?, ?)",
+    )
+    .bind(tp.teacher_id)
+    .bind(tp.program_id)
+    .execute(pool)
+    .await?;
+    let id = if res.rows_affected() > 0 {
+        res.last_insert_rowid()
+    } else {
+        sqlx::query_scalar::<_, i64>(
+            "SELECT id FROM teacher_programs WHERE teacher_id = ? AND program_id = ?",
+        )
+        .bind(tp.teacher_id)
+        .bind(tp.program_id)
+        .fetch_one(pool)
+        .await?
+    };
+    Ok(TeacherProgram { id: Some(id), ..tp })
+}
+pub async fn delete_teacher_program(pool: &SqlitePool, id: i64) -> Result<()> {
+    sqlx::query("DELETE FROM teacher_programs WHERE id = ?").bind(id).execute(pool).await?;
+    Ok(())
 }
 
 fn add_months(date_str: &str, months: i32) -> Option<String> {
