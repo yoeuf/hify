@@ -1,0 +1,83 @@
+src/App.tsx(3,10): error TS6133: 'useState' is declared but its value is never read.
+src/App.tsx(3,20): error TS6133: 'useEffect' is declared but its value is never read.
+src/App.tsx(5,1): error TS6133: 'GlobeLoader' is declared but its value is never read.
+src/components/importers/FormationPlanImporter.tsx(15,10): error TS6133: 'ImportButton' is declared but its value is never read.
+src/components/importers/PersonnelImporter.tsx(3,3): error TS6133: 'FileSpreadsheet' is declared but its value is never read.
+src/components/importers/PersonnelImporter.tsx(4,3): error TS6133: 'Upload' is declared but its value is never read.
+src/components/importers/PersonnelImporter.tsx(5,3): error TS6133: 'Download' is declared but its value is never read.
+src/components/importers/PersonnelImporter.tsx(10,3): error TS6133: 'Building2' is declared but its value is never read.
+src/components/importers/PersonnelImporter.tsx(11,3): error TS6133: 'ShieldCheck' is declared but its value is never read.
+src/components/importers/PersonnelImporter.tsx(14,10): error TS6133: 'Button' is declared but its value is never read.
+src/components/importers/PersonnelImporter.tsx(15,10): error TS6133: 'ImportButton' is declared but its value is never read.
+src/components/importers/PersonnelImporter.tsx(15,41): error TS6133: 'PlaneFlybyButton' is declared but its value is never read.
+src/components/importers/PersonnelImporter.tsx(17,56): error TS6133: 'EmployeeRow' is declared but its value is never read.
+src/components/importers/RecurringProgramsImporter.tsx(4,10): error TS6133: 'ImportButton' is declared but its value is never read.
+src/components/layout/StatusPill.tsx(1,1): error TS6133: 'React' is declared but its value is never read.
+src/components/ui/CollectionButtons.tsx(2,19): error TS6133: 'sans' is declared but its value is never read.
+src/components/ui/CollectionButtons.tsx(2,25): error TS6133: 'serif' is declared but its value is never read.
+src/components/ui/CollectionButtons.tsx(183,11): error TS6133: 'primShadow' is declared but its value is never read.
+src/pages/ATE.tsx(7,15): error TS6196: 'Employee' is declared but never used.
+src/pages/ATE.tsx(7,25): error TS6196: 'RecurringProgram' is declared but never used.
+src/pages/DataImport.tsx(205,91): error TS6133: 'title' is declared but its value is never read.
+src/pages/DepartmentDetail.tsx(12,3): error TS6133: 'ChevronRight' is declared but its value is never read.
+src/pages/DepartmentDetail.tsx(16,3): error TS6133: 'Trash2' is declared but its value is never read.
+src/pages/DepartmentDetail.tsx(17,3): error TS6133: 'Check' is declared but its value is never read.
+src/pages/DepartmentDetail.tsx(30,9): error TS6133: 'queryClient' is declared but its value is never read.
+src/pages/DepartmentDetail.tsx(382,122): error TS6133: 'color' is declared but its value is never read.
+src/pages/DepartmentsOverview.tsx(1,36): error TS6133: 'useEffect' is declared but its value is never read.
+src/pages/DepartmentsOverview.tsx(5,3): error TS6133: 'Plus' is declared but its value is never read.
+src/pages/DepartmentsOverview.tsx(8,3): error TS6133: 'Users' is declared but its value is never read.
+src/pages/DepartmentsOverview.tsx(9,3): error TS6133: 'GraduationCap' is declared but its value is never read.
+src/pages/DepartmentsOverview.tsx(12,3): error TS6133: 'Sparkles' is declared but its value is never read.
+src/pages/DepartmentsOverview.tsx(13,3): error TS6133: 'TrendingUp' is declared but its value is never read.
+src/pages/DepartmentsOverview.tsx(14,3): error TS6133: 'CircleDollarSign' is declared but its value is never read.
+src/pages/DepartmentsOverview.tsx(22,1): error TS6133: 'BackSlideButton' is declared but its value is never read.
+src/pages/DepartmentsOverview.tsx(44,17): error TS6133: 'trainings' is declared but its value is never read.
+src/pages/Employees.tsx(7,3): error TS6133: 'Filter' is declared but its value is never read.
+src/pages/Employees.tsx(8,3): error TS6133: 'ChevronDown' is declared but its value is never read.
+src/pages/Employees.tsx(9,3): error TS6133: 'MoreHorizontal' is declared but its value is never read.
+src/pages/Employees.tsx(10,3): error TS6133: 'UserPlus' is declared but its value is never read.
+src/pages/Employees.tsx(11,3): error TS6133: 'Download' is declared but its value is never read.
+src/pages/Employees.tsx(13,3): error TS6133: 'Mail' is declared but its value is never read.
+src/pages/Employees.tsx(14,3): error TS6133: 'Smartphone' is declared but its value is never read.
+src/pages/NavigationHub.tsx(261,41): error TS2322: Type '{ hidden: { opacity: number; y: number; scale: number; filter: string; }; visible: { opacity: number; y: number; scale: number; filter: string; transition: { type: string; stiffness: number; damping: number; }; }; exit: { ...; }; }' is not assignable to type 'Variants'.
+  Property 'visible' is incompatible with index signature.
+    Type '{ opacity: number; y: number; scale: number; filter: string; transition: { type: string; stiffness: number; damping: number; }; }' is not assignable to type 'Variant'.
+      Type '{ opacity: number; y: number; scale: number; filter: string; transition: { type: string; stiffness: number; damping: number; }; }' is not assignable to type 'TargetAndTransition'.
+        Type '{ opacity: number; y: number; scale: number; filter: string; transition: { type: string; stiffness: number; damping: number; }; }' is not assignable to type '{ transition?: Transition<any> | undefined; transitionEnd?: ResolvedValues$1 | undefined; }'.
+          Types of property 'transition' are incompatible.
+            Type '{ type: string; stiffness: number; damping: number; }' is not assignable to type 'Transition<any> | undefined'.
+              Type '{ type: string; stiffness: number; damping: number; }' is not assignable to type 'TransitionWithValueOverrides<any>'.
+                Type '{ type: string; stiffness: number; damping: number; }' is not assignable to type 'ValueAnimationTransition<any>'.
+                  Types of property 'type' are incompatible.
+                    Type 'string' is not assignable to type 'AnimationGeneratorType | undefined'.
+src/pages/NavigationHub.tsx(268,25): error TS2322: Type '{ hidden: { opacity: number; y: number; scale: number; filter: string; }; visible: { opacity: number; y: number; scale: number; filter: string; transition: { type: string; stiffness: number; damping: number; }; }; exit: { ...; }; }' is not assignable to type 'Variants'.
+  Property 'visible' is incompatible with index signature.
+    Type '{ opacity: number; y: number; scale: number; filter: string; transition: { type: string; stiffness: number; damping: number; }; }' is not assignable to type 'Variant'.
+      Type '{ opacity: number; y: number; scale: number; filter: string; transition: { type: string; stiffness: number; damping: number; }; }' is not assignable to type 'TargetAndTransition'.
+        Type '{ opacity: number; y: number; scale: number; filter: string; transition: { type: string; stiffness: number; damping: number; }; }' is not assignable to type '{ transition?: Transition<any> | undefined; transitionEnd?: ResolvedValues$1 | undefined; }'.
+          Types of property 'transition' are incompatible.
+            Type '{ type: string; stiffness: number; damping: number; }' is not assignable to type 'Transition<any> | undefined'.
+              Type '{ type: string; stiffness: number; damping: number; }' is not assignable to type 'TransitionWithValueOverrides<any>'.
+                Type '{ type: string; stiffness: number; damping: number; }' is not assignable to type 'ValueAnimationTransition<any>'.
+                  Types of property 'type' are incompatible.
+                    Type 'string' is not assignable to type 'AnimationGeneratorType | undefined'.
+src/pages/NavigationHub.tsx(282,42): error TS2322: Type '{ hidden: { opacity: number; y: number; scale: number; filter: string; }; visible: { opacity: number; y: number; scale: number; filter: string; transition: { type: string; stiffness: number; damping: number; }; }; exit: { ...; }; }' is not assignable to type 'Variants'.
+  Property 'visible' is incompatible with index signature.
+    Type '{ opacity: number; y: number; scale: number; filter: string; transition: { type: string; stiffness: number; damping: number; }; }' is not assignable to type 'Variant'.
+      Type '{ opacity: number; y: number; scale: number; filter: string; transition: { type: string; stiffness: number; damping: number; }; }' is not assignable to type 'TargetAndTransition'.
+        Type '{ opacity: number; y: number; scale: number; filter: string; transition: { type: string; stiffness: number; damping: number; }; }' is not assignable to type '{ transition?: Transition<any> | undefined; transitionEnd?: ResolvedValues$1 | undefined; }'.
+          Types of property 'transition' are incompatible.
+            Type '{ type: string; stiffness: number; damping: number; }' is not assignable to type 'Transition<any> | undefined'.
+              Type '{ type: string; stiffness: number; damping: number; }' is not assignable to type 'TransitionWithValueOverrides<any>'.
+                Type '{ type: string; stiffness: number; damping: number; }' is not assignable to type 'ValueAnimationTransition<any>'.
+                  Types of property 'type' are incompatible.
+                    Type 'string' is not assignable to type 'AnimationGeneratorType | undefined'.
+src/pages/NavigationHub.tsx(546,31): error TS6133: 'i' is declared but its value is never read.
+src/pages/ShowcasePage.tsx(450,28): error TS2322: Type '{ selected: string; select: (id: string) => void; expanded: Set<string>; setExpanded: React.Dispatch<React.SetStateAction<Set<string>>>; toggleFolder: (id: string) => void; ... 5 more ...; toggleCollapsed: () => void; }' is not assignable to type 'SidebarProps'.
+  Property 'tree' is missing in type '{ selected: string; select: (id: string) => void; expanded: Set<string>; setExpanded: React.Dispatch<React.SetStateAction<Set<string>>>; toggleFolder: (id: string) => void; ... 5 more ...; toggleCollapsed: () => void; }' but required in type '{ tree: TreeNode[]; }'.
+src/pages/ate/Budget.tsx(20,10): error TS6133: 'fmtDate' is declared but its value is never read.
+src/pages/ate/TeacherProfile.tsx(6,33): error TS6133: 'Check' is declared but its value is never read.
+src/pages/ate/TeacherProfile.tsx(12,1): error TS6133: 'PlusRotateButton' is declared but its value is never read.
+src/pages/ate/TeacherProfile.tsx(13,15): error TS6196: 'Session' is declared but never used.
+src/pages/ate/TeacherProfile.tsx(13,42): error TS6196: 'TeacherProgram' is declared but never used.

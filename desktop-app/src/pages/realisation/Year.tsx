@@ -1,4 +1,4 @@
-import BlankPage from "../../components/BlankPage";
+import BlankPage from "../../components/ui/BlankPage";
 
 export default function RealisationYear() {
   return (

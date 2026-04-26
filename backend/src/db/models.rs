@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use sqlx::FromRow;
+use sqlx::{FromRow, types::Json};
 
 // ============================================================
 // ENUMS
@@ -100,6 +100,14 @@ pub struct BudgetProfile {
     pub transport_per_night: bool,
 }
 
+#[derive(Debug, Serialize, Deserialize, Clone, Default)]
+pub struct EmployeeMetadata {
+    pub job_title: Option<String>,
+    pub birth_date: Option<String>,
+    pub diploma: Option<String>,
+    pub diploma_date: Option<String>,
+}
+
 #[derive(Debug, Serialize, Deserialize, Clone, FromRow)]
 pub struct Employee {
     pub id: Option<i64>,
@@ -111,6 +119,8 @@ pub struct Employee {
     pub ate_status: AteStatus,
     pub is_active: bool,
     pub start_date: Option<String>,
+    pub sub_department: Option<String>,
+    pub metadata: Option<Json<EmployeeMetadata>>,
 }
 
 // ============================================================

@@ -90,14 +90,14 @@ pub async fn get_employee(pool: &SqlitePool, id: i64) -> Result<Employee> {
     Ok(sqlx::query_as::<_, Employee>("SELECT * FROM employees WHERE id = ?").bind(id).fetch_one(pool).await?)
 }
 pub async fn create_employee(pool: &SqlitePool, emp: Employee) -> Result<Employee> {
-    let res = sqlx::query("INSERT INTO employees (name, speciality, grade, department_id, budget_profile_id, ate_status, is_active, start_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
-        .bind(&emp.name).bind(&emp.speciality).bind(&emp.grade).bind(emp.department_id).bind(emp.budget_profile_id).bind(&emp.ate_status).bind(emp.is_active).bind(&emp.start_date)
+    let res = sqlx::query("INSERT INTO employees (name, speciality, grade, department_id, budget_profile_id, ate_status, is_active, start_date, sub_department, metadata) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+        .bind(&emp.name).bind(&emp.speciality).bind(&emp.grade).bind(emp.department_id).bind(emp.budget_profile_id).bind(&emp.ate_status).bind(emp.is_active).bind(&emp.start_date).bind(&emp.sub_department).bind(&emp.metadata)
         .execute(pool).await?;
     Ok(Employee { id: Some(res.last_insert_rowid()), ..emp })
 }
 pub async fn update_employee(pool: &SqlitePool, id: i64, emp: Employee) -> Result<Employee> {
-    sqlx::query("UPDATE employees SET name = ?, speciality = ?, grade = ?, department_id = ?, budget_profile_id = ?, ate_status = ?, is_active = ?, start_date = ? WHERE id = ?")
-        .bind(&emp.name).bind(&emp.speciality).bind(&emp.grade).bind(emp.department_id).bind(emp.budget_profile_id).bind(&emp.ate_status).bind(emp.is_active).bind(&emp.start_date).bind(id)
+    sqlx::query("UPDATE employees SET name = ?, speciality = ?, grade = ?, department_id = ?, budget_profile_id = ?, ate_status = ?, is_active = ?, start_date = ?, sub_department = ?, metadata = ? WHERE id = ?")
+        .bind(&emp.name).bind(&emp.speciality).bind(&emp.grade).bind(emp.department_id).bind(emp.budget_profile_id).bind(&emp.ate_status).bind(emp.is_active).bind(&emp.start_date).bind(&emp.sub_department).bind(&emp.metadata).bind(id)
         .execute(pool).await?;
     Ok(Employee { id: Some(id), ..emp })
 }

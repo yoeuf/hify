@@ -46,9 +46,16 @@ export interface EmployeeRow {
   speciality?: string;
   grade: "cadre" | "maitrise" | "execution";
   department_id?: number;
+  sub_department?: string;
   ate_status: "none" | "active" | "inactive";
   is_active: boolean;
   start_date?: string; // YYYY-MM-DD
+  metadata?: {
+    job_title?: string;
+    birth_date?: string;
+    diploma?: string;
+    diploma_date?: string;
+  };
   errors: string[];
 }
 
@@ -91,9 +98,11 @@ function parseDateFlexible(raw: unknown): string | undefined {
   return undefined;
 }
 
-// Parses a "Personnel" workbook (e.g. personnel_360.xlsx) with columns:
-//   A Nom et Prénom | B Spécialité | C Grade (c/m/e) | D Direction ID |
-//   E ATE (yes/—)   | F is_active (yes/—)            | G Date Entrée (DD/MM/YYYY)
+// Parses a "Personnel" workbook (e.g. personnel_360_updated.xlsx) with columns:
+//   A Nom Complet | B Spécialité | C Rang (M/E/C) | D ID Direction |
+//   E ATE (yes/—) | F Actif (yes/—) | G Date d'Entrée (DD/MM/YYYY) |
+//   H Poste de Travail | I Date de Naissance | J ID Département |
+//   K Diplôme | L Date du Diplôme
 // Returns one EmployeeRow per data line with per-row validation errors.
 export function parseEmployeesExcel(file: File): Promise<EmployeesPlan> {
   return new Promise((resolve, reject) => {
@@ -121,7 +130,7 @@ export function parseEmployeesExcel(file: File): Promise<EmployeesPlan> {
         let headerRow = range.s.r;
         for (let r = range.s.r; r <= range.e.r; r++) {
           const a = cellText(`A${r + 1}`);
-          if (a && /nom/i.test(a)) {
+          if (a && (/nom/i.test(a) || /prénom/i.test(a))) {
             headerRow = r;
             break;
           }
@@ -148,7 +157,7 @@ export function parseEmployeesExcel(file: File): Promise<EmployeesPlan> {
           if (deptRaw) {
             const n = Number(deptRaw);
             if (Number.isFinite(n) && n > 0) department_id = n;
-            else errors.push(`Direction ID invalide (« ${deptRaw} »)`);
+            else errors.push(`ID Direction invalide (« ${deptRaw} »)`);
           }
 
           const ateBool = parseYesNo(cellText(`E${rowNum}`));
@@ -159,6 +168,15 @@ export function parseEmployeesExcel(file: File): Promise<EmployeesPlan> {
           const is_active = activeBool ?? true;
 
           const start_date = parseDateFlexible(cellText(`G${rowNum}`));
+          
+          const sub_department = cellText(`J${rowNum}`) || undefined;
+
+          const metadata = {
+            job_title: cellText(`H${rowNum}`) || undefined,
+            birth_date: parseDateFlexible(cellText(`I${rowNum}`)),
+            diploma: cellText(`K${rowNum}`) || undefined,
+            diploma_date: parseDateFlexible(cellText(`L${rowNum}`)),
+          };
 
           rows.push({
             row: rowNum,
@@ -166,9 +184,11 @@ export function parseEmployeesExcel(file: File): Promise<EmployeesPlan> {
             speciality,
             grade,
             department_id,
+            sub_department,
             ate_status,
             is_active,
             start_date,
+            metadata,
             errors,
           });
         }
@@ -189,6 +209,10 @@ export interface PlanFormationRow {
   duration_days: number;
   category: "specific" | "common";
   row: number; // 1-indexed source row for error reporting
+  quota_cadre: number;
+  quota_maitrise: number;
+  quota_execution: number;
+  budget_da?: number; // total cost in DA (column O of the template)
 }
 
 export interface PlanFormation {
@@ -288,6 +312,11 @@ export function parseFormationPlan(file: File): Promise<PlanFormation> {
           if (duration === null || duration <= 0) continue;
 
           const location = cellText(`C${rowNum}`) || undefined;
+          const quota_cadre    = Math.round(cellNumber(`E${rowNum}`) ?? 0);
+          const quota_maitrise = Math.round(cellNumber(`F${rowNum}`) ?? 0);
+          const quota_execution= Math.round(cellNumber(`G${rowNum}`) ?? 0);
+          const budgetRaw      = cellNumber(`O${rowNum}`);
+          const budget_da      = budgetRaw != null && budgetRaw > 0 ? Math.round(budgetRaw) : undefined;
 
           if (!currentCategory) {
             warnings.push(
@@ -302,6 +331,10 @@ export function parseFormationPlan(file: File): Promise<PlanFormation> {
             duration_days: Math.round(duration),
             category: currentCategory,
             row: rowNum,
+            quota_cadre,
+            quota_maitrise,
+            quota_execution,
+            budget_da,
           });
         }
 

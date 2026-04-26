@@ -27,6 +27,12 @@ export interface BudgetProfile {
   mission_per_night: boolean;
   transport_per_night: boolean;
 }
+export interface EmployeeMetadata {
+  job_title?: string;
+  birth_date?: string;
+  diploma?: string;
+  diploma_date?: string;
+}
 
 export interface Employee {
   id?: number;
@@ -38,6 +44,8 @@ export interface Employee {
   ate_status: AteStatus;
   is_active: boolean;
   start_date?: string;
+  sub_department?: string;
+  metadata?: EmployeeMetadata;
 }
 
 // TRAINING

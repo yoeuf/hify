@@ -20,11 +20,11 @@
   --shadow-xl: 0 20px 25px -5px rgba(0,0,0,0.05), 0 8px 10px -6px rgba(0,0,0,0.02);
   --slate-soft: rgba(0, 0, 0, 0.03);
   --text-muted2: #b8b3a4;
-  --color-ok: oklch(0.58 0.12 155);
-  --color-ok-soft: oklch(0.95 0.04 155);
-  --color-warn: oklch(0.72 0.14 65);
-  --color-warn-soft: oklch(0.96 0.05 80);
-  --color-gold: oklch(0.66 0.12 80);
+  --color-ok: #22c55e;
+  --color-ok-soft: #f0fdf4;
+  --color-warn: #f59e0b;
+  --color-warn-soft: #fffbeb;
+  --color-gold: #fbbf24;
 
   /* ── Floating nav / glass ── */
   --glass-bg: rgba(255, 255, 255, 0.55);
@@ -49,7 +49,7 @@
   --text-secondary: #4a463b;
   --text-muted: #8a8374;
   --text-heading: #18160f;
-  --text-accent: oklch(0.48 0.14 35);
+  --text-accent: #d31e28;
 
   /* Accent & Brand */
   --accent: #6366f1;
@@ -178,11 +178,11 @@ a:hover {
   --shadow-xl: 0 20px 25px -5px rgba(0,0,0,0.6), 0 8px 10px -6px rgba(0,0,0,0.4);
   --slate-soft: rgba(240, 236, 228, 0.04);
   --danger: #f87171;
-  --color-ok: oklch(0.72 0.14 155);
-  --color-ok-soft: oklch(0.20 0.05 155);
-  --color-warn: oklch(0.82 0.12 65);
-  --color-warn-soft: oklch(0.22 0.05 80);
-  --color-gold: oklch(0.76 0.12 80);
+  --color-ok: #34d399;
+  --color-ok-soft: #064e3b;
+  --color-warn: #fbbf24;
+  --color-warn-soft: #451a03;
+  --color-gold: #fbbf24;
 
   /* App legacy tokens */
   --bg-primary: #18160f;
@@ -193,14 +193,14 @@ a:hover {
   --bg-hover: #2e2b22;
   --bg-sidebar: #1e1b13;
   --text-heading: #f5f1e9;
-  --text-accent: oklch(0.68 0.14 35);
-  --accent: oklch(0.68 0.14 35);
-  --accent-hover: oklch(0.73 0.14 35);
+  --text-accent: #ff3b45;
+  --accent: #ff3b45;
+  --accent-hover: #ff5c64;
   --accent-glow: rgba(180, 90, 50, 0.14);
-  --accent-gradient: linear-gradient(135deg, oklch(0.68 0.14 35) 0%, oklch(0.62 0.12 55) 100%);
+  --accent-gradient: linear-gradient(135deg, #ff3b45 0%, #fbbf24 100%);
   --danger-bg: rgba(248, 113, 113, 0.12);
   --danger-hover: rgba(248, 113, 113, 0.2);
-  --border-focus: oklch(0.68 0.14 35);
+  --border-focus: #ff3b45;
   --border-subtle: rgba(240, 236, 228, 0.04);
   --shadow-sm: 0 1px 2px rgba(0,0,0,0.5);
   --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.5);

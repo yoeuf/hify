@@ -17,7 +17,7 @@ tower-http = { version = "0.5", features = ["cors", "fs", "trace"] }
 http = "1"
 
 # Database
-sqlx = { version = "0.7", features = ["runtime-tokio-rustls", "sqlite"] }
+sqlx = { version = "0.7", features = ["runtime-tokio-rustls", "sqlite", "json"] }
 
 # Auth
 jsonwebtoken = "9"

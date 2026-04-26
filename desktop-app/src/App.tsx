@@ -1,39 +1,36 @@
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState, useEffect, Component, type ReactNode } from "react";
-import Layout from "./components/Layout";
-import GlobeLoader from "./components/GlobeLoader";
-import { ToastContainer } from "@hify/ui";
+import Layout from "./components/layout/Layout";
+import { ToastProvider } from "./components/ui/toast-tsx";
 import "./App.css";
 
-// New structure (blank pages during redesign)
-import NavigationHub from "./pages/NavigationHub";
-import Dashboard from "./pages/Dashboard";
-import Budget from "./pages/Budget";
-import DepartmentsOverview from "./pages/DepartmentsOverview";
-import DepartmentDetail from "./pages/DepartmentDetail";
-import Employees from "./pages/Employees";
-import EmployeeProfile from "./pages/EmployeeProfile";
-import ATE from "./pages/ATE";
-import ATEBudget from "./pages/ate/Budget";
-import ATETeachers from "./pages/ate/Teachers";
-import TeacherProfile from "./pages/ate/TeacherProfile";
-import ATEEmployees from "./pages/ate/Employees";
-import Realisation from "./pages/Realisation";
+// New structure (organized by feature)
+import NavigationHub from "./pages/dashboard/NavigationHub";
+import Dashboard from "./pages/dashboard/Dashboard";
+import Budget from "./pages/finance/Budget";
+import DepartmentsOverview from "./pages/departments/DepartmentsOverview";
+import DepartmentDetail from "./pages/departments/DepartmentDetail";
+import Employees from "./pages/employees/EmployeesOverview";
+import EmployeeProfile from "./pages/employees/EmployeeDetail";
+import ATE from "./pages/ate/ATEOverview";
+import ATEBudget from "./pages/ate/ATEBudget";
+import ATETeachers from "./pages/ate/TeachersOverview";
+import TeacherProfile from "./pages/ate/TeacherDetail";
+import ATEEmployees from "./pages/ate/ATEEmployeesOverview";
+import Realisation from "./pages/realisation/RealisationOverview";
 import RealisationMonth from "./pages/realisation/Month";
 import RealisationTrimester from "./pages/realisation/Trimester";
 import RealisationSemester from "./pages/realisation/Semester";
 import RealisationYear from "./pages/realisation/Year";
 import RealisationCostume from "./pages/realisation/Costume";
-import SettingsPage from "./pages/SettingsPage";
-import LoginPage from "./pages/LoginPage";
-import DataImport from "./pages/DataImport";
-import ReportsPage from "./pages/ReportsPage";
-import TrainingsPage from "./pages/TrainingsPage";
+import SettingsPage from "./pages/settings/Settings";
+import LoginPage from "./pages/auth/LoginPage";
+import DataImport from "./pages/data-import/DataImport";
+import ReportsPage from "./pages/reports/ReportsOverview";
 import { useAuthStore } from "./store/auth";
 
-// Kept around
-import ShowcasePage from "./pages/ShowcasePage";
+
 
 const queryClient = new QueryClient();
 
@@ -100,15 +97,14 @@ function AppContent() {
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="/import" element={<DataImport />} />
               <Route path="/reports" element={<ReportsPage />} />
-              <Route path="/trainings" element={<TrainingsPage />} />
-              <Route path="/showcase" element={<ShowcasePage />} />
+
+
             </Route>
 
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>
       </BrowserRouter>
-      <ToastContainer />
     </QueryClientProvider>
   );
 }
@@ -116,7 +112,9 @@ function AppContent() {
 function App() {
   return (
     <ErrorBoundary>
-      <AppContent />
+      <ToastProvider position="bottom-right">
+        <AppContent />
+      </ToastProvider>
     </ErrorBoundary>
   );
 }
