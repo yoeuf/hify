@@ -49,6 +49,7 @@ const GROUP_TOOLS: TreeNode[] = [
       { id: "ate/budget",    label: "Budget",    path: "/ate/budget"    },
       { id: "ate/teachers",  label: "Teachers",  path: "/ate/teachers"  },
       { id: "ate/employees", label: "Employees", path: "/ate/employees" },
+      { id: "ate/sessions",  label: "Sessions",  path: "/ate/sessions"  }
     ],
   },
   {

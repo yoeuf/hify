@@ -33,6 +33,7 @@ fn read_routes() -> Router<AppState> {
         .route("/api/budget-profiles/:id", get(handlers::core::get_budget_profile))
         .route("/api/employees",       get(handlers::core::list_employees))
         .route("/api/employees/:id",   get(handlers::core::get_employee))
+        .route("/api/sub-departments", get(handlers::core::list_sub_departments))
         .route("/api/configurations",  get(handlers::core::list_configurations))
         .route("/api/configurations/:id", get(handlers::core::get_configuration))
         // TRAINING
@@ -115,6 +116,7 @@ fn write_routes() -> Router<AppState> {
         // SYSTEM
         .route("/api/system-logs",     post(handlers::system::create_log))
         .route("/api/system-logs/:id", delete(handlers::system::delete_log))
+        .route("/api/system/wipe",     post(handlers::system::wipe_db))
         // WEBAPP
         .route("/api/webapp/status", get(handlers::webapp::status))
         .route("/api/webapp/start",  post(handlers::webapp::start))

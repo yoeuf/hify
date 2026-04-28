@@ -20,3 +20,29 @@ pub async fn delete_log(pool: &SqlitePool, id: i64) -> Result<()> {
         .execute(pool).await?;
     Ok(())
 }
+
+pub async fn wipe_db(pool: &SqlitePool) -> Result<()> {
+    let mut tx = pool.begin().await?;
+
+    // Order matters for foreign keys if enforced, but DELETE FROM works fine in a txn
+    sqlx::query("DELETE FROM training_histories").execute(&mut *tx).await?;
+    sqlx::query("DELETE FROM session_attendances").execute(&mut *tx).await?;
+    sqlx::query("DELETE FROM session_proofs").execute(&mut *tx).await?;
+    sqlx::query("DELETE FROM program_progress").execute(&mut *tx).await?;
+    sqlx::query("DELETE FROM teacher_programs").execute(&mut *tx).await?;
+    sqlx::query("DELETE FROM sessions").execute(&mut *tx).await?;
+    sqlx::query("DELETE FROM training_assignments").execute(&mut *tx).await?;
+    sqlx::query("DELETE FROM recurring_programs").execute(&mut *tx).await?;
+    sqlx::query("DELETE FROM trainings").execute(&mut *tx).await?;
+    sqlx::query("DELETE FROM teachers").execute(&mut *tx).await?;
+    sqlx::query("DELETE FROM employees").execute(&mut *tx).await?;
+    sqlx::query("DELETE FROM budget_profiles").execute(&mut *tx).await?;
+    sqlx::query("DELETE FROM system_logs").execute(&mut *tx).await?;
+    sqlx::query("DELETE FROM configurations").execute(&mut *tx).await?;
+    sqlx::query("DELETE FROM web_users").execute(&mut *tx).await?;
+    sqlx::query("DELETE FROM departments").execute(&mut *tx).await?;
+    sqlx::query("DELETE FROM years").execute(&mut *tx).await?;
+
+    tx.commit().await?;
+    Ok(())
+}

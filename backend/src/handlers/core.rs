@@ -48,6 +48,12 @@ pub async fn list_employees(State(state): State<AppState>) -> impl IntoResponse 
         Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
     }
 }
+pub async fn list_sub_departments(State(state): State<AppState>) -> impl IntoResponse {
+    match services::core::list_sub_departments(&state.pool).await {
+        Ok(items) => (StatusCode::OK, Json(items)).into_response(),
+        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+    }
+}
 pub async fn get_employee(State(state): State<AppState>, Path(id): Path<i64>) -> impl IntoResponse {
     match services::core::get_employee(&state.pool, id).await {
         Ok(item) => (StatusCode::OK, Json(item)).into_response(),

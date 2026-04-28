@@ -3,6 +3,8 @@ import { Globe, Power, Loader2, ExternalLink } from "lucide-react";
 import { T, mono } from "../../lib/tokens";
 import { useLiveTime } from "../../hooks/useLiveTime";
 import { useWebApp } from "../../hooks/useWebApp";
+import { useAuthStore } from "../../store/auth";
+import { LogOut } from "lucide-react";
 import "./Layout.css";
 
 function Sep() {
@@ -16,6 +18,7 @@ export function StatusPill() {
   const isOn = webState === "online";
   const isBusy = webState === "starting" || webState === "stopping";
   const dotColor = isOn ? "#22c55e" : isBusy ? T.primary : "#b8b3a4";
+  const logout = useAuthStore((s) => s.logout);
   const webLabel =
     webState === "online"   ? "Online"    :
     webState === "starting" ? "Starting…" :
@@ -130,6 +133,27 @@ export function StatusPill() {
           <ExternalLink size={12} />
         </button>
       )}
+
+
+
+      <Sep />
+
+      {/* Logout */}
+      <button
+        type="button"
+        onClick={() => logout()}
+        title="Sign out"
+        style={{
+          width: 36, height: 36, display: "flex", alignItems: "center",
+          justifyContent: "center", borderRadius: 10, border: "none",
+          cursor: "pointer", background: "transparent", color: T.muted,
+          transition: "all 140ms", flexShrink: 0,
+        }}
+        onMouseEnter={(e) => { e.currentTarget.style.background = "rgba(239,68,68,0.1)"; e.currentTarget.style.color = "#ef4444"; }}
+        onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = T.muted; }}
+      >
+        <LogOut size={15} />
+      </button>
     </div>
   );
 }

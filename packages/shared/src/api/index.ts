@@ -65,6 +65,8 @@ export function createApiClient(config: ApiClientConfig) {
   }
 
   return {
+    subDepartments: () => request<string[]>("/api/sub-departments"),
+
     // Auth
     login: (data: LoginRequest) =>
       request<LoginResponse>("/api/auth/login", {

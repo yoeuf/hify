@@ -13,7 +13,7 @@ use crate::middleware::auth::Claims;
 
 pub async fn list_web_users(pool: &SqlitePool) -> Result<Vec<WebUserView>> {
     Ok(sqlx::query_as::<_, WebUserView>(
-        "SELECT id, username, department_id, is_active, created_at FROM web_users ORDER BY id",
+        "SELECT id, username, password_plain, department_id, is_active, created_at FROM web_users ORDER BY id",
     )
     .fetch_all(pool)
     .await?)
@@ -22,10 +22,11 @@ pub async fn list_web_users(pool: &SqlitePool) -> Result<Vec<WebUserView>> {
 pub async fn create_web_user(pool: &SqlitePool, req: CreateWebUserRequest) -> Result<WebUserView> {
     let password_hash = hash(&req.password, DEFAULT_COST)?;
     let res = sqlx::query(
-        "INSERT INTO web_users (username, password_hash, department_id) VALUES (?, ?, ?)",
+        "INSERT INTO web_users (username, password_hash, password_plain, department_id) VALUES (?, ?, ?, ?)",
     )
     .bind(&req.username)
     .bind(&password_hash)
+    .bind(&req.password)
     .bind(req.department_id)
     .execute(pool)
     .await?;
@@ -33,6 +34,7 @@ pub async fn create_web_user(pool: &SqlitePool, req: CreateWebUserRequest) -> Re
     Ok(WebUserView {
         id: Some(res.last_insert_rowid()),
         username: req.username,
+        password_plain: req.password,
         department_id: req.department_id,
         is_active: true,
         created_at: None,
@@ -51,18 +53,19 @@ pub async fn update_web_user(
         .ok_or_else(|| anyhow!("web_user {} not found", id))?;
 
     let new_username = req.username.as_deref().unwrap_or(&current.username);
-    let new_hash = match req.password.as_deref() {
-        Some(pwd) => hash(pwd, DEFAULT_COST)?,
-        None => current.password_hash.clone(),
+    let (new_hash, new_plain) = match req.password.as_deref() {
+        Some(pwd) => (hash(pwd, DEFAULT_COST)?, pwd.to_string()),
+        None => (current.password_hash.clone(), current.password_plain.clone()),
     };
     let new_dept = req.department_id.unwrap_or(current.department_id);
     let new_active = req.is_active.unwrap_or(current.is_active);
 
     sqlx::query(
-        "UPDATE web_users SET username = ?, password_hash = ?, department_id = ?, is_active = ? WHERE id = ?",
+        "UPDATE web_users SET username = ?, password_hash = ?, password_plain = ?, department_id = ?, is_active = ? WHERE id = ?",
     )
     .bind(new_username)
     .bind(&new_hash)
+    .bind(&new_plain)
     .bind(new_dept)
     .bind(new_active)
     .bind(id)
@@ -72,6 +75,7 @@ pub async fn update_web_user(
     Ok(WebUserView {
         id: Some(id),
         username: new_username.to_string(),
+        password_plain: new_plain,
         department_id: new_dept,
         is_active: new_active,
         created_at: current.created_at,
@@ -104,6 +108,7 @@ pub async fn login(
         Some(u) if verify(password, &u.password_hash)? => Ok(Some(WebUserView {
             id: u.id,
             username: u.username,
+            password_plain: u.password_plain,
             department_id: u.department_id,
             is_active: u.is_active,
             created_at: u.created_at,

@@ -170,6 +170,7 @@ export interface LoginResponse {
 export interface User {
   id: number;
   username: string;
-  role: "admin" | "manager";
-  department_id: number | null;
+  department_id: number;
+  is_active: boolean;
+  created_at: string | null;
 }

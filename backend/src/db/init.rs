@@ -33,34 +33,24 @@ pub async fn run_migrations(pool: &SqlitePool) -> Result<()> {
     }
 
 
-    // Seed web users (idempotent — check by username)
-    let (manager_count,): (i64,) = sqlx::query_as(
-        "SELECT COUNT(*) FROM web_users WHERE username = 'manager'",
-    ).fetch_one(pool).await?;
-    if manager_count == 0 {
-        let hash = bcrypt::hash("manager123", bcrypt::DEFAULT_COST)?;
-        sqlx::query(
-            "INSERT INTO web_users (username, password_hash, department_id) VALUES ('manager', ?, 1)",
-        )
-        .bind(&hash)
+    // Ensure a root department exists so the manager FK is satisfied (idempotent)
+    sqlx::query("INSERT OR IGNORE INTO departments (id, name) VALUES (1, 'Direction Générale')")
         .execute(pool)
         .await?;
-        tracing::info!("🔑 Web user: manager / manager123 (Engineering)");
-    }
 
-    let (hr_count,): (i64,) = sqlx::query_as(
-        "SELECT COUNT(*) FROM web_users WHERE username = 'hr_manager'",
-    ).fetch_one(pool).await?;
-    if hr_count == 0 {
-        let hash = bcrypt::hash("hr123", bcrypt::DEFAULT_COST)?;
-        sqlx::query(
-            "INSERT INTO web_users (username, password_hash, department_id) VALUES ('hr_manager', ?, 2)",
-        )
-        .bind(&hash)
-        .execute(pool)
-        .await?;
-        tracing::info!("🔑 Web user: hr_manager / hr123 (HR)");
-    }
+    // Seed admin user (upsert — always enforces password on every startup)
+    let hash = bcrypt::hash("1921", bcrypt::DEFAULT_COST)?;
+    sqlx::query(
+        "INSERT INTO web_users (username, password_hash, password_plain, department_id)
+         VALUES ('admin', ?, '1921', 1)
+         ON CONFLICT(username) DO UPDATE SET
+           password_hash  = excluded.password_hash,
+           password_plain = excluded.password_plain",
+    )
+    .bind(&hash)
+    .execute(pool)
+    .await?;
+    tracing::info!("🔑 Web user: admin / 1921");
 
     Ok(())
 }

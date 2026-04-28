@@ -7,6 +7,10 @@ edition = "2024"
 name = "hify_core"
 path = "src/lib.rs"
 
+[[bin]]
+name = "hify-server"
+path = "src/main.rs"
+
 
 [dependencies]
 # HTTP framework

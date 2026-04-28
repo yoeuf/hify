@@ -27,3 +27,9 @@ pub async fn delete_log(State(state): State<AppState>, Path(id): Path<i64>) -> i
         Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
     }
 }
+pub async fn wipe_db(State(state): State<AppState>) -> impl IntoResponse {
+    match services::system::wipe_db(&state.pool).await {
+        Ok(_) => StatusCode::NO_CONTENT.into_response(),
+        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+    }
+}

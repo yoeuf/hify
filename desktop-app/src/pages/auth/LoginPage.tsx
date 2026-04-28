@@ -21,22 +21,18 @@ export default function LoginPage() {
     setError("");
     setLoading(true);
     try {
-      // For desktop app, we use a default admin username (e.g., 'manager')
-      const { token } = await api.login({ username: "manager", password });
-      
-      // We must set the token in the store first so that the 'api.me()' call 
-      // (which uses getToken() from the store) includes the Authorization header.
+      const { token } = await api.login({ username: "admin", password });
       useAuthStore.getState().setToken(token);
       
-      const user = await api.me() as any;
-      
+      const user = await api.me();
+
       login(token, {
-        id: user.id || null,
+        id: user.id ?? null,
         username: user.username,
-        department_id: user.department_id,
+        department_id: user.department_id ?? null,
         role: user.username === "admin" ? "admin" : "manager",
-        is_active: user.is_active ?? true,
-        created_at: user.created_at || null,
+        is_active: user.is_active,
+        created_at: user.created_at,
       });
       
       toast.success("Welcome back!", { description: `Logged in as ${user.username}` });

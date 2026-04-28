@@ -25,5 +25,9 @@ export const api = {
     }),
   me: (token?: string) => request('/api/auth/me', {}, token),
   myEmployees: () => request('/api/my/employees'),
+  myTrainingAssignments: () => request('/api/my/training-assignments'),
+  myTrainingHistories: () => request('/api/my/training-histories'),
   departments: () => request('/api/departments'),
+  trainings: () => request('/api/trainings'),
+  years: () => request('/api/years'),
 }

@@ -86,6 +86,14 @@ pub async fn delete_budget_profile(pool: &SqlitePool, id: i64) -> Result<()> {
 pub async fn list_employees(pool: &SqlitePool) -> Result<Vec<Employee>> {
     Ok(sqlx::query_as::<_, Employee>("SELECT * FROM employees").fetch_all(pool).await?)
 }
+pub async fn list_sub_departments(pool: &SqlitePool) -> Result<Vec<String>> {
+    let rows: Vec<(String,)> = sqlx::query_as(
+        "SELECT DISTINCT sub_department FROM employees WHERE sub_department IS NOT NULL AND sub_department != '' ORDER BY sub_department"
+    )
+    .fetch_all(pool)
+    .await?;
+    Ok(rows.into_iter().map(|(s,)| s).collect())
+}
 pub async fn get_employee(pool: &SqlitePool, id: i64) -> Result<Employee> {
     Ok(sqlx::query_as::<_, Employee>("SELECT * FROM employees WHERE id = ?").bind(id).fetch_one(pool).await?)
 }

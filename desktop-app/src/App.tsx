@@ -1,6 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useState, useEffect, Component, type ReactNode } from "react";
+import { Component, type ReactNode } from "react";
 import Layout from "./components/layout/Layout";
 import { ToastProvider } from "./components/ui/toast-tsx";
 import "./App.css";
@@ -17,7 +17,8 @@ import ATE from "./pages/ate/ATEOverview";
 import ATEBudget from "./pages/ate/ATEBudget";
 import ATETeachers from "./pages/ate/TeachersOverview";
 import TeacherProfile from "./pages/ate/TeacherDetail";
-import ATEEmployees from "./pages/ate/ATEEmployeesOverview";
+import ATESessions from "./pages/ate/Sessions";
+import ATESessionDetail from "./pages/ate/SessionDetail";
 import Realisation from "./pages/realisation/RealisationOverview";
 import RealisationMonth from "./pages/realisation/Month";
 import RealisationTrimester from "./pages/realisation/Trimester";
@@ -25,6 +26,9 @@ import RealisationSemester from "./pages/realisation/Semester";
 import RealisationYear from "./pages/realisation/Year";
 import RealisationCostume from "./pages/realisation/Costume";
 import SettingsPage from "./pages/settings/Settings";
+import UILib from "./pages/settings/UILib";
+import ManageWebApp from "./pages/settings/ManageWebApp";
+import BudgetProfiles from "./pages/settings/BudgetProfiles";
 import LoginPage from "./pages/auth/LoginPage";
 import DataImport from "./pages/data-import/DataImport";
 import ReportsPage from "./pages/reports/ReportsOverview";
@@ -87,7 +91,8 @@ function AppContent() {
               <Route path="/ate/budget" element={<ATEBudget />} />
               <Route path="/ate/teachers" element={<ATETeachers />} />
               <Route path="/ate/teachers/:id" element={<TeacherProfile />} />
-              <Route path="/ate/employees" element={<ATEEmployees />} />
+              <Route path="/ate/sessions" element={<ATESessions />} />
+              <Route path="/ate/sessions/:id" element={<ATESessionDetail />} />
               <Route path="/realisation" element={<Realisation />} />
               <Route path="/realisation/month" element={<RealisationMonth />} />
               <Route path="/realisation/trimester" element={<RealisationTrimester />} />
@@ -95,6 +100,9 @@ function AppContent() {
               <Route path="/realisation/year" element={<RealisationYear />} />
               <Route path="/realisation/costume" element={<RealisationCostume />} />
               <Route path="/settings" element={<SettingsPage />} />
+              <Route path="/settings/uilib" element={<UILib />} />
+              <Route path="/settings/webapp" element={<ManageWebApp />} />
+              <Route path="/settings/budget-profiles" element={<BudgetProfiles />} />
               <Route path="/import" element={<DataImport />} />
               <Route path="/reports" element={<ReportsPage />} />
 

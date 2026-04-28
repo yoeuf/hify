@@ -1,11 +1,8 @@
 import { useState, useEffect, useRef } from "react";
-import { LogOut } from "lucide-react";
 import { type TreeNode } from "../../hooks/useSidebar";
 import { T } from "../../lib/tokens";
 import { NavBtn } from "./NavBtn";
-import { useAuthStore } from "../../store/auth";
 import logoSrc from "../../../../packages/imgs/logo.png";
-import "./Layout.css";
 
 const TRIGGER_PX = 64;
 
@@ -27,7 +24,6 @@ export function FloatingNav({
   const [visible, setVisible] = useState(true);
   const [isLocked, setIsLocked] = useState(true);
   const hideTimer = useRef<any>(null);
-  const logout = useAuthStore((s) => s.logout);
 
   useEffect(() => {
     if (isLocked) { setVisible(true); return; }
@@ -123,25 +119,6 @@ export function FloatingNav({
       <Sep />
 
       <NavBtn tab={settingsTab} activePath={activePath} onNavigate={onNavigate} />
-
-      <Sep />
-
-      {/* Logout */}
-      <button
-        type="button"
-        onClick={() => logout()}
-        title="Sign out"
-        style={{
-          width: 36, height: 36, display: "flex", alignItems: "center",
-          justifyContent: "center", borderRadius: 10, border: "none",
-          cursor: "pointer", background: "transparent", color: T.muted,
-          transition: "all 140ms", flexShrink: 0,
-        }}
-        onMouseEnter={(e) => { e.currentTarget.style.background = "rgba(239,68,68,0.1)"; e.currentTarget.style.color = "#ef4444"; }}
-        onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = T.muted; }}
-      >
-        <LogOut size={15} />
-      </button>
     </div>
   );
 }

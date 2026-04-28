@@ -1,12 +1,14 @@
 import { T, serif, mono, sans } from "../../lib/tokens";
+import { ReactNode } from "react";
 
 type Props = {
   eyebrow?: string;
   title: string;
   subtitle?: string;
+  children?: ReactNode;
 };
 
-export default function BlankPage({ eyebrow, title, subtitle }: Props) {
+export default function BlankPage({ eyebrow, title, subtitle, children }: Props) {
   return (
     <div style={{ maxWidth: 1200 }}>
       {eyebrow && (
@@ -52,36 +54,40 @@ export default function BlankPage({ eyebrow, title, subtitle }: Props) {
         </p>
       )}
 
-      <div
-        style={{
-          marginTop: 60,
-          padding: "100px 32px",
-          border: `1px dashed ${T.borderStrong}`,
-          borderRadius: 20,
-          background: T.surface,
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          gap: 12,
-          color: T.muted,
-        }}
-      >
+      {children ? (
+        <div style={{ marginTop: 60 }}>{children}</div>
+      ) : (
         <div
           style={{
-            fontFamily: mono,
-            fontSize: 11,
-            fontWeight: 700,
-            letterSpacing: "0.2em",
-            textTransform: "uppercase",
+            marginTop: 60,
+            padding: "100px 32px",
+            border: `1px dashed ${T.borderStrong}`,
+            borderRadius: 20,
+            background: T.surface,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 12,
+            color: T.muted,
           }}
         >
-          Coming soon
+          <div
+            style={{
+              fontFamily: mono,
+              fontSize: 11,
+              fontWeight: 700,
+              letterSpacing: "0.2em",
+              textTransform: "uppercase",
+            }}
+          >
+            Coming soon
+          </div>
+          <div style={{ fontFamily: sans, fontSize: 13, color: T.muted2 }}>
+            This page is intentionally blank during the redesign.
+          </div>
         </div>
-        <div style={{ fontFamily: sans, fontSize: 13, color: T.muted2 }}>
-          This page is intentionally blank during the redesign.
-        </div>
-      </div>
+      )}
     </div>
   );
 }

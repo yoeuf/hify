@@ -238,16 +238,18 @@ pub struct WebUser {
     pub id: Option<i64>,
     pub username: String,
     pub password_hash: String,
+    pub password_plain: String,
     pub department_id: i64,
     pub is_active: bool,
     pub created_at: Option<String>,
 }
 
-/// Safe view — password_hash stripped.
+/// Safe view — password_hash stripped, password_plain included for admin display.
 #[derive(Debug, Serialize, Deserialize, Clone, FromRow)]
 pub struct WebUserView {
     pub id: Option<i64>,
     pub username: String,
+    pub password_plain: String,
     pub department_id: i64,
     pub is_active: bool,
     pub created_at: Option<String>,
