@@ -1,42 +1,55 @@
-import { BrowserRouter, Routes, Route, Navigate, Outlet } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, Outlet, useParams, useNavigate } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Component, type ReactNode } from "react";
+import { Component, type ReactNode, lazy, Suspense } from "react";
 import Layout from "./components/layout/Layout";
 import { ToastProvider } from "./components/ui/toast-tsx";
 import "./App.css";
-
-// New structure (organized by feature)
-import NavigationHub from "./pages/dashboard/NavigationHub";
-import Dashboard from "./pages/dashboard/Dashboard";
-import Budget from "./pages/finance/Budget";
-import DepartmentsOverview from "./pages/departments/DepartmentsOverview";
-import DepartmentDetail from "./pages/departments/DepartmentDetail";
-import Employees from "./pages/employees/EmployeesOverview";
-import EmployeeProfile from "./pages/employees/EmployeeDetail";
-import ATE from "./pages/ate/ATEOverview";
-import ATEBudget from "./pages/ate/ATEBudget";
-import ATETeachers from "./pages/ate/TeachersOverview";
-import TeacherProfile from "./pages/ate/TeacherDetail";
-import ATESessions from "./pages/ate/Sessions";
-import ATESessionDetail from "./pages/ate/SessionDetail";
-import Realisation from "./pages/realisation/RealisationOverview";
-import RealisationMonth from "./pages/realisation/Month";
-import RealisationTrimester from "./pages/realisation/Trimester";
-import RealisationSemester from "./pages/realisation/Semester";
-import RealisationYear from "./pages/realisation/Year";
-import RealisationCostume from "./pages/realisation/Costume";
-import SettingsPage from "./pages/settings/Settings";
-import UILib from "./pages/settings/UILib";
-import ManageWebApp from "./pages/settings/ManageWebApp";
-import BudgetProfiles from "./pages/settings/BudgetProfiles";
-import LoginPage from "./pages/auth/LoginPage";
-import DataImport from "./pages/data-import/DataImport";
-import ReportsPage from "./pages/reports/ReportsOverview";
 import { useAuthStore } from "./store/auth";
 
+const NavigationHub   = lazy(() => import("./pages/dashboard/NavigationHub"));
+const Dashboard       = lazy(() => import("./pages/dashboard/Dashboard"));
+const Budget          = lazy(() => import("./pages/finance/Budget"));
+const DepartmentsOverview = lazy(() => import("./pages/departments/DepartmentsOverview"));
+const DepartmentDetail    = lazy(() => import("./pages/departments/DepartmentDetail"));
+const Employees       = lazy(() => import("./pages/employees/EmployeesOverview"));
+const EmployeeProfile = lazy(() => import("./pages/employees/EmployeeDetail"));
+const ATE             = lazy(() => import("./pages/ate/ATEOverview"));
+const ATEBudget       = lazy(() => import("./pages/ate/ATEBudget"));
+const ATETeachers     = lazy(() => import("./pages/ate/TeachersOverview"));
+const TeacherProfile  = lazy(() => import("./pages/ate/TeacherDetail"));
+const ATESessions     = lazy(() => import("./pages/ate/Sessions"));
+const ATESessionDetail = lazy(() => import("./pages/ate/SessionDetail"));
+const Realisation     = lazy(() => import("./pages/realisation/RealisationOverview"));
+const SettingsPage    = lazy(() => import("./pages/settings/Settings"));
+const UILib           = lazy(() => import("./pages/settings/UILib"));
+const ManageWebApp    = lazy(() => import("./pages/settings/ManageWebApp"));
+const BudgetProfiles  = lazy(() => import("./pages/settings/BudgetProfiles"));
+const LoginPage       = lazy(() => import("./pages/auth/LoginPage"));
+const DataImport      = lazy(() => import("./pages/data-import/DataImport"));
+const ReportsPage     = lazy(() => import("./pages/reports/ReportsOverview"));
+const PreviewPage     = lazy(() => import("./pages/preview/Preview"));
 
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 5 * 60 * 1000,
+    },
+  },
+});
 
-const queryClient = new QueryClient();
+function DepartmentDetailWrapper() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  if (!id) return <Navigate to="/departments" replace />;
+  return <DepartmentDetail id={id} onClose={() => navigate("/departments")} />;
+}
+
+function EmployeeDetailWrapper() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  if (!id) return <Navigate to="/employees" replace />;
+  return <EmployeeProfile id={Number(id)} onClose={() => navigate("/employees")} />;
+}
 
 class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean; error: Error | null }> {
   constructor(props: { children: ReactNode }) {
@@ -72,46 +85,40 @@ function AppContent() {
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
-        <Routes>
-          <Route path="/login" element={<LoginPage />} />
-          
-          <Route element={token ? <Outlet /> : <Navigate to="/login" replace />}>
-            {/* Hub is outside the standard sidebar layout */}
-            <Route path="/" element={<NavigationHub />} />
+        <Suspense fallback={null}>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/preview" element={<PreviewPage />} />
 
-            {/* Internal pages use the sidebar layout */}
-            <Route element={<Layout />}>
-              <Route path="/dashboard" element={<Dashboard />} />
-              <Route path="/budget" element={<Budget />} />
-              <Route path="/departments" element={<DepartmentsOverview />} />
-              <Route path="/departments/:id" element={<DepartmentDetail />} />
-              <Route path="/employees" element={<Employees />} />
-              <Route path="/personnel/:id" element={<EmployeeProfile />} />
-              <Route path="/ate" element={<ATE />} />
-              <Route path="/ate/budget" element={<ATEBudget />} />
-              <Route path="/ate/teachers" element={<ATETeachers />} />
-              <Route path="/ate/teachers/:id" element={<TeacherProfile />} />
-              <Route path="/ate/sessions" element={<ATESessions />} />
-              <Route path="/ate/sessions/:id" element={<ATESessionDetail />} />
-              <Route path="/realisation" element={<Realisation />} />
-              <Route path="/realisation/month" element={<RealisationMonth />} />
-              <Route path="/realisation/trimester" element={<RealisationTrimester />} />
-              <Route path="/realisation/semester" element={<RealisationSemester />} />
-              <Route path="/realisation/year" element={<RealisationYear />} />
-              <Route path="/realisation/costume" element={<RealisationCostume />} />
-              <Route path="/settings" element={<SettingsPage />} />
-              <Route path="/settings/uilib" element={<UILib />} />
-              <Route path="/settings/webapp" element={<ManageWebApp />} />
-              <Route path="/settings/budget-profiles" element={<BudgetProfiles />} />
-              <Route path="/import" element={<DataImport />} />
-              <Route path="/reports" element={<ReportsPage />} />
+            <Route element={token ? <Outlet /> : <Navigate to="/login" replace />}>
+              <Route path="/" element={<NavigationHub />} />
 
+              <Route element={<Layout />}>
+                <Route path="/dashboard" element={<Dashboard />} />
+                <Route path="/budget" element={<Budget />} />
+                <Route path="/departments" element={<DepartmentsOverview />} />
+                <Route path="/departments/:id" element={<DepartmentDetailWrapper />} />
+                <Route path="/employees" element={<Employees />} />
+                <Route path="/personnel/:id" element={<EmployeeDetailWrapper />} />
+                <Route path="/ate" element={<ATE />} />
+                <Route path="/ate/budget" element={<ATEBudget />} />
+                <Route path="/ate/teachers" element={<ATETeachers />} />
+                <Route path="/ate/teachers/:id" element={<TeacherProfile />} />
+                <Route path="/ate/sessions" element={<ATESessions />} />
+                <Route path="/ate/sessions/:id" element={<ATESessionDetail />} />
+                <Route path="/realisation" element={<Realisation />} />
+                <Route path="/settings" element={<SettingsPage />} />
+                <Route path="/settings/uilib" element={<UILib />} />
+                <Route path="/settings/webapp" element={<ManageWebApp />} />
+                <Route path="/settings/budget-profiles" element={<BudgetProfiles />} />
+                <Route path="/import" element={<DataImport />} />
+                <Route path="/reports" element={<ReportsPage />} />
+              </Route>
 
+              <Route path="*" element={<Navigate to="/" replace />} />
             </Route>
-
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Route>
-        </Routes>
+          </Routes>
+        </Suspense>
       </BrowserRouter>
     </QueryClientProvider>
   );

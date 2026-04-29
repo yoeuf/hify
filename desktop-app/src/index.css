@@ -1,23 +1,20 @@
+/* stylelint-disable at-rule-no-unknown */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
 @import "tailwindcss";
-@plugin "tailwindcss-animate";
-
-@source "../../packages/ui/src/**/*.jsx";
-@source "../../packages/ui/src/**/*.tsx";
-@source "./**/*.tsx";
 
 :root {
   /* ── @hify/ui component tokens ── */
-  --primary: #d31e28;
-  --primary-dark: #b1161f;
-  --primary-soft: rgba(211, 30, 40, 0.05);
-  --primary-ink: #8a131a;
+  --primary: #E3121E;
+  --primary-dark: #A11019;
+  --primary-soft: rgba(227, 18, 30, 0.08);
+  --primary-ink: #7F0D14;
+  --primary-glow: rgba(227, 18, 30, 0.35);
   --background: #ffffff;
   --surface: #ffffff;
-  --surface-hover: #f9f9f9;
+  --surface-hover: #f8fafc;
   --elevated: #ffffff;
-  --border-strong: rgba(0, 0, 0, 0.12);
-  --shadow-xl: 0 20px 25px -5px rgba(0,0,0,0.05), 0 8px 10px -6px rgba(0,0,0,0.02);
+  --border-strong: rgba(0, 0, 0, 0.15);
+  --shadow-xl: 0 25px 50px -12px rgba(0,0,0,0.15), 0 10px 20px -5px rgba(0,0,0,0.1);
   --slate-soft: rgba(0, 0, 0, 0.03);
   --text-muted2: #b8b3a4;
   --color-ok: #22c55e;
@@ -27,8 +24,8 @@
   --color-gold: #fbbf24;
 
   /* ── Floating nav / glass ── */
-  --glass-bg: rgba(255, 255, 255, 0.55);
-  --glass-border: rgba(255, 255, 255, 0.70);
+  --glass-bg: rgba(255, 255, 255, 0.88);
+  --glass-border: rgba(255, 255, 255, 0.50);
   --glass-shadow: 0 1px 0 rgba(255,255,255,0.8) inset, 0 10px 30px rgba(10,10,11,0.08), 0 2px 6px rgba(10,10,11,0.04);
   --nav-text: rgba(10, 10, 11, 0.85);
   --nav-text-muted: rgba(10, 10, 11, 0.50);
@@ -37,19 +34,19 @@
 
   /* Surface colors */
   --bg-primary: #ffffff;
-  --bg-secondary: #f9f9f9;
-  --bg-elevated: #f4f4f4;
+  --bg-secondary: #f8fafc;
+  --bg-elevated: #f1f5f9;
   --bg-card: #ffffff;
   --bg-input: #ffffff;
-  --bg-hover: #f0f0f0;
-  --bg-sidebar: #fcfcfc;
+  --bg-hover: #f1f5f9;
+  --bg-sidebar: #fbfcfd;
 
   /* Text colors */
-  --text-primary: #18160f;
-  --text-secondary: #4a463b;
-  --text-muted: #8a8374;
-  --text-heading: #18160f;
-  --text-accent: #d31e28;
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #64748b;
+  --text-heading: #0f172a;
+  --text-accent: #A11019;
 
   /* Accent & Brand */
   --accent: #6366f1;
@@ -60,13 +57,13 @@
   /* Status colors */
   --success: #10b981;
   --warning: #f59e0b;
-  --danger: #ef4444;
-  --danger-bg: rgba(239, 68, 68, 0.1);
-  --danger-hover: rgba(239, 68, 68, 0.2);
+  --danger: #ff1e2d;
+  --danger-bg: rgba(255, 30, 45, 0.1);
+  --danger-hover: rgba(255, 30, 45, 0.2);
 
   /* Borders */
   --border: rgba(0, 0, 0, 0.06);
-  --border-focus: #d31e28;
+  --border-focus: #A11019;
   --border-subtle: rgba(0, 0, 0, 0.03);
 
   /* Shadows */
@@ -162,20 +159,21 @@ a:hover {
 
   /* @hify/ui component tokens */
   --primary: #ff3b45;
-  --primary-dark: #d31e28;
-  --primary-soft: rgba(211, 30, 40, 0.15);
+  --primary-dark: #E3121E;
+  --primary-soft: rgba(227, 18, 30, 0.2);
   --primary-ink: #ff8a90;
-  --background: #18160f;
-  --surface: #211f18;
-  --surface-hover: #2e2b22;
-  --elevated: #282520;
-  --border: rgba(240, 236, 228, 0.07);
-  --border-strong: rgba(240, 236, 228, 0.13);
-  --text-primary: #f0ece4;
-  --text-secondary: #c5bfb2;
-  --text-muted: #9a9488;
-  --text-muted2: #5a5650;
-  --shadow-xl: 0 20px 25px -5px rgba(0,0,0,0.6), 0 8px 10px -6px rgba(0,0,0,0.4);
+  --primary-glow: rgba(255, 59, 69, 0.5);
+  --background: #020617;
+  --surface: #0f172a;
+  --surface-hover: #1e293b;
+  --elevated: #1e293b;
+  --border: rgba(226, 232, 240, 0.08);
+  --border-strong: rgba(226, 232, 240, 0.15);
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --text-muted2: #475569;
+  --shadow-xl: 0 30px 60px -12px rgba(0,0,0,0.8);
   --slate-soft: rgba(240, 236, 228, 0.04);
   --danger: #f87171;
   --color-ok: #34d399;
@@ -185,17 +183,17 @@ a:hover {
   --color-gold: #fbbf24;
 
   /* App legacy tokens */
-  --bg-primary: #18160f;
-  --bg-secondary: #1e1b13;
-  --bg-elevated: #282520;
-  --bg-card: #211f18;
-  --bg-input: #1e1b13;
-  --bg-hover: #2e2b22;
-  --bg-sidebar: #1e1b13;
-  --text-heading: #f5f1e9;
-  --text-accent: #ff3b45;
-  --accent: #ff3b45;
-  --accent-hover: #ff5c64;
+  --bg-primary: #0f172a;
+  --bg-secondary: #1e293b;
+  --bg-elevated: #334155;
+  --bg-card: #1e293b;
+  --bg-input: #0f172a;
+  --bg-hover: #334155;
+  --bg-sidebar: #1e293b;
+  --text-heading: #f8fafc;
+  --text-accent: #ff4d57;
+  --accent: #ff4d57;
+  --accent-hover: #ff7e85;
   --accent-glow: rgba(180, 90, 50, 0.14);
   --accent-gradient: linear-gradient(135deg, #ff3b45 0%, #fbbf24 100%);
   --danger-bg: rgba(248, 113, 113, 0.12);
@@ -209,8 +207,8 @@ a:hover {
   --warning: #fbbf24;
 
   /* Floating nav / glass */
-  --glass-bg: rgba(28, 25, 18, 0.82);
-  --glass-border: rgba(255, 255, 255, 0.08);
+  --glass-bg: rgba(28, 25, 18, 0.94);
+  --glass-border: rgba(255, 255, 255, 0.12);
   --glass-shadow: 0 1px 0 rgba(255,255,255,0.05) inset, 0 10px 30px rgba(0,0,0,0.5), 0 2px 8px rgba(0,0,0,0.35);
   --nav-text: rgba(240, 236, 228, 0.90);
   --nav-text-muted: rgba(240, 236, 228, 0.45);
@@ -219,4 +217,28 @@ a:hover {
 
   background: var(--bg-primary);
   color: var(--text-primary);
+}
+
+/* ── NavigationHub CSS animations (replaces JS-driven framer-motion loops) ── */
+@keyframes hub-light-sweep {
+  0%   { transform: translateX(-120%); }
+  100% { transform: translateX(220%); }
+}
+@keyframes hub-glow-pulse {
+  0%, 100% { transform: scale(1);    opacity: 0.06; }
+  50%       { transform: scale(1.05); opacity: 0.1;  }
+}
+@keyframes hub-hint-pulse {
+  0%, 100% { opacity: 0.2; }
+  50%       { opacity: 0.5; }
+}
+
+.hub-light-sweep {
+  animation: hub-light-sweep 12s linear 3s infinite;
+}
+.hub-glow-pulse {
+  animation: hub-glow-pulse 5s ease-in-out infinite;
+}
+.hub-hint-pulse {
+  animation: hub-hint-pulse 3s ease-in-out infinite;
 }

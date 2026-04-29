@@ -20,7 +20,7 @@ import { useNavigate } from "react-router-dom";
 
 export default function UILib() {
   const navigate = useNavigate();
-  const { addToast } = useToast();
+  const toast = useToast();
   const [deleteOpen, setDeleteOpen] = useState(false);
 
   return (
@@ -82,22 +82,22 @@ export default function UILib() {
           border: `1px solid ${T.border}`
         }}>
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
-            <PlusRotateButton onClick={() => addToast({ title: "Action", description: "Plus button clicked", tone: "info" })} />
+            <PlusRotateButton onClick={() => toast.info("Plus button clicked")} />
             <span style={{ fontFamily: mono, fontSize: 10, color: T.muted }}>PlusRotateButton</span>
           </div>
           
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
-            <TrashShakeButton onClick={() => addToast({ title: "Action", description: "Trash button clicked", tone: "critical" })} />
+            <TrashShakeButton onClick={() => toast.error("Trash button clicked")} />
             <span style={{ fontFamily: mono, fontSize: 10, color: T.muted }}>TrashShakeButton</span>
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
-            <CheckDrawButton onClick={() => addToast({ title: "Action", description: "Check button clicked", tone: "positive" })} />
+            <CheckDrawButton onClick={() => toast.success("Check button clicked")} />
             <span style={{ fontFamily: mono, fontSize: 10, color: T.muted }}>CheckDrawButton</span>
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
-            <ReturnButton onClick={() => addToast({ title: "Action", description: "Return button clicked" })} />
+            <ReturnButton onClick={() => toast.flight("Return button clicked")} />
             <span style={{ fontFamily: mono, fontSize: 10, color: T.muted }}>ReturnButton</span>
           </div>
         </div>
@@ -153,19 +153,19 @@ export default function UILib() {
             <h3 style={{ fontFamily: sans, fontSize: 16, marginBottom: 8 }}>Toast Notifications</h3>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
               <button 
-                onClick={() => addToast({ title: "Success", description: "Operation completed successfully", tone: "positive" })}
+                onClick={() => toast.success("Success", { description: "Operation completed successfully" })}
                 style={{ padding: "8px 16px", borderRadius: 8, border: "none", background: "#E8F5E9", color: "#2E7D32", cursor: "pointer", fontFamily: sans, fontWeight: 600 }}
               >
                 Positive
               </button>
               <button 
-                onClick={() => addToast({ title: "Error", description: "Something went wrong", tone: "critical" })}
+                onClick={() => toast.error("Error", { description: "Something went wrong" })}
                 style={{ padding: "8px 16px", borderRadius: 8, border: "none", background: "#FFEBEE", color: "#C62828", cursor: "pointer", fontFamily: sans, fontWeight: 600 }}
               >
                 Critical
               </button>
               <button 
-                onClick={() => addToast({ title: "Information", description: "New update available", tone: "info" })}
+                onClick={() => toast.info("Information", { description: "New update available" })}
                 style={{ padding: "8px 16px", borderRadius: 8, border: "none", background: "#E3F2FD", color: "#1565C0", cursor: "pointer", fontFamily: sans, fontWeight: 600 }}
               >
                 Info
@@ -253,7 +253,7 @@ export default function UILib() {
         open={deleteOpen}
         onClose={() => setDeleteOpen(false)}
         onConfirm={() => {
-          addToast({ title: "Deleted", description: "Item has been removed permanentely", tone: "positive" });
+          toast.success("Deleted", { description: "Item has been removed permanentely" });
           setDeleteOpen(false);
         }}
         title="Sample Deletion"

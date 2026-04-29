@@ -13,13 +13,12 @@ import {
   Plus,
   FileSpreadsheet,
   FileText,
-  ChevronRight,
 } from "lucide-react";
 import { type TreeNode } from "../../hooks/useSidebar";
-import { T, mono, sans } from "../../lib/tokens";
+import { T, sans } from "../../lib/tokens";
 import { useCustomDepartments } from "../../lib/departments";
 import AddDepartmentDialog from "../features/AddDepartmentDialog";
-import { StatusPill } from "./StatusPill";
+import { StatusPillLeft, StatusPillRight } from "./StatusPill";
 import { FloatingNav } from "./FloatingNav";
 import "./Layout.css";
 
@@ -128,25 +127,11 @@ const Layout: React.FC = () => {
     return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("mousedown", onClick); };
   }, [menu]);
 
-  const breadcrumb = useMemo(() => {
-    const path = location.pathname;
-    const parts: string[] = [];
-    const walk = (nodes: TreeNode[], trail: TreeNode[]) => {
-      for (const n of nodes) {
-        const next = [...trail, n];
-        if (n.path && (path === n.path || (n.path !== "/" && path.startsWith(n.path + "/")))) {
-          parts.push(...next.map((x) => x.label));
-        }
-        if (n.children) walk(n.children, next);
-      }
-    };
-    walk(fullNav, []);
-    return parts.filter((p, i) => p !== parts[i - 1]);
-  }, [location.pathname, fullNav]);
 
   return (
     <div style={{ minHeight: "100vh", background: T.bg, position: "relative" }}>
-      <StatusPill />
+      <StatusPillLeft />
+      <StatusPillRight />
       <FloatingNav
         homeTab={HOME}
         groupMain={groupMain}
@@ -163,29 +148,10 @@ const Layout: React.FC = () => {
       <main style={{
         paddingLeft: 48,
         paddingRight: 48,
-        paddingTop: 96,
+        paddingTop: 80,
         paddingBottom: 80,
         minHeight: "100vh",
       }}>
-        {breadcrumb.length > 0 && (
-          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 28 }}>
-            {breadcrumb.map((label, i) => (
-              <React.Fragment key={`${label}-${i}`}>
-                {i > 0 && <ChevronRight size={12} style={{ color: T.muted2 }} />}
-                <span style={{
-                  fontFamily: i === breadcrumb.length - 1 ? sans : mono,
-                  fontSize: i === breadcrumb.length - 1 ? 13 : 10,
-                  fontWeight: i === breadcrumb.length - 1 ? 600 : 700,
-                  textTransform: i === breadcrumb.length - 1 ? "none" : "uppercase",
-                  letterSpacing: i === breadcrumb.length - 1 ? "normal" : "0.14em",
-                  color: i === breadcrumb.length - 1 ? T.ink : T.muted,
-                }}>
-                  {label}
-                </span>
-              </React.Fragment>
-            ))}
-          </div>
-        )}
 
         <Outlet />
       </main>

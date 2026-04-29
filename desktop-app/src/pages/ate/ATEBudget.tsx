@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { api } from "../../lib/api";
 import { T, serif, sans, mono } from "../../lib/tokens";
-import type { RecurringProgram, Session, Teacher } from "@hify/shared";
+import type { RecurringProgram, Session, Teacher, TeacherProgram } from "@hify/shared";
 
 // ─── helpers ────────────────────────────────────────────────────────────────
 
@@ -56,6 +56,11 @@ export default function ATEBudget() {
   const { data: teachers = [], isLoading: loadingTeachers } = useQuery({
     queryKey: ["teachers"],
     queryFn: api.teachers.list,
+  });
+
+  const { data: teacherPrograms = [] } = useQuery({
+    queryKey: ["teacher-programs"],
+    queryFn: api.teacherPrograms.list,
   });
 
   const filtered = useMemo(
@@ -153,6 +158,7 @@ export default function ATEBudget() {
           program={selected}
           sessions={sessions.filter((s) => s.program_id === selected.id)}
           teachers={teachers}
+          teacherPrograms={teacherPrograms.filter((tp) => tp.program_id === selected.id)}
           onClose={() => setSelected(null)}
         />
       )}
@@ -234,19 +240,21 @@ const DetailPanel: React.FC<{
   program: RecurringProgram;
   sessions: Session[];
   teachers: Teacher[];
+  teacherPrograms: TeacherProgram[];
   onClose: () => void;
-}> = ({ program, sessions, teachers, onClose }) => {
+}> = ({ program, sessions, teachers, teacherPrograms, onClose }) => {
   const teacherMap = useMemo(
     () => new Map(teachers.map((t) => [t.id, t])),
     [teachers]
   );
 
+  // Union of teachers assigned via junction table AND those who have held a session
   const programTeachers = useMemo(() => {
-    const ids = new Set(
-      sessions.map((s) => s.teacher_id).filter((id): id is number => id != null)
-    );
+    const ids = new Set<number>();
+    teacherPrograms.forEach((tp) => ids.add(tp.teacher_id));
+    sessions.forEach((s) => { if (s.teacher_id != null) ids.add(s.teacher_id); });
     return [...ids].map((id) => teacherMap.get(id)).filter(Boolean) as Teacher[];
-  }, [sessions, teacherMap]);
+  }, [sessions, teacherPrograms, teacherMap]);
 
   const recentSessions = useMemo(
     () => [...sessions].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, 10),

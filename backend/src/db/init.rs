@@ -32,25 +32,25 @@ pub async fn run_migrations(pool: &SqlitePool) -> Result<()> {
         tracing::info!("🌱 Skipping example data seeding (removed by request)");
     }
 
-
     // Ensure a root department exists so the manager FK is satisfied (idempotent)
-    sqlx::query("INSERT OR IGNORE INTO departments (id, name) VALUES (1, 'Direction Générale')")
+    sqlx::query("INSERT OR IGNORE INTO departments (id, name) VALUES (100, 'Unassigned')")
         .execute(pool)
         .await?;
 
     // Seed admin user (upsert — always enforces password on every startup)
-    let hash = bcrypt::hash("1921", bcrypt::DEFAULT_COST)?;
+    let hash = bcrypt::hash("1921", 10)?; // Cost 10 for reliability
     sqlx::query(
-        "INSERT INTO web_users (username, password_hash, password_plain, department_id)
-         VALUES ('admin', ?, '1921', 1)
+        "INSERT INTO web_users (username, password_hash, password_plain, department_id, is_active)
+         VALUES ('admin', ?, '1921', 100, 1)
          ON CONFLICT(username) DO UPDATE SET
            password_hash  = excluded.password_hash,
-           password_plain = excluded.password_plain",
+           password_plain = excluded.password_plain,
+           is_active      = 1",
     )
     .bind(&hash)
     .execute(pool)
     .await?;
-    tracing::info!("🔑 Web user: admin / 1921");
+    tracing::info!("🔑 Web user: admin / 1921 (Active)");
 
     Ok(())
 }

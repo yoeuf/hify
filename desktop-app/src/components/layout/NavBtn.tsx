@@ -1,13 +1,13 @@
-import React, { useState, useRef } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import { type TreeNode } from "../../hooks/useSidebar";
 import { T, sans } from "../../lib/tokens";
-import { Dropdown } from "./Dropdown";
 
 const glass: React.CSSProperties = {
-  background: "rgba(255,255,255,0.55)",
-  backdropFilter: "blur(28px) saturate(180%)",
-  WebkitBackdropFilter: "blur(28px) saturate(180%)",
-  border: "1px solid rgba(255,255,255,0.45)",
+  background: "rgba(15, 23, 42, 0.9)",
+  backdropFilter: "blur(12px) saturate(180%)",
+  WebkitBackdropFilter: "blur(12px) saturate(180%)",
+  border: "1px solid rgba(255, 255, 255, 0.1)",
+  boxShadow: "0 8px 32px 0 rgba(0, 0, 0, 0.2)",
 };
 
 export function NavBtn({
@@ -26,77 +26,87 @@ export function NavBtn({
     : false;
   const Icon = tab.icon!;
 
-  const [dropOpen, setDropOpen] = useState(false);
-  const closeTimer = useRef<any>(null);
-
-  const openDrop = () => { clearTimeout(closeTimer.current); if (hasChildren) setDropOpen(true); };
-  const closeDrop = () => { closeTimer.current = setTimeout(() => setDropOpen(false), 180); };
-
   return (
     <div
       className="hify-nav-btn-wrap"
       style={{ position: "relative", flexShrink: 0 }}
-      onMouseEnter={openDrop}
-      onMouseLeave={closeDrop}
     >
-      <button
+      <motion.button
         type="button"
         onClick={() => tab.path && onNavigate(tab.path)}
         onContextMenu={(e) => { if (!onContextMenu) return; e.preventDefault(); onContextMenu(tab, e.clientX, e.clientY); }}
+        whileHover={{ scale: 1.05, y: -1 }}
+        whileTap={{ scale: 0.95 }}
         style={{
           position: "relative",
-          width: 40,
-          height: 40,
-          borderRadius: 12,
+          width: 44,
+          height: 44,
+          borderRadius: 14,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
           cursor: "pointer",
-          border: isActive ? "1px solid rgba(228,36,28,0.3)" : "1px solid transparent",
-          background: isActive ? "linear-gradient(135deg, #E4241C, #A51A14)" : "transparent",
-          boxShadow: isActive ? "0 4px 12px rgba(228,36,28,0.25)" : "none",
-          transform: isActive ? "scale(1.08)" : "scale(1)",
-          transition: "all 250ms cubic-bezier(0.23, 1, 0.32, 1)",
-          color: isActive ? "#fff" : T.muted,
+          border: "1px solid transparent",
+          background: "transparent",
+          transition: "all 0.3s cubic-bezier(0.23, 1, 0.32, 1)",
+          color: T.muted,
           flexShrink: 0,
+          outline: "none",
         }}
-        onMouseEnter={(e) => { if (!isActive) { e.currentTarget.style.color = T.ink; e.currentTarget.style.background = "rgba(0,0,0,0.05)"; } }}
-        onMouseLeave={(e) => { if (!isActive) { e.currentTarget.style.color = T.muted; e.currentTarget.style.background = "transparent"; } }}
+        animate={{
+          backgroundColor: isActive ? "var(--primary)" : "transparent",
+          borderColor: isActive ? "rgba(255, 255, 255, 0.1)" : "transparent",
+          boxShadow: isActive ? "0 10px 20px var(--primary-glow)" : "none",
+          color: isActive ? "#fff" : "var(--nav-text-muted)",
+        }}
       >
-        <Icon size={18} strokeWidth={isActive ? 2.5 : 1.8} />
+        <Icon size={20} strokeWidth={isActive ? 2.2 : 1.5} />
+        
         {isActive && (
-          <span style={{
-            position: "absolute", bottom: -6, left: "50%", transform: "translateX(-50%)",
-            width: 4, height: 4, borderRadius: "50%",
-            background: T.primary, boxShadow: "0 0 8px rgba(228,36,28,0.7)",
-          }} />
+          <motion.div
+            layoutId="nav-active-pill"
+            style={{
+              position: "absolute",
+              bottom: -8,
+              left: "50%",
+              transform: "translateX(-50%)",
+              width: 14,
+              height: 3,
+              borderRadius: 2,
+              background: "var(--primary)",
+              boxShadow: "0 0 10px var(--primary-glow)",
+            }}
+          />
         )}
-      </button>
+      </motion.button>
 
-      {/* CSS-driven tooltip for leaf nodes */}
-      {!hasChildren && (
-        <span className="hify-nav-tooltip" style={{
-          position: "absolute", top: "calc(100% + 10px)", left: "50%",
-          transform: "translateX(-50%)", padding: "4px 10px", borderRadius: 8,
-          ...glass, boxShadow: "0 8px 24px rgba(0,0,0,0.1)",
-          color: T.ink, fontFamily: sans, fontSize: 10, fontWeight: 700,
-          whiteSpace: "nowrap", pointerEvents: "none", zIndex: 200, opacity: 0,
-          transition: "opacity 150ms",
-        }}>
-          {tab.label}
-        </span>
-      )}
-
-      {/* Dropdown for nodes with children */}
-      {hasChildren && dropOpen && tab.children && (
-        <Dropdown
-          items={tab.children}
-          activePath={activePath}
-          onNavigate={onNavigate}
-          onEnter={() => clearTimeout(closeTimer.current)}
-          onLeave={closeDrop}
-        />
-      )}
+      {/* Tooltip */}
+      <AnimatePresence>
+        {!hasChildren && (
+          <motion.span 
+            className="hify-nav-tooltip" 
+            initial={{ opacity: 0, y: 10, x: "-50%", scale: 0.95 }}
+            whileHover={{ opacity: 1, y: 0, x: "-50%", scale: 1 }}
+            style={{
+              position: "absolute", 
+              top: "calc(100% + 14px)", 
+              left: "50%",
+              padding: "6px 12px", 
+              borderRadius: 8,
+              ...glass,
+              color: "#fff", 
+              fontFamily: sans, 
+              fontSize: 11, 
+              fontWeight: 600,
+              whiteSpace: "nowrap", 
+              pointerEvents: "none", 
+              zIndex: 200,
+            }}
+          >
+            {tab.label}
+          </motion.span>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

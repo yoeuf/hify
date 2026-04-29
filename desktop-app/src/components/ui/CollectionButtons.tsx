@@ -1,5 +1,5 @@
 import React, { useState, useLayoutEffect, useRef } from "react";
-import { T, mono, sans, serif } from "../../lib/tokens";
+import { T, mono, sans } from "../../lib/tokens";
 
 // ── Depth System ─────────────────────────────────────────────────────────────
 type DepthKind = 'solid' | 'ghost' | 'tinted' | 'dark';
@@ -20,9 +20,9 @@ const depthFor = (kind: DepthKind, color: string) => {
       };
     case 'tinted':
       return {
-        shadow: `0 1px 2px ${color}33, 0 4px 10px -2px ${color}33, 0 14px 28px -8px ${color}44, 0 22px 44px -14px ${color}55`,
-        shadowHover: `0 2px 4px ${color}44, 0 8px 18px -4px ${color}55, 0 24px 44px -12px ${color}66, 0 32px 64px -18px ${color}77`,
-        inset: `inset 0 1px 0 rgba(255,255,255,.85), inset 0 -1px 0 ${color}22`,
+        shadow: `0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04)`,
+        shadowHover: `0 4px 12px rgba(0,0,0,0.12), 0 2px 4px rgba(0,0,0,0.08)`,
+        inset: `inset 0 1px 0 rgba(255,255,255,.8), inset 0 -1px 0 rgba(0,0,0,0.05)`,
       };
     case 'dark':
       return {
@@ -59,7 +59,7 @@ const shellStyle = ({ h = 48, padX = 24, radius = 10, bg, fg, border = 'transpar
   borderRadius: radius,
   background: bg, 
   color: fg,
-  font: `600 ${font}px/1 Inter, ui-sans-serif, system-ui, sans-serif`,
+  font: `600 ${font}px/1 ${sans}`,
   letterSpacing: '.01em',
   cursor: 'pointer', 
   outline: 'none',
@@ -75,7 +75,7 @@ const shellStyle = ({ h = 48, padX = 24, radius = 10, bg, fg, border = 'transpar
 
 interface BaseProps {
   label?: string;
-  onClick?: () => void;
+  onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void;
   type?: "button" | "submit" | "reset";
   disabled?: boolean;
   style?: React.CSSProperties;
@@ -180,7 +180,6 @@ export const PlaneButton: React.FC<PlaneButtonProps> = ({
   }, [variant, primary, accent, ink, paper]);
 
   const depth = React.useMemo(() => {
-    const primShadow = `${primary}55`;
     if (variant === 'ghost') return depthFor('ghost', ink);
     if (variant === 'ticket') return depthFor('tinted', primary);
     if (variant === 'split') return depthFor('dark', '#000');

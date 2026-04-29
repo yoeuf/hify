@@ -6,23 +6,16 @@ const ReportsPage: React.FC = () => {
   return (
     <div style={{ paddingBottom: 100 }}>
       {/* Header */}
-      <div style={{ marginBottom: 48 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-          <span style={{ fontFamily: sans, fontSize: 10, fontWeight: 700, letterSpacing: '0.28em', textTransform: 'uppercase', color: T.muted }}>
-            Hify · Intelligence
-          </span>
-          <div style={{ height: 1, width: 20, background: T.border }} />
-          <span style={{ fontFamily: mono, fontSize: 10, fontWeight: 700, color: T.primary, display: 'flex', alignItems: 'center', gap: 4 }}>
-            <FileBarChart size={12} /> Data Analytics
-          </span>
+      <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", padding: "24px 0 56px", gap: 32 }}>
+        <div>
+          <h1 style={{ fontFamily: serif, fontSize: 84, lineHeight: 0.9, letterSpacing: "-0.03em", margin: 0, fontWeight: 400, color: T.ink }}>
+            Centre de <span style={{ fontStyle: "italic", color: T.primary }}>Rapports</span>
+          </h1>
+          <p style={{ color: T.ink2, fontSize: 18, marginTop: 16, maxWidth: 600, lineHeight: 1.6 }}>
+            Générez des rapports détaillés sur le personnel, les formations et l'utilisation du budget. 
+            Exportez vos données en formats professionnels pour vos audits et réunions.
+          </p>
         </div>
-        <h1 style={{ fontFamily: serif, fontSize: 72, lineHeight: 0.95, letterSpacing: "-0.02em", margin: "0", fontWeight: 400, color: T.ink }}>
-          Centre de <span style={{ fontStyle: "italic", color: T.primary }}>Rapports</span>
-        </h1>
-        <p style={{ color: T.ink2, fontSize: 18, marginTop: 16, maxWidth: 600, lineHeight: 1.6 }}>
-          Générez des rapports détaillés sur le personnel, les formations et l'utilisation du budget. 
-          Exportez vos données en formats professionnels pour vos audits et réunions.
-        </p>
       </div>
 
       {/* Grid of Report Types */}

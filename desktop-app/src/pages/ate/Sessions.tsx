@@ -392,6 +392,7 @@ const CreatePanel: React.FC<{
   async function save() {
     if (!programId) { setError("Sélectionnez un module."); return; }
     if (!date)      { setError("La date est requise."); return; }
+    if (eligibleTeachers.length > 0 && !teacherId) { setError("Veuillez sélectionner un formateur."); return; }
     setSaving(true);
     setError(null);
     try {

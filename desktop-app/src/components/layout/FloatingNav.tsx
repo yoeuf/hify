@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import { type TreeNode } from "../../hooks/useSidebar";
 import { T } from "../../lib/tokens";
 import { NavBtn } from "./NavBtn";
@@ -7,7 +8,7 @@ import logoSrc from "../../../../packages/imgs/logo.png";
 const TRIGGER_PX = 64;
 
 function Sep() {
-  return <div style={{ width: 1, height: 20, background: T.border, margin: "0 2px", flexShrink: 0 }} />;
+  return <div style={{ width: 1, height: 24, background: "var(--nav-sep)", margin: "0 4px", flexShrink: 0 }} />;
 }
 
 export function FloatingNav({
@@ -48,39 +49,53 @@ export function FloatingNav({
   };
 
   return (
-    <div
+    <motion.div
       onMouseEnter={onNavEnter}
       onMouseLeave={onNavLeave}
       className="hify-glass"
+      initial={false}
+      animate={{
+        y: visible ? 0 : -100,
+        opacity: visible ? 1 : 0,
+      }}
+      transition={{
+        type: "spring",
+        stiffness: 260,
+        damping: 30,
+      }}
       style={{
         position: "fixed",
         top: 20,
-        left: 20,
-        transform: visible ? "translateY(0)" : "translateY(calc(-100% - 28px))",
-        transition: visible
-          ? "transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1)"
-          : "transform 0.35s cubic-bezier(0.4, 0, 0.2, 1)",
+        left: "50%",
+        x: "-50%",
         zIndex: 100,
         display: "flex",
         alignItems: "center",
-        gap: 4,
-        padding: "8px 10px",
+        gap: 6,
+        padding: "6px 8px",
         borderRadius: 20,
-        boxShadow: "0 20px 60px rgba(0,0,0,0.12), 0 4px 16px rgba(0,0,0,0.06)",
+        background: "var(--glass-bg)",
+        backdropFilter: "blur(24px) saturate(180%)",
+        WebkitBackdropFilter: "blur(24px) saturate(180%)",
+        border: "1px solid var(--glass-border)",
+        boxShadow: "0 20px 60px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.03)",
       }}
     >
       {/* Logo / Lock */}
-      <button
+      <motion.button
         type="button"
         onClick={() => setIsLocked((l) => !l)}
         title={isLocked ? "Unpin navigation" : "Pin navigation"}
+        whileHover={{ scale: 1.05 }}
+        whileTap={{ scale: 0.95 }}
         style={{
-          width: 36, height: 36, borderRadius: 10, display: "flex",
+          width: 40, height: 40, borderRadius: 12, display: "flex",
           alignItems: "center", justifyContent: "center", cursor: "pointer",
-          border: "none", flexShrink: 0, marginRight: 2,
-          background: isLocked ? "linear-gradient(135deg, #E4241C, #A51A14)" : "rgba(0,0,0,0.05)",
-          boxShadow: isLocked ? "0 0 12px rgba(228,36,28,0.35)" : "none",
-          transition: "all 300ms",
+          border: "1px solid transparent", flexShrink: 0,
+          background: isLocked ? "var(--primary)" : "rgba(255, 255, 255, 0.05)",
+          boxShadow: isLocked ? "0 4px 15px var(--primary-glow)" : "none",
+          transition: "background-color 0.3s, box-shadow 0.3s",
+          outline: "none",
         }}
       >
         <img
@@ -88,11 +103,12 @@ export function FloatingNav({
           alt="Air Algérie"
           style={{
             height: 22, width: "auto", objectFit: "contain",
-            filter: isLocked ? "brightness(0) invert(1)" : "none",
-            transition: "filter 300ms",
+            filter: "brightness(0) invert(1)",
+            opacity: isLocked ? 1 : 0.7,
+            transition: "opacity 300ms",
           }}
         />
-      </button>
+      </motion.button>
 
       <Sep />
 
@@ -119,6 +135,6 @@ export function FloatingNav({
       <Sep />
 
       <NavBtn tab={settingsTab} activePath={activePath} onNavigate={onNavigate} />
-    </div>
+    </motion.div>
   );
 }

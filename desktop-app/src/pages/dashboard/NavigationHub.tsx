@@ -44,9 +44,9 @@ const DeptTile: React.FC<{ label: string; onClick: () => void }> = ({ label, onC
         padding: "12px 16px 12px 14px",
         borderRadius: 10,
         background: hov
-          ? "rgba(211,30,40,0.18)"
+          ? "rgba(161,16,25,0.18)"
           : "rgba(255,255,255,0.09)",
-        border: `1px solid ${hov ? "rgba(211,30,40,0.55)" : "rgba(255,255,255,0.16)"}`,
+        border: `1px solid ${hov ? "rgba(161,16,25,0.55)" : "rgba(255,255,255,0.16)"}`,
         color: hov ? "#fff" : "rgba(255,255,255,0.88)",
         fontSize: 11, fontWeight: 700, letterSpacing: "0.07em", textTransform: "uppercase",
         cursor: "pointer", outline: "none",
@@ -54,7 +54,7 @@ const DeptTile: React.FC<{ label: string; onClick: () => void }> = ({ label, onC
         display: "flex", alignItems: "flex-start", gap: 10,
         fontFamily: "'DM Sans', sans-serif",
         boxShadow: hov
-          ? "0 4px 20px -6px rgba(211,30,40,0.35), inset 0 1px 0 rgba(255,255,255,0.08)"
+          ? "0 4px 20px -6px rgba(161,16,25,0.35), inset 0 1px 0 rgba(255,255,255,0.08)"
           : "inset 0 1px 0 rgba(255,255,255,0.06)",
         textAlign: "left",
       }}
@@ -62,8 +62,8 @@ const DeptTile: React.FC<{ label: string; onClick: () => void }> = ({ label, onC
       <span style={{
         width: 5, height: 5, borderRadius: "50%", flexShrink: 0,
         marginTop: 3,
-        background: hov ? "#d31e28" : "rgba(255,255,255,0.4)",
-        boxShadow: hov ? "0 0 8px rgba(211,30,40,1)" : "none",
+        background: hov ? "#A11019" : "rgba(255,255,255,0.4)",
+        boxShadow: hov ? "0 0 8px rgba(161,16,25,1)" : "none",
         transition: "all 0.2s",
       }} />
       <span style={{ flex: 1, minWidth: 0, lineHeight: 1.5 }}>
@@ -268,7 +268,7 @@ export default function NavigationHub() {
                 onClick={() => navigate("/departments")}
                 size="sm"
                 variant="solid"
-                accent="#d31e28"
+                accent="#A11019"
                 style={{ width: "100%" }}
               />
             </motion.div>
@@ -326,15 +326,13 @@ export default function NavigationHub() {
           className="absolute inset-0 pointer-events-none"
           style={{
             background:
-              "radial-gradient(ellipse 50% 50% at 30% 60%, rgba(211,30,40,0.12) 0%, transparent 70%)",
+              "radial-gradient(ellipse 50% 50% at 30% 60%, rgba(161,16,25,0.12) 0%, transparent 70%)",
           }}
         />
 
         {/* Light sweep */}
-        <motion.div
-          animate={{ x: ["-120%", "220%"] }}
-          transition={{ duration: 12, repeat: Infinity, ease: "linear", repeatDelay: 3 }}
-          className="absolute inset-0 pointer-events-none"
+        <div
+          className="hub-light-sweep absolute inset-0 pointer-events-none"
           style={{
             background:
               "linear-gradient(105deg, transparent 40%, rgba(255,255,255,0.04) 50%, transparent 60%)",
@@ -350,10 +348,10 @@ export default function NavigationHub() {
             onClick={handleLogout}
             className="group flex items-center gap-2.5 px-3 py-1.5 rounded-full transition-all duration-300"
             style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)" }}
-            onMouseEnter={(e) => (e.currentTarget.style.background = "rgba(211,30,40,0.15)")}
+            onMouseEnter={(e) => (e.currentTarget.style.background = "rgba(161,16,25,0.15)")}
             onMouseLeave={(e) => (e.currentTarget.style.background = "rgba(255,255,255,0.04)")}
           >
-            <LogOut size={13} style={{ color: "#d31e28" }} />
+            <LogOut size={13} style={{ color: "#A11019" }} />
             <span className="text-xs font-semibold text-white/70 group-hover:text-white tracking-wider uppercase transition-colors">
               Sign Out
             </span>
@@ -385,11 +383,11 @@ export default function NavigationHub() {
               HIFY
             </span>
             <div className="flex items-center gap-2">
-              <div className="h-px flex-1 bg-[#d31e28]/60" />
-              <span className="text-[8px] font-bold tracking-[0.5em] text-[#d31e28]">
+              <div className="h-px flex-1 bg-[#A11019]/60" />
+              <span className="text-[8px] font-bold tracking-[0.5em] text-[#A11019]">
                 AIR ALGÉRIE
               </span>
-              <div className="h-px flex-1 bg-[#d31e28]/60" />
+              <div className="h-px flex-1 bg-[#A11019]/60" />
             </div>
           </div>
           <div className="w-px h-10" style={{ background: "linear-gradient(to bottom, transparent, rgba(255,255,255,0.2), transparent)" }} />
@@ -451,7 +449,7 @@ export default function NavigationHub() {
                   initial={false}
                   animate={{ width: isActive ? "100%" : isHovered ? "40%" : "0%", opacity: isActive ? 1 : 0.5 }}
                   transition={{ duration: 0.3, ease: "easeOut" }}
-                  style={{ height: 1.5, background: "#d31e28", borderRadius: 2 }}
+                  style={{ height: 1.5, background: "#A11019", borderRadius: 2 }}
                 />
               </div>
 
@@ -476,8 +474,8 @@ export default function NavigationHub() {
                     <Plane
                       size={20}
                       style={{
-                        color: "#d31e28",
-                        filter: "drop-shadow(0 0 12px rgba(211,30,40,0.9)) drop-shadow(0 0 4px rgba(211,30,40,0.6))",
+                        color: "#A11019",
+                        filter: "drop-shadow(0 0 12px rgba(161,16,25,0.9)) drop-shadow(0 0 4px rgba(161,16,25,0.6))",
                       }}
                     />
                   </motion.div>
@@ -512,7 +510,7 @@ export default function NavigationHub() {
           >
             <span
               className="text-[10px] font-bold tracking-[0.5em] uppercase"
-              style={{ color: "#d31e28", opacity: 0.8 }}
+              style={{ color: "#A11019", opacity: 0.8 }}
             >
               {SECTIONS.find((s) => s.id === activeTab)?.sublabel}
             </span>
@@ -524,21 +522,15 @@ export default function NavigationHub() {
 
         <div className="relative w-full flex items-center justify-center">
           {/* Glow halo */}
-          <motion.div
-            animate={{ scale: [1, 1.05, 1], opacity: [0.06, 0.1, 0.06] }}
-            transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
-            className="absolute w-[600px] h-[300px] rounded-full pointer-events-none"
-            style={{ background: "radial-gradient(ellipse, rgba(211,30,40,0.3) 0%, transparent 70%)" }}
+          <div
+            className="hub-glow-pulse absolute w-[600px] h-[300px] rounded-full pointer-events-none"
+            style={{ background: "radial-gradient(ellipse, rgba(161,16,25,0.3) 0%, transparent 70%)" }}
           />
           <div className="relative z-10">{renderCTAs()}</div>
         </div>
 
         {/* Scroll hint */}
-        <motion.div
-          animate={{ opacity: [0.2, 0.5, 0.2] }}
-          transition={{ duration: 3, repeat: Infinity }}
-          className="mt-12 flex flex-col items-center gap-2 pointer-events-none"
-        >
+        <div className="hub-hint-pulse mt-12 flex flex-col items-center gap-2 pointer-events-none">
           <div className="flex gap-1">
             {SECTIONS.map((s, i) => (
               <div
@@ -547,7 +539,7 @@ export default function NavigationHub() {
                 style={{
                   width: activeTab === s.id ? 20 : 4,
                   height: 4,
-                  background: activeTab === s.id ? "#d31e28" : "rgba(255,255,255,0.2)",
+                  background: activeTab === s.id ? "#A11019" : "rgba(255,255,255,0.2)",
                 }}
               />
             ))}
@@ -555,7 +547,7 @@ export default function NavigationHub() {
           <span className="text-[9px] tracking-[0.4em] text-white/20 uppercase font-medium">
             Scroll or Space to navigate
           </span>
-        </motion.div>
+        </div>
       </main>
 
       {/* === FOOTER === */}

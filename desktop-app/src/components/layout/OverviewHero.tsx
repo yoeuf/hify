@@ -27,9 +27,9 @@ export default function OverviewHero({ eyebrow, title, subtitle }: Props) {
       <h1
         style={{
           fontFamily: serif,
-          fontSize: 56,
-          lineHeight: 1,
-          letterSpacing: "-0.015em",
+          fontSize: 84,
+          lineHeight: 0.9,
+          letterSpacing: "-0.03em",
           fontWeight: 400,
           color: T.ink,
           margin: 0,

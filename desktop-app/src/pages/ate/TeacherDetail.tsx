@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useToast } from "../../components/ui/toast-tsx";
 import {
   Mail, Phone, RefreshCw, CalendarDays,
   Loader2, UserCheck, Edit2, X, Check, Plus,
@@ -449,6 +450,7 @@ const EditPanel: React.FC<{
   const [isActive, setIsActive] = useState(teacher.is_active);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const toast = useToast();
 
   async function save() {
     if (!name.trim()) { setError("Le nom est requis."); return; }
@@ -462,6 +464,7 @@ const EditPanel: React.FC<{
         is_external: isExternal,
         is_active: isActive,
       });
+      toast.success("Profil mis à jour", { description: `Les informations de ${name.trim()} ont été sauvegardées.` });
       onSaved();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Erreur lors de la sauvegarde.");

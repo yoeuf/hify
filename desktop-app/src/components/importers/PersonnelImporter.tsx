@@ -88,6 +88,8 @@ const PersonnelImporter: React.FC<{ onComplete?: () => void }> = ({ onComplete }
       const existingEmployees = await api.employees.list();
       const existingMap = new Map(existingEmployees.map(e => [e.name.toLowerCase().trim(), e]));
 
+      const deptNameMap = new Map(departments.map(d => [d.name.toLowerCase().trim(), d.id]));
+
       for (let i = 0; i < plan.rows.length; i++) {
         const row = plan.rows[i];
         const key = row.name.toLowerCase().trim();
@@ -95,15 +97,35 @@ const PersonnelImporter: React.FC<{ onComplete?: () => void }> = ({ onComplete }
 
         try {
           const existing = existingMap.get(key);
+          
+          // Smart department resolution: if ID is missing but we have a name (sub_department), try to match it
+          let resolvedDeptId = row.department_id;
+          if (!resolvedDeptId && row.sub_department) {
+            const match = deptNameMap.get(row.sub_department.toLowerCase().trim());
+            if (match) resolvedDeptId = Number(match);
+          }
+
           if (existing) {
-            // For showcase, we just skip or update. Let's assume skip for now to be safe.
-            skipped++;
+            // Update existing employee
+            await api.employees.update(existing.id!, {
+              ...existing,
+              speciality: row.speciality || existing.speciality,
+              grade: row.grade,
+              department_id: resolvedDeptId || existing.department_id,
+              sub_department: row.sub_department || existing.sub_department,
+              ate_status: row.ate_status,
+              is_active: row.is_active,
+              start_date: row.start_date || existing.start_date,
+              metadata: { ...existing.metadata, ...row.metadata },
+            });
+            updated++;
           } else {
+            // Create new employee
             await api.employees.create({
               name: row.name,
               speciality: row.speciality,
               grade: row.grade,
-              department_id: row.department_id,
+              department_id: resolvedDeptId,
               sub_department: row.sub_department,
               ate_status: row.ate_status,
               is_active: row.is_active,
@@ -313,16 +335,35 @@ const PersonnelImporter: React.FC<{ onComplete?: () => void }> = ({ onComplete }
           <div style={{ textAlign: "center" }}>
             <CheckCircle2 size={48} style={{ color: T.success, margin: "0 auto 16px" }} />
             <h4 style={{ fontSize: 20, fontWeight: 600 }}>Importation terminée</h4>
-            <div style={{ marginTop: 16, display: "flex", justifyContent: "center", gap: 24 }}>
+            <div style={{ marginTop: 24, display: "flex", justifyContent: "center", gap: 32 }}>
               <div>
-                <div style={{ fontSize: 24, fontWeight: 700 }}>{result.employeesCreated}</div>
+                <div style={{ fontSize: 24, fontWeight: 700, color: T.success }}>{result.employeesCreated}</div>
                 <div style={{ fontSize: 12, color: T.muted }}>Créés</div>
               </div>
               <div>
-                <div style={{ fontSize: 24, fontWeight: 700 }}>{result.employeesSkipped}</div>
-                <div style={{ fontSize: 12, color: T.muted }}>Ignorés</div>
+                <div style={{ fontSize: 24, fontWeight: 700, color: T.primary }}>{result.employeesUpdated}</div>
+                <div style={{ fontSize: 12, color: T.muted }}>Mis à jour</div>
               </div>
+              {result.employeesSkipped > 0 && (
+                <div>
+                  <div style={{ fontSize: 24, fontWeight: 700, color: T.muted }}>{result.employeesSkipped}</div>
+                  <div style={{ fontSize: 12, color: T.muted }}>Ignorés</div>
+                </div>
+              )}
             </div>
+
+            {result.errors.length > 0 && (
+              <div style={{ marginTop: 32, textAlign: "left" }}>
+                <div style={{ fontSize: 11, fontWeight: 800, color: T.error, textTransform: "uppercase", marginBottom: 12, display: "flex", alignItems: "center", gap: 8 }}>
+                  <AlertCircle size={14} /> Erreurs ({result.errors.length})
+                </div>
+                <div style={{ maxHeight: 150, overflowY: "auto", background: "rgba(239,68,68,0.05)", borderRadius: 12, padding: 16, fontSize: 12, color: T.error, border: `1px solid rgba(239,68,68,0.1)` }}>
+                  {result.errors.map((err, i) => (
+                    <div key={i} style={{ marginBottom: 4 }}>• {err}</div>
+                  ))}
+                </div>
+              </div>
+            )}
             <ReturnButton onClick={reset} label="Terminer" style={{ marginTop: 32 }} />
           </div>
         )}

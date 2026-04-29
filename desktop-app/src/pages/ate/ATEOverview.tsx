@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Users, Activity, AlertCircle, ShieldAlert, BookOpen, Search, RefreshCw, X, Download, Loader2 } from "lucide-react";
 import * as XLSX from "xlsx";
@@ -121,6 +121,16 @@ export default function ATE() {
     }
   }
 
+  // Auto-seed missing progress records on first mount
+  const hasSynced = useRef(false);
+  useEffect(() => {
+    if (hasSynced.current) return;
+    hasSynced.current = true;
+    api.seedAteProgress()
+      .then(res => { if (res.seeded > 0) queryClient.invalidateQueries({ queryKey: ["program-progress"] }); })
+      .catch(() => { /* silent — user can retry manually */ });
+  }, []);
+
   const { data: allEmployees, isLoading: l1, refetch } = useQuery({ queryKey: ["employees"],         queryFn: api.employees.list });
   const { data: programs,     isLoading: l2 }           = useQuery({ queryKey: ["recurring-programs"], queryFn: api.recurringPrograms.list });
   const { data: allProgress,  isLoading: l3 }           = useQuery({ queryKey: ["program-progress"],   queryFn: api.programProgress.list });
@@ -227,16 +237,15 @@ export default function ATE() {
   return (
     <div>
       {/* Header */}
-      <div style={{ marginBottom: 40 }}>
-        <div style={{ fontFamily: mono, fontSize: 10, fontWeight: 700, letterSpacing: "0.24em", textTransform: "uppercase", color: T.muted, marginBottom: 12 }}>
-          ATE · Compliance
+      <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", padding: "24px 0 56px", gap: 32 }}>
+        <div>
+          <h1 style={{ fontFamily: serif, fontSize: 84, lineHeight: 0.9, letterSpacing: "-0.03em", margin: 0, fontWeight: 400, color: T.ink }}>
+            Compliance <em>Matrix</em>
+          </h1>
+          <p style={{ color: T.ink2, fontSize: 15, marginTop: 10, maxWidth: 560 }}>
+            Autorisation de Travail sur Équipement — vue globale de la conformité par technicien et par module.
+          </p>
         </div>
-        <h1 style={{ fontFamily: serif, fontSize: 52, fontWeight: 400, margin: 0, lineHeight: 1, color: T.ink }}>
-          Compliance <em>Matrix</em>
-        </h1>
-        <p style={{ color: T.ink2, fontSize: 15, marginTop: 10, maxWidth: 560 }}>
-          Autorisation de Travail sur Équipement — vue globale de la conformité par technicien et par module.
-        </p>
       </div>
 
       {/* KPI strip */}
