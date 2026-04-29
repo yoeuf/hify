@@ -1,48 +1,38 @@
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   LayoutDashboard, Building2, Users, Activity, CheckSquare,
   Settings, FileSpreadsheet, FileText, Wallet, ChevronRight,
   LogOut, Search, Plus, Download, RefreshCw, AlertCircle,
   Clock, X, ArrowUpRight, TrendingUp,
-  Globe, Power, Loader2, ExternalLink
 } from "lucide-react";
-import { FloatingNav } from "../../components/layout/FloatingNav";
-import { type TreeNode } from "../../hooks/useSidebar";
 
 // ─── Tokens ────────────────────────────────────────────────────────────────
-const PAPER   = "#020617"; // Deep dark navy
+const PAPER   = "#f5f3ef";
 const WHITE   = "#ffffff";
 const NAVY    = "#0b1829";
-const ACCENT  = "#E3121E"; 
-const ACCENT_S = "rgba(227, 18, 30, 0.15)";
-const ACCENT_B = "rgba(227, 18, 30, 0.3)";
-const INK     = "rgba(255, 255, 255, 0.95)";
-const MUTED   = "rgba(255, 255, 255, 0.45)";
-const SOFT    = "rgba(255, 255, 255, 0.04)";
-const BORD    = "rgba(255, 255, 255, 0.08)";
-const SUCCESS = "#22c55e";
-const WARN    = "#eab308";
-const DANGER  = "#ef4444";
-const INFO    = "#3b82f6";
+const TEAL    = "#0d9488";
+const TEAL_S  = "rgba(13,148,136,0.13)";
+const TEAL_B  = "rgba(13,148,136,0.25)";
+const INK     = "#111827";
+const MUTED   = "#6b7280";
+const SOFT    = "rgba(0,0,0,0.06)";
+const BORD    = "rgba(0,0,0,0.08)";
+const SUCCESS = "#16a34a";
+const WARN    = "#d97706";
+const DANGER  = "#dc2626";
+const INFO    = "#2563eb";
 
 const serif = `'Instrument Serif', Georgia, serif`;
 const sans  = `'Inter', system-ui, -apple-system, sans-serif`;
 const mono  = `'JetBrains Mono', ui-monospace, monospace`;
 
 const CARD: React.CSSProperties = {
-  background: "rgba(255, 255, 255, 0.03)",
-  borderRadius: 20,
-  backdropFilter: "blur(12px)",
-  border: "1px solid rgba(255, 255, 255, 0.06)",
-  boxShadow: "0 4px 24px rgba(0,0,0,0.2)",
-  padding: 20,
+  background: WHITE,
+  borderRadius: 16,
+  boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 4px 16px rgba(0,0,0,0.05)",
+  border: "1px solid rgba(0,0,0,0.055)",
 };
-
-const DARK_CARD = CARD; // Alias for consistency
-const DARK_EYE = "rgba(255, 255, 255, 0.4)";
-const DARK_SUB = "rgba(255, 255, 255, 0.55)";
-const DARK_INK = "rgba(255, 255, 255, 0.95)";
 
 // ─── Data ────────────────────────────────────────────────────────────────────
 const DEPTS = [
@@ -110,14 +100,14 @@ function SideItem({
         display: "flex", alignItems: "center", gap: 10,
         width: "100%", padding: "8px 12px",
         borderRadius: 10, margin: "1px 0",
-        background: active ? ACCENT_S : "transparent",
-        border: active ? `1px solid ${ACCENT_B}` : "1px solid transparent",
+        background: active ? TEAL_S : "transparent",
+        border: active ? `1px solid ${TEAL_B}` : "1px solid transparent",
         cursor: dim ? "default" : "pointer", textAlign: "left",
       }}
     >
       <Icon
         size={15}
-        style={{ color: active ? ACCENT : `rgba(255,255,255,${dim ? 0.2 : 0.45})`, flexShrink: 0 }}
+        style={{ color: active ? TEAL : `rgba(255,255,255,${dim ? 0.2 : 0.45})`, flexShrink: 0 }}
       />
       <span style={{
         fontFamily: sans, fontSize: 13,
@@ -130,7 +120,7 @@ function SideItem({
       {active && (
         <div style={{
           width: 5, height: 5, borderRadius: "50%",
-          background: ACCENT, boxShadow: `0 0 6px ${ACCENT}`,
+          background: TEAL, boxShadow: `0 0 6px ${TEAL}`,
         }} />
       )}
     </motion.button>
@@ -145,13 +135,7 @@ function Screen({ children }: { children: React.ReactNode }) {
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -6 }}
       transition={{ duration: 0.22, ease: [0.25, 0.46, 0.45, 0.94] }}
-      style={{ 
-        padding: "120px 40px 100px",
-        maxWidth: 1400,
-        margin: "0 auto",
-        width: "100%",
-        boxSizing: "border-box",
-      }}
+      style={{ padding: "36px 44px 80px" }}
     >
       {children}
     </motion.div>
@@ -165,7 +149,7 @@ function PageHeader({ eyebrow, title, sub }: { eyebrow: string; title: React.Rea
       <div style={{
         fontFamily: mono, fontSize: 9, fontWeight: 700,
         letterSpacing: "0.22em", textTransform: "uppercase",
-        color: "rgba(15, 23, 42, 0.6)", marginBottom: 10,
+        color: TEAL, marginBottom: 10,
       }}>
         {eyebrow}
       </div>
@@ -199,64 +183,64 @@ function DashboardScreen() {
     <Screen>
       <PageHeader
         eyebrow="Air Algérie · Plan de formation 2026"
-        title={<>Vue<br /><em style={{ color: ACCENT }}>d'ensemble</em></>}
+        title={<>Vue<br /><em style={{ color: TEAL }}>d'ensemble</em></>}
       />
 
       {/* Hero row */}
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 16, marginBottom: 20 }}>
         {/* Big metric */}
         <motion.div
-          whileHover={{ y: -3, boxShadow: "0 8px 32px rgba(0,0,0,0.15)" }}
+          whileHover={{ y: -3, boxShadow: "0 8px 32px rgba(0,0,0,0.09)" }}
           transition={{ type: "spring", stiffness: 400, damping: 30 }}
-          style={{ ...DARK_CARD, padding: "32px 28px 28px", gridColumn: "span 1" }}
+          style={{ ...CARD, padding: "28px 28px 24px", gridColumn: "span 1" }}
         >
-          <div style={{ fontFamily: mono, fontSize: 8, fontWeight: 700, letterSpacing: "0.2em", textTransform: "uppercase", color: DARK_EYE, marginBottom: 12 }}>
+          <div style={{ fontFamily: mono, fontSize: 8, fontWeight: 700, letterSpacing: "0.2em", textTransform: "uppercase", color: MUTED, marginBottom: 12 }}>
             Effectif total
           </div>
-          <div style={{ fontFamily: serif, fontSize: 72, lineHeight: 1, color: DARK_INK, marginBottom: 6 }}>
+          <div style={{ fontFamily: serif, fontSize: 72, lineHeight: 1, color: INK, marginBottom: 6 }}>
             {fmt(totalStaff)}
           </div>
-          <div style={{ fontFamily: sans, fontSize: 13, color: DARK_SUB }}>agents · 10 directions</div>
+          <div style={{ fontFamily: sans, fontSize: 13, color: MUTED }}>agents · 10 directions</div>
         </motion.div>
 
         {/* Completion */}
         <motion.div
-          whileHover={{ y: -3, boxShadow: "0 8px 32px rgba(0,0,0,0.15)" }}
+          whileHover={{ y: -3, boxShadow: "0 8px 32px rgba(0,0,0,0.09)" }}
           transition={{ type: "spring", stiffness: 400, damping: 30 }}
-          style={{ ...DARK_CARD, padding: "32px 28px 28px", gridColumn: "span 1" }}
+          style={{ ...CARD, padding: "28px 28px 24px" }}
         >
-          <div style={{ fontFamily: mono, fontSize: 8, fontWeight: 700, letterSpacing: "0.2em", textTransform: "uppercase", color: DARK_EYE, marginBottom: 12 }}>
+          <div style={{ fontFamily: mono, fontSize: 8, fontWeight: 700, letterSpacing: "0.2em", textTransform: "uppercase", color: MUTED, marginBottom: 12 }}>
             Réalisation formations
           </div>
           <div style={{ display: "flex", alignItems: "flex-end", gap: 8, marginBottom: 16 }}>
-            <span style={{ fontFamily: serif, fontSize: 72, lineHeight: 1, color: DARK_INK }}>{overallPct}</span>
-            <span style={{ fontFamily: mono, fontSize: 20, color: ACCENT, marginBottom: 8, fontWeight: 700 }}>%</span>
+            <span style={{ fontFamily: serif, fontSize: 72, lineHeight: 1, color: INK }}>{overallPct}</span>
+            <span style={{ fontFamily: mono, fontSize: 20, color: TEAL, marginBottom: 8, fontWeight: 700 }}>%</span>
           </div>
-          <div style={{ height: 6, borderRadius: 3, background: "rgba(255,255,255,0.08)", overflow: "hidden" }}>
+          <div style={{ height: 6, borderRadius: 3, background: `rgba(0,0,0,0.06)`, overflow: "hidden" }}>
             <motion.div
               initial={{ width: 0 }}
               animate={{ width: `${overallPct}%` }}
               transition={{ duration: 0.9, ease: "easeOut", delay: 0.3 }}
-              style={{ height: "100%", borderRadius: 3, background: ACCENT }}
+              style={{ height: "100%", borderRadius: 3, background: TEAL }}
             />
           </div>
-          <div style={{ fontFamily: mono, fontSize: 9, color: DARK_SUB, marginTop: 8 }}>{totalDone} / {totalTotal} formations</div>
+          <div style={{ fontFamily: mono, fontSize: 9, color: MUTED, marginTop: 8 }}>{totalDone} / {totalTotal} formations</div>
         </motion.div>
 
         {/* Budget */}
         <motion.div
-          whileHover={{ y: -3, boxShadow: "0 8px 32px rgba(0,0,0,0.15)" }}
+          whileHover={{ y: -3, boxShadow: "0 8px 32px rgba(0,0,0,0.09)" }}
           transition={{ type: "spring", stiffness: 400, damping: 30 }}
-          style={{ ...DARK_CARD, padding: "32px 28px 28px", gridColumn: "span 1" }}
+          style={{ ...CARD, padding: "28px 28px 24px" }}
         >
-          <div style={{ fontFamily: mono, fontSize: 8, fontWeight: 700, letterSpacing: "0.2em", textTransform: "uppercase", color: DARK_EYE, marginBottom: 12 }}>
+          <div style={{ fontFamily: mono, fontSize: 8, fontWeight: 700, letterSpacing: "0.2em", textTransform: "uppercase", color: MUTED, marginBottom: 12 }}>
             Exécution budgétaire
           </div>
           <div style={{ display: "flex", alignItems: "flex-end", gap: 8, marginBottom: 16 }}>
-            <span style={{ fontFamily: serif, fontSize: 72, lineHeight: 1, color: DARK_INK }}>{budgetPct}</span>
+            <span style={{ fontFamily: serif, fontSize: 72, lineHeight: 1, color: INK }}>{budgetPct}</span>
             <span style={{ fontFamily: mono, fontSize: 20, color: WARN, marginBottom: 8, fontWeight: 700 }}>%</span>
           </div>
-          <div style={{ height: 6, borderRadius: 3, background: "rgba(255,255,255,0.08)", overflow: "hidden" }}>
+          <div style={{ height: 6, borderRadius: 3, background: `rgba(0,0,0,0.06)`, overflow: "hidden" }}>
             <motion.div
               initial={{ width: 0 }}
               animate={{ width: `${budgetPct}%` }}
@@ -264,7 +248,7 @@ function DashboardScreen() {
               style={{ height: "100%", borderRadius: 3, background: WARN }}
             />
           </div>
-          <div style={{ fontFamily: mono, fontSize: 9, color: DARK_SUB, marginTop: 8 }}>
+          <div style={{ fontFamily: mono, fontSize: 9, color: MUTED, marginTop: 8 }}>
             {fmt(totalUsed)} DA / {fmt(totalBudget)} DA
           </div>
         </motion.div>
@@ -285,7 +269,7 @@ function DashboardScreen() {
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             {ALERTS.map((a, i) => {
               const color = a.level === "danger" ? DANGER : a.level === "warn" ? WARN : INFO;
-              const bg    = a.level === "danger" ? "rgba(239, 68, 68, 0.12)" : a.level === "warn" ? "rgba(234, 179, 8, 0.1)" : "rgba(59, 130, 246, 0.1)";
+              const bg    = a.level === "danger" ? "#fee2e2" : a.level === "warn" ? "#fef9c3" : "#dbeafe";
               return (
                 <motion.div
                   key={a.id}
@@ -301,7 +285,7 @@ function DashboardScreen() {
                   <span style={{ fontFamily: sans, fontSize: 12, color: INK, flex: 1 }}>{a.text}</span>
                   <span style={{
                     fontFamily: mono, fontSize: 8, fontWeight: 700,
-                    color, background: "rgba(255, 255, 255, 0.05)", borderRadius: 5,
+                    color, background: WHITE, borderRadius: 5,
                     padding: "2px 6px", flexShrink: 0,
                   }}>{a.dept}</span>
                 </motion.div>
@@ -329,7 +313,7 @@ function DashboardScreen() {
                       initial={{ width: 0 }}
                       animate={{ width: `${p}%` }}
                       transition={{ duration: 0.7, ease: "easeOut", delay: 0.2 + i * 0.07 }}
-                      style={{ height: "100%", borderRadius: 3, background: p === 100 ? SUCCESS : ACCENT }}
+                      style={{ height: "100%", borderRadius: 3, background: p === 100 ? SUCCESS : TEAL }}
                     />
                   </div>
                   <span style={{ fontFamily: mono, fontSize: 11, fontWeight: 700, color: p === 100 ? SUCCESS : INK, textAlign: "right" }}>{p}%</span>
@@ -362,7 +346,7 @@ function DirectionsScreen() {
         <div style={{ flex: 1 }}>
           <PageHeader
             eyebrow="Formation · 2026"
-            title={<>Directions<br /><em style={{ color: ACCENT }}>& formations</em></>}
+            title={<>Directions<br /><em style={{ color: TEAL }}>& formations</em></>}
           />
         </div>
         <div style={{ display: "flex", gap: 28, paddingBottom: 6, flexShrink: 0 }}>
@@ -390,8 +374,9 @@ function DirectionsScreen() {
             style={{
               width: "100%", height: 40, padding: "0 40px 0 38px",
               border: `1px solid ${BORD}`, borderRadius: 10,
-              background: "rgba(255,255,255,0.03)", fontFamily: sans, fontSize: 13,
+              background: WHITE, fontFamily: sans, fontSize: 13,
               color: INK, outline: "none", boxSizing: "border-box",
+              boxShadow: "0 1px 2px rgba(0,0,0,0.03)",
             }}
           />
           {search && (
@@ -406,14 +391,15 @@ function DirectionsScreen() {
         <div style={{ flex: 1 }} />
         <button style={{
           display: "flex", alignItems: "center", gap: 6, height: 40, padding: "0 16px",
-          borderRadius: 10, border: `1px solid ${BORD}`, background: "rgba(255,255,255,0.03)",
+          borderRadius: 10, border: `1px solid ${BORD}`, background: WHITE,
           fontFamily: sans, fontSize: 13, color: MUTED, cursor: "pointer",
+          boxShadow: "0 1px 2px rgba(0,0,0,0.03)",
         }}>
           <Download size={13} /> Exporter
         </button>
         <button style={{
           display: "flex", alignItems: "center", gap: 7, height: 40, padding: "0 20px",
-          borderRadius: 10, border: "none", background: ACCENT, color: WHITE,
+          borderRadius: 10, border: "none", background: TEAL, color: WHITE,
           fontFamily: sans, fontSize: 13, fontWeight: 600, cursor: "pointer",
         }}>
           <Plus size={14} /> Nouvelle direction
@@ -423,8 +409,8 @@ function DirectionsScreen() {
       {/* Column headers */}
       <div style={{
         display: "grid",
-        gridTemplateColumns: "2.2fr 90px 110px 90px 220px 28px",
-        padding: "0 24px 10px",
+        gridTemplateColumns: "2fr 80px 100px 80px 200px 28px",
+        padding: "0 20px 8px",
         fontFamily: mono, fontSize: 8, fontWeight: 700,
         textTransform: "uppercase", letterSpacing: "0.14em", color: MUTED,
       }}>
@@ -441,7 +427,7 @@ function DirectionsScreen() {
         {filtered.map((d, i) => {
           const formPct   = pct(d.done, d.total);
           const budPct    = pct(d.used, d.budget);
-          const barColor  = formPct === 100 ? SUCCESS : ACCENT;
+          const barColor  = formPct === 100 ? SUCCESS : TEAL;
           return (
             <motion.div
               key={d.code}
@@ -452,10 +438,10 @@ function DirectionsScreen() {
               style={{
                 ...CARD,
                 display: "grid",
-                gridTemplateColumns: "2.2fr 90px 110px 90px 220px 28px",
+                gridTemplateColumns: "2fr 80px 100px 80px 200px 28px",
                 alignItems: "center",
-                padding: "0 24px",
-                height: 72,
+                padding: "0 20px",
+                height: 64,
                 cursor: "pointer",
                 transition: "box-shadow 120ms",
               }}
@@ -463,7 +449,7 @@ function DirectionsScreen() {
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                 <span style={{
                   fontFamily: mono, fontSize: 8, fontWeight: 800,
-                  color: WHITE, background: "rgba(15, 23, 42, 0.9)", borderRadius: 5,
+                  color: WHITE, background: INK, borderRadius: 5,
                   padding: "3px 7px", letterSpacing: "0.06em", flexShrink: 0,
                 }}>{d.code}</span>
                 <span style={{ fontFamily: sans, fontSize: 14, fontWeight: 500, color: INK }}>{d.name}</span>
@@ -484,7 +470,7 @@ function DirectionsScreen() {
                   <span style={{ fontFamily: mono, fontSize: 8, fontWeight: 700, color: budPct >= 95 ? SUCCESS : budPct >= 60 ? WARN : MUTED }}>{budPct}%</span>
                 </div>
                 <div style={{ height: 5, borderRadius: 3, background: "rgba(0,0,0,0.06)", overflow: "hidden" }}>
-                  <div style={{ height: "100%", width: `${budPct}%`, borderRadius: 3, background: budPct >= 95 ? SUCCESS : ACCENT, transition: "width 500ms ease" }} />
+                  <div style={{ height: "100%", width: `${budPct}%`, borderRadius: 3, background: budPct >= 95 ? SUCCESS : TEAL, transition: "width 500ms ease" }} />
                 </div>
               </div>
 
@@ -529,7 +515,7 @@ function ATEScreen() {
         <div style={{ flex: 1 }}>
           <PageHeader
             eyebrow="ATE · Autorisation de Travail sur Équipement"
-            title={<>Matrice de<br /><em style={{ color: ACCENT }}>conformité</em></>}
+            title={<>Matrice de<br /><em style={{ color: TEAL }}>conformité</em></>}
           />
         </div>
         <div style={{ display: "flex", gap: 24, paddingBottom: 6, flexShrink: 0 }}>
@@ -547,8 +533,9 @@ function ATEScreen() {
         </div>
       </div>
 
+      {/* Toolbar */}
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
-        <div style={{ display: "flex", background: "rgba(255,255,255,0.03)", border: `1px solid ${BORD}`, borderRadius: 12, padding: 3, gap: 2 }}>
+        <div style={{ display: "flex", background: WHITE, border: `1px solid ${BORD}`, borderRadius: 12, padding: 3, gap: 2, boxShadow: "0 1px 2px rgba(0,0,0,0.04)" }}>
           {(["ALL", "OVERDUE", "EXPIRING", "CERTIFIED"] as AteFilter[]).map(f => {
             const labels: Record<AteFilter, string> = { ALL: "Tous", OVERDUE: "Échus", EXPIRING: "Expirant", CERTIFIED: "Certifiés" };
             const active = filter === f;
@@ -560,7 +547,7 @@ function ATEScreen() {
                 style={{
                   padding: "6px 14px", borderRadius: 9,
                   border: "none",
-                  background: active ? ACCENT : "transparent",
+                  background: active ? TEAL : "transparent",
                   color: active ? WHITE : MUTED,
                   fontFamily: mono, fontSize: 9, fontWeight: 700,
                   textTransform: "uppercase", letterSpacing: "0.06em",
@@ -572,30 +559,67 @@ function ATEScreen() {
             );
           })}
         </div>
+        <div style={{ flex: 1 }} />
+        <button style={{ display: "flex", alignItems: "center", gap: 6, height: 38, padding: "0 14px", borderRadius: 10, border: `1px solid ${BORD}`, background: WHITE, fontFamily: sans, fontSize: 12, color: MUTED, cursor: "pointer" }}>
+          <RefreshCw size={12} /> Synchroniser
+        </button>
+        <button style={{ display: "flex", alignItems: "center", gap: 6, height: 38, padding: "0 14px", borderRadius: 10, border: `1px solid ${BORD}`, background: WHITE, fontFamily: sans, fontSize: 12, color: MUTED, cursor: "pointer" }}>
+          <Download size={12} /> Exporter
+        </button>
       </div>
 
+      {/* Matrix */}
       <div style={{ ...CARD, overflow: "hidden" }}>
         <div style={{ overflowX: "auto" }}>
           <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 640 }}>
             <thead>
-              <tr style={{ background: "rgba(15, 23, 42, 0.95)", borderBottom: `1px solid rgba(255,255,255,0.1)` }}>
-                <th style={{ ...TH, textAlign: "left", minWidth: 240, position: "sticky", left: 0, background: "rgba(15, 23, 42, 0.98)", borderRight: `1px solid rgba(255,255,255,0.1)`, zIndex: 2, color: "rgba(255,255,255,0.7)" }}>Technicien</th>
-                {ATE_PROGS.map(p => <th key={p} style={{ ...TH, textAlign: "center", minWidth: 120, color: "rgba(255,255,255,0.7)" }}>{p}</th>)}
+              <tr style={{ background: PAPER, borderBottom: `1px solid ${BORD}` }}>
+                <th style={{
+                  ...TH, textAlign: "left", minWidth: 240,
+                  position: "sticky", left: 0, background: PAPER,
+                  borderRight: `1px solid ${BORD}`, zIndex: 2,
+                }}>Technicien</th>
+                {ATE_PROGS.map(p => (
+                  <th key={p} style={{ ...TH, textAlign: "center", minWidth: 120 }}>{p}</th>
+                ))}
               </tr>
             </thead>
             <tbody>
               {filtered.map((row, ri) => {
                 const gradColor = GRADE_CFG[row.grade] ?? MUTED;
                 return (
-                  <motion.tr key={row.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: ri * 0.05 }} style={{ borderBottom: ri < filtered.length - 1 ? `1px solid rgba(255,255,255,0.05)` : "none" }}>
-                    <td style={{ padding: "14px 20px", whiteSpace: "nowrap", position: "sticky", left: 0, background: "rgba(2, 6, 23, 0.98)", borderRight: `2px solid rgba(255,255,255,0.08)`, zIndex: 1, boxShadow: "4px 0 10px rgba(0,0,0,0.2)" }}>
+                  <motion.tr
+                    key={row.id}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ delay: ri * 0.05 }}
+                    style={{ borderBottom: ri < filtered.length - 1 ? `1px solid rgba(0,0,0,0.04)` : "none" }}
+                  >
+                    <td style={{
+                      padding: "12px 18px", whiteSpace: "nowrap",
+                      position: "sticky", left: 0, background: WHITE,
+                      borderRight: `1px solid ${BORD}`, zIndex: 1,
+                    }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                        <div style={{ width: 34, height: 34, borderRadius: "50%", background: `${gradColor}18`, border: `1px solid ${gradColor}40`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: sans, fontWeight: 700, fontSize: 13, color: gradColor, flexShrink: 0 }}>{row.name.charAt(0)}</div>
+                        <div style={{
+                          width: 34, height: 34, borderRadius: "50%",
+                          background: `${gradColor}18`,
+                          border: `1px solid ${gradColor}40`,
+                          display: "flex", alignItems: "center", justifyContent: "center",
+                          fontFamily: sans, fontWeight: 700, fontSize: 13, color: gradColor,
+                          flexShrink: 0,
+                        }}>
+                          {row.name.charAt(0)}
+                        </div>
                         <div>
                           <div style={{ fontFamily: sans, fontSize: 13, fontWeight: 600, color: INK }}>{row.name}</div>
                           <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 2 }}>
                             <span style={{ fontFamily: mono, fontSize: 9, color: MUTED }}>#{row.id}</span>
-                            <span style={{ fontFamily: mono, fontSize: 8, fontWeight: 700, color: gradColor, background: `${gradColor}14`, borderRadius: 4, padding: "1px 5px" }}>{row.grade}</span>
+                            <span style={{
+                              fontFamily: mono, fontSize: 8, fontWeight: 700,
+                              color: gradColor, background: `${gradColor}14`,
+                              borderRadius: 4, padding: "1px 5px",
+                            }}>{row.grade}</span>
                           </div>
                         </div>
                       </div>
@@ -603,8 +627,16 @@ function ATEScreen() {
                     {row.cells.map(([status, date], ci) => {
                       const cfg = ATE_CFG[status];
                       return (
-                        <td key={ci} style={{ padding: "12px 14px", textAlign: "center" }}>
-                          <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", minWidth: 68, height: 28, borderRadius: 8, background: cfg.bg, color: cfg.fg, fontFamily: mono, fontSize: 10, fontWeight: 700, cursor: "pointer" }}>{date}</span>
+                        <td key={ci} style={{ padding: "8px 10px", textAlign: "center" }}>
+                          <span style={{
+                            display: "inline-flex", alignItems: "center", justifyContent: "center",
+                            minWidth: 68, height: 28, borderRadius: 8,
+                            background: cfg.bg, color: cfg.fg,
+                            fontFamily: mono, fontSize: 10, fontWeight: 700,
+                            cursor: "pointer",
+                          }}>
+                            {date}
+                          </span>
                         </td>
                       );
                     })}
@@ -624,7 +656,7 @@ function ATEScreen() {
 
         <div style={{
           display: "flex", alignItems: "center", flexWrap: "wrap", gap: 16,
-          padding: "12px 18px", borderTop: `1px solid ${BORD}`, background: "rgba(15, 23, 42, 0.4)",
+          padding: "10px 18px", borderTop: `1px solid ${BORD}`, background: PAPER,
         }}>
           {(Object.entries(ATE_CFG) as [AteStatus, typeof ATE_CFG[AteStatus]][]).map(([s, cfg]) => (
             <div key={s} style={{ display: "flex", alignItems: "center", gap: 6 }}>
@@ -665,180 +697,116 @@ export default function Preview() {
   const timeStr = time.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
   const dateStr = time.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
 
-  const activePath = useMemo(() => {
-    if (screen === "dashboard") return "/dashboard";
-    if (screen === "directions") return "/directions";
-    if (screen === "ate") return "/ate";
-    return "/dashboard";
-  }, [screen]);
-
-  const navNodes = useMemo(() => ({
-    homeTab: { id: "home", label: "Tableau de bord", path: "/dashboard", icon: LayoutDashboard } as TreeNode,
-    groupMain: [
-      { id: "directions", label: "Directions", path: "/directions", icon: Building2 },
-      { id: "personnel", label: "Personnel", path: "/personnel", icon: Users },
-      { id: "budget", label: "Budget", path: "/budget", icon: Wallet },
-      { id: "import", label: "Import", path: "/import", icon: FileSpreadsheet },
-      { id: "reports", label: "Rapports", path: "/reports", icon: FileText },
-    ] as TreeNode[],
-    groupTools: [
-      { id: "ate", label: "ATE", path: "/ate", icon: Activity },
-      { id: "realisation", label: "Réalisation", path: "/realisation", icon: CheckSquare },
-    ] as TreeNode[],
-    settingsTab: { id: "settings", label: "Paramètres", path: "/settings", icon: Settings } as TreeNode,
-  }), []);
-
-  const onNavigate = (path: string) => {
-    if (path === "/dashboard") setScreen("dashboard");
-    else if (path === "/directions") setScreen("directions");
-    else if (path === "/ate") setScreen("ate");
+  const screenTitle: Record<Screen, string> = {
+    dashboard:  "Tableau de bord",
+    directions: "Directions",
+    ate:        "ATE · Matrice de conformité",
   };
 
   return (
-    <div style={{ minHeight: "100vh", background: PAPER, fontFamily: sans, color: INK }}>
-      
-      <FloatingNav
-        {...navNodes}
-        activePath={activePath}
-        onNavigate={onNavigate}
-        onContextMenu={() => {}}
-      />
+    <div style={{ display: "flex", minHeight: "100vh", background: PAPER, fontFamily: sans, color: INK }}>
 
-      {/* ── Status Bar Left (Clock) ────────────────────────────────────────── */}
-      <div
-        className="hify-glass"
-        style={{
-          position: "fixed",
-          top: 20,
-          left: 20,
-          zIndex: 100,
-          display: "flex",
-          alignItems: "center",
-          height: 52,
-          padding: "0 20px",
-          borderRadius: 20,
-          background: "rgba(15, 23, 42, 0.8)",
-          backdropFilter: "blur(24px) saturate(180%)",
-          WebkitBackdropFilter: "blur(24px) saturate(180%)",
-          border: "1px solid rgba(255, 255, 255, 0.1)",
-          boxShadow: "0 20px 40px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(255, 255, 255, 0.05) inset",
-        }}
-      >
-        <div
-          style={{
-            display: "flex", alignItems: "center", gap: 12,
-            userSelect: "none", flexShrink: 0,
-          }}
-        >
-          <span
-            style={{
-              fontFamily: mono, fontSize: 8, fontWeight: 700, color: ACCENT,
-              textTransform: "uppercase", letterSpacing: "0.14em",
-            }}
-          >
-            {dateStr.split(" ")[0]}
-          </span>
-          <div style={{ width: 1, height: 16, background: "rgba(255, 255, 255, 0.1)" }} />
-          <span
-            style={{
-              fontFamily: mono, fontSize: 14, fontWeight: 700,
-              color: "rgba(255, 255, 255, 0.95)", fontVariantNumeric: "tabular-nums",
-            }}
-          >
-            {timeStr}
-          </span>
+      {/* ── SIDEBAR ───────────────────────────────────────────────────── */}
+      <aside style={{
+        position: "fixed", left: 0, top: 0, bottom: 0, width: 252,
+        background: NAVY, display: "flex", flexDirection: "column", zIndex: 20,
+      }}>
+
+        {/* Wordmark */}
+        <div style={{ padding: "20px 20px 16px", display: "flex", alignItems: "center", gap: 12 }}>
+          <div style={{
+            width: 30, height: 30, borderRadius: 9, background: TEAL,
+            display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
+          }}>
+            <svg viewBox="0 0 64 64" width="18" height="18">
+              <path fill="#fff" d="M60 32 C60 30,58 29,54 28.8 L42 28.2 L30 6 L25 6 L31 28.8 L20 29.2 L14 22 L11 22 L14 30.8 L11 31.6 L11 32.4 L14 33.2 L11 42 L14 42 L20 34.8 L31 35.2 L25 58 L30 58 L42 35.8 L54 35.2 C58 35,60 34,60 32 Z" />
+            </svg>
+          </div>
+          <div>
+            <div style={{ fontFamily: sans, fontSize: 15, fontWeight: 700, color: WHITE, letterSpacing: "-0.01em" }}>Hify</div>
+            <div style={{ fontFamily: mono, fontSize: 8, color: "rgba(255,255,255,0.3)", letterSpacing: "0.1em", textTransform: "uppercase" }}>Formation & RH</div>
+          </div>
+          <div style={{ marginLeft: "auto", fontFamily: mono, fontSize: 7, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: TEAL, background: TEAL_S, border: `1px solid ${TEAL_B}`, borderRadius: 5, padding: "2px 6px" }}>
+            PREV
+          </div>
         </div>
-      </div>
 
-      {/* ── Status Bar Right (Tools) ────────────────────────────────────────── */}
-      <div
-        className="hify-glass"
-        style={{
-          position: "fixed",
-          top: 20,
-          right: 20,
-          zIndex: 100,
-          display: "flex",
-          alignItems: "center",
-          gap: 4,
-          height: 52,
-          padding: "0 10px",
-          borderRadius: 20,
-          background: "rgba(15, 23, 42, 0.8)",
-          backdropFilter: "blur(24px) saturate(180%)",
-          WebkitBackdropFilter: "blur(24px) saturate(180%)",
-          border: "1px solid rgba(255, 255, 255, 0.1)",
-          boxShadow: "0 20px 40px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(255, 255, 255, 0.05) inset",
-        }}
-      >
-        {/* Web App Toggle (Mock) */}
-        <button
-          type="button"
-          style={{
-            display: "flex", alignItems: "center", gap: 6, padding: "6px 10px",
-            borderRadius: 10, border: "none", cursor: "pointer",
-            background: "transparent", flexShrink: 0,
-          }}
-        >
-          <span
-            style={{
-              width: 24, height: 24, borderRadius: 7, display: "flex",
-              alignItems: "center", justifyContent: "center", flexShrink: 0,
-              background: "rgba(34,197,94,0.15)",
-              color: "#22c55e",
-            }}
-          >
-            <Globe size={12} />
-          </span>
-          <span style={{ display: "flex", flexDirection: "column", lineHeight: 1.1, alignItems: "flex-start", gap: 1 }}>
-            <span
-              style={{
-                fontFamily: mono, fontSize: 8, fontWeight: 700, letterSpacing: "0.16em",
-                textTransform: "uppercase", color: "#22c55e", display: "flex", alignItems: "center", gap: 4,
-              }}
+        {/* Nav */}
+        <div style={{ padding: "4px 10px", flex: 1, overflowY: "auto" }}>
+          <SideItem icon={LayoutDashboard} label="Tableau de bord" active={screen === "dashboard"} onClick={() => setScreen("dashboard")} />
+
+          <div style={{ margin: "14px 4px 5px", fontFamily: mono, fontSize: 7, fontWeight: 800, letterSpacing: "0.22em", textTransform: "uppercase", color: "rgba(255,255,255,0.18)" }}>Formation</div>
+          <SideItem icon={Building2}       label="Directions"       active={screen === "directions"} onClick={() => setScreen("directions")} />
+          <SideItem icon={Users}           label="Personnel"         dim />
+          <SideItem icon={Wallet}          label="Budget"            dim />
+          <SideItem icon={FileSpreadsheet} label="Import"            dim />
+          <SideItem icon={FileText}        label="Rapports"          dim />
+
+          <div style={{ margin: "14px 4px 5px", fontFamily: mono, fontSize: 7, fontWeight: 800, letterSpacing: "0.22em", textTransform: "uppercase", color: "rgba(255,255,255,0.18)" }}>Outils</div>
+          <SideItem icon={Activity}        label="ATE"               active={screen === "ate"} onClick={() => setScreen("ate")} />
+          <SideItem icon={CheckSquare}     label="Réalisation"       dim />
+        </div>
+
+        {/* User footer */}
+        <div style={{ borderTop: "1px solid rgba(255,255,255,0.06)", padding: "8px 10px 14px" }}>
+          <SideItem icon={Settings} label="Paramètres" dim />
+          <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", marginTop: 2 }}>
+            <div style={{
+              width: 32, height: 32, borderRadius: "50%",
+              background: TEAL_S, border: `1px solid ${TEAL_B}`,
+              display: "flex", alignItems: "center", justifyContent: "center",
+              fontFamily: serif, fontWeight: 700, fontSize: 14, color: TEAL, flexShrink: 0,
+            }}>Y</div>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontFamily: sans, fontSize: 13, fontWeight: 500, color: "rgba(255,255,255,0.85)" }}>Yoeuf</div>
+              <div style={{ fontFamily: mono, fontSize: 8, color: "rgba(255,255,255,0.28)", textTransform: "uppercase", letterSpacing: "0.08em" }}>Administrateur</div>
+            </div>
+            <button style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,0.25)", display: "flex", padding: 4 }}>
+              <LogOut size={13} />
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      {/* ── TOPBAR ────────────────────────────────────────────────────── */}
+      <header style={{
+        position: "fixed", top: 0, left: 252, right: 0, height: 50,
+        background: PAPER, borderBottom: `1px solid ${BORD}`,
+        display: "flex", alignItems: "center", padding: "0 32px",
+        zIndex: 10,
+      }}>
+        <div style={{ flex: 1 }}>
+          <AnimatePresence mode="wait">
+            <motion.span
+              key={screen}
+              initial={{ opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.14 }}
+              style={{ fontFamily: mono, fontSize: 9, fontWeight: 700, color: MUTED, textTransform: "uppercase", letterSpacing: "0.14em" }}
             >
-              <span style={{ width: 5, height: 5, borderRadius: "50%", background: "#22c55e", flexShrink: 0 }} />
-              Online
-            </span>
-            <span style={{ fontFamily: mono, fontSize: 10, fontWeight: 700, color: "rgba(255, 255, 255, 0.45)", fontVariantNumeric: "tabular-nums" }}>
-              :5173
-            </span>
-          </span>
-        </button>
+              {screenTitle[screen]}
+            </motion.span>
+          </AnimatePresence>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+          <span style={{ fontFamily: sans, fontSize: 12, color: MUTED }}>{dateStr}</span>
+          <div style={{ width: 1, height: 14, background: BORD }} />
+          <span style={{ fontFamily: mono, fontSize: 12, fontWeight: 700, color: INK, fontVariantNumeric: "tabular-nums" }}>{timeStr}</span>
+          <div style={{ width: 1, height: 14, background: BORD }} />
+          <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
+            <div style={{ width: 6, height: 6, borderRadius: "50%", background: "#22c55e" }} />
+            <span style={{ fontFamily: mono, fontSize: 9, color: MUTED, textTransform: "uppercase", letterSpacing: "0.08em" }}>En ligne</span>
+          </div>
+        </div>
+      </header>
 
-        <button
-          type="button"
-          style={{
-            width: 32, height: 32, display: "flex", alignItems: "center",
-            justifyContent: "center", borderRadius: 8, border: "none",
-            cursor: "pointer", background: "transparent", color: "rgba(255, 255, 255, 0.45)",
-            flexShrink: 0,
-          }}
-        >
-          <ExternalLink size={12} />
-        </button>
-
-        <div style={{ width: 1, height: 20, background: "rgba(255, 255, 255, 0.1)", margin: "0 2px", flexShrink: 0 }} />
-
-        {/* Logout */}
-        <button
-          type="button"
-          style={{
-            width: 36, height: 36, display: "flex", alignItems: "center",
-            justifyContent: "center", borderRadius: 10, border: "none",
-            cursor: "pointer", background: "transparent", color: "rgba(255, 255, 255, 0.45)",
-            flexShrink: 0,
-          }}
-        >
-          <LogOut size={15} />
-        </button>
-      </div>
-
-      <main>
+      {/* ── CONTENT ───────────────────────────────────────────────────── */}
+      <main style={{ marginLeft: 252, paddingTop: 50, flex: 1, minHeight: "100vh" }}>
         <AnimatePresence mode="wait">
-          {screen === "dashboard" && <DashboardScreen key="dash" />}
-          {screen === "directions" && <DirectionsScreen key="depts" />}
-          {screen === "ate" && <ATEScreen key="ate" />}
+          {screen === "dashboard"  && <DashboardScreen  key="d" />}
+          {screen === "directions" && <DirectionsScreen key="dir" />}
+          {screen === "ate"        && <ATEScreen        key="ate" />}
         </AnimatePresence>
       </main>
     </div>

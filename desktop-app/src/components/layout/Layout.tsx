@@ -18,7 +18,7 @@ import { type TreeNode } from "../../hooks/useSidebar";
 import { T, sans } from "../../lib/tokens";
 import { useCustomDepartments } from "../../lib/departments";
 import AddDepartmentDialog from "../features/AddDepartmentDialog";
-import { StatusPillLeft, StatusPillRight } from "./StatusPill";
+import { StatusPill } from "./StatusPill";
 import { FloatingNav } from "./FloatingNav";
 import "./Layout.css";
 
@@ -130,8 +130,7 @@ const Layout: React.FC = () => {
 
   return (
     <div style={{ minHeight: "100vh", background: T.bg, position: "relative" }}>
-      <StatusPillLeft />
-      <StatusPillRight />
+      <StatusPill />
       <FloatingNav
         homeTab={HOME}
         groupMain={groupMain}

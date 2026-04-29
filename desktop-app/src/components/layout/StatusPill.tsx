@@ -1,67 +1,23 @@
-import { Globe, Power, Loader2, ExternalLink, LogOut } from "lucide-react";
+import { Globe, Power, Loader2, ExternalLink } from "lucide-react";
 import { T, mono } from "../../lib/tokens";
 import { useLiveTime } from "../../hooks/useLiveTime";
 import { useWebApp } from "../../hooks/useWebApp";
 import { useAuthStore } from "../../store/auth";
+import { LogOut } from "lucide-react";
 import "./Layout.css";
 
 function Sep() {
   return <div style={{ width: 1, height: 20, background: T.border, margin: "0 2px", flexShrink: 0 }} />;
 }
 
-export function StatusPillLeft() {
+export function StatusPill() {
   const { day, time } = useLiveTime();
-  return (
-    <div
-      className="hify-glass"
-      style={{
-        position: "fixed",
-        top: 20,
-        left: 20,
-        zIndex: 100,
-        display: "flex",
-        alignItems: "center",
-        height: 52,
-        padding: "0 20px",
-        borderRadius: 20,
-        boxShadow: "0 20px 60px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.03)",
-      }}
-    >
-      <div
-        style={{
-          display: "flex", alignItems: "center", gap: 12,
-          userSelect: "none", flexShrink: 0,
-        }}
-      >
-        <span
-          style={{
-            fontFamily: mono, fontSize: 8, fontWeight: 700, color: T.primary,
-            textTransform: "uppercase", letterSpacing: "0.14em",
-          }}
-        >
-          {day}
-        </span>
-        <div style={{ width: 1, height: 16, background: T.border }} />
-        <span
-          style={{
-            fontFamily: mono, fontSize: 14, fontWeight: 700,
-            color: T.ink, fontVariantNumeric: "tabular-nums",
-          }}
-        >
-          {time}
-        </span>
-      </div>
-    </div>
-  );
-}
-
-export function StatusPillRight() {
   const { state: webState, toggle: webToggle, openInBrowser } = useWebApp();
-  const logout = useAuthStore((s) => s.logout);
 
   const isOn = webState === "online";
   const isBusy = webState === "starting" || webState === "stopping";
   const dotColor = isOn ? "#22c55e" : isBusy ? T.primary : "#b8b3a4";
+  const logout = useAuthStore((s) => s.logout);
   const webLabel =
     webState === "online"   ? "Online"    :
     webState === "starting" ? "Starting…" :
@@ -79,12 +35,38 @@ export function StatusPillRight() {
         display: "flex",
         alignItems: "center",
         gap: 4,
-        height: 52,
-        padding: "0 10px",
+        padding: "8px 10px",
         borderRadius: 20,
-        boxShadow: "0 20px 60px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.03)",
+        boxShadow: "0 20px 60px rgba(0,0,0,0.12), 0 4px 16px rgba(0,0,0,0.06)",
       }}
     >
+      {/* Time */}
+      <div
+        style={{
+          display: "flex", flexDirection: "column", alignItems: "flex-end",
+          lineHeight: 1, padding: "0 8px", userSelect: "none", flexShrink: 0,
+        }}
+      >
+        <span
+          style={{
+            fontFamily: mono, fontSize: 8, fontWeight: 700, color: T.primary,
+            textTransform: "uppercase", letterSpacing: "0.14em", marginBottom: 2,
+          }}
+        >
+          {day}
+        </span>
+        <span
+          style={{
+            fontFamily: mono, fontSize: 13, fontWeight: 700,
+            color: T.ink, fontVariantNumeric: "tabular-nums",
+          }}
+        >
+          {time}
+        </span>
+      </div>
+
+      <Sep />
+
       {/* Web App Toggle */}
       <button
         type="button"
@@ -151,6 +133,8 @@ export function StatusPillRight() {
         </button>
       )}
 
+
+
       <Sep />
 
       {/* Logout */}
@@ -172,6 +156,3 @@ export function StatusPillRight() {
     </div>
   );
 }
-
-// Keeping StatusPill for backward compatibility if needed, but not using it in Layout
-export function StatusPill() { return <StatusPillRight />; }

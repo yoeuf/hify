@@ -38,19 +38,18 @@ pub async fn run_migrations(pool: &SqlitePool) -> Result<()> {
         .await?;
 
     // Seed admin user (upsert — always enforces password on every startup)
-    let hash = bcrypt::hash("1921", 10)?; // Cost 10 for reliability
+    let hash = bcrypt::hash("1921", bcrypt::DEFAULT_COST)?;
     sqlx::query(
-        "INSERT INTO web_users (username, password_hash, password_plain, department_id, is_active)
-         VALUES ('admin', ?, '1921', 100, 1)
+        "INSERT INTO web_users (username, password_hash, password_plain, department_id)
+         VALUES ('admin', ?, '1921', 100)
          ON CONFLICT(username) DO UPDATE SET
            password_hash  = excluded.password_hash,
-           password_plain = excluded.password_plain,
-           is_active      = 1",
+           password_plain = excluded.password_plain",
     )
     .bind(&hash)
     .execute(pool)
     .await?;
-    tracing::info!("🔑 Web user: admin / 1921 (Active)");
+    tracing::info!("🔑 Web user: admin / 1921");
 
     Ok(())
 }
