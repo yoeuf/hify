@@ -47,7 +47,6 @@ const GROUP_TOOLS: TreeNode[] = [
     children: [
       { id: "ate/budget",    label: "Budget",    path: "/ate/budget"    },
       { id: "ate/teachers",  label: "Teachers",  path: "/ate/teachers"  },
-      { id: "ate/employees", label: "Employees", path: "/ate/employees" },
       { id: "ate/sessions",  label: "Sessions",  path: "/ate/sessions"  }
     ],
   },
@@ -55,14 +54,7 @@ const GROUP_TOOLS: TreeNode[] = [
     id: "realisation",
     label: "Realisation",
     icon: CheckSquare,
-    path: "/realisation",
-    children: [
-      { id: "realisation/month",     label: "Month",     path: "/realisation/month"     },
-      { id: "realisation/trimester", label: "Trimester", path: "/realisation/trimester" },
-      { id: "realisation/semester",  label: "Semester",  path: "/realisation/semester"  },
-      { id: "realisation/year",      label: "Year",      path: "/realisation/year"      },
-      { id: "realisation/costume",   label: "Costume",   path: "/realisation/costume"   },
-    ],
+    path: "/realisation"
   },
 ];
 

@@ -67,6 +67,13 @@ export interface TrainingAssignment {
   is_reallocated: boolean;
   budget_override?: number;
   notes?: string;
+  start_month?: number;
+  end_month?: number;
+  realized_budget?: number;
+  realized_cout_stage?: number;
+  realized_frais_mission?: number;
+  realized_frais_hebt_rest?: number;
+  realized_frais_formation?: number;
 }
 
 export interface TrainingHistory {

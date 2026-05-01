@@ -46,6 +46,7 @@ export interface EmployeeRow {
   speciality?: string;
   grade: "cadre" | "maitrise" | "execution";
   department_id?: number;
+  direction_raw?: string;
   sub_department?: string;
   ate_status: "none" | "active" | "inactive";
   is_active: boolean;
@@ -154,10 +155,14 @@ export function parseEmployeesExcel(file: File): Promise<EmployeesPlan> {
 
           const deptRaw = cellText(`D${rowNum}`);
           let department_id: number | undefined;
+          let direction_raw: string | undefined;
           if (deptRaw) {
             const n = Number(deptRaw);
-            if (Number.isFinite(n) && n > 0) department_id = n;
-            else errors.push(`ID Direction invalide (« ${deptRaw} »)`);
+            if (Number.isFinite(n) && n > 0) {
+              department_id = n;
+            } else {
+              direction_raw = deptRaw;
+            }
           }
 
           const ateBool = parseYesNo(cellText(`E${rowNum}`));
@@ -184,6 +189,7 @@ export function parseEmployeesExcel(file: File): Promise<EmployeesPlan> {
             speciality,
             grade,
             department_id,
+            direction_raw,
             sub_department,
             ate_status,
             is_active,

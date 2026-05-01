@@ -147,6 +147,13 @@ pub struct TrainingAssignment {
     pub is_reallocated: bool,
     pub budget_override: Option<f64>,
     pub notes: Option<String>,
+    pub start_month: Option<i32>,
+    pub end_month: Option<i32>,
+    pub realized_budget: Option<f64>,
+    pub realized_cout_stage: Option<f64>,
+    pub realized_frais_mission: Option<f64>,
+    pub realized_frais_hebt_rest: Option<f64>,
+    pub realized_frais_formation: Option<f64>,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, FromRow)]

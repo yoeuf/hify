@@ -313,14 +313,68 @@ const AssignSection: React.FC<{
 }> = ({ assignment: a, dept, employees, histories, gradeFilter, onGradeFilter, qc }) => {
   const [status, setStatus] = useState<AssignmentStatus>(a.status);
   const [updSt, setUpdSt] = useState(false);
+  const [showRealModal, setShowRealModal] = useState(false);
+  const [realBudgets, setRealBudgets] = useState({ cout_stage: "", frais_mission: "", frais_hebt_rest: "", frais_formation: "" });
   const quota = parseQuota(a.notes);
   const assignedIds = useMemo(() => new Set(histories.map(h => h.employee_id)), [histories]);
   const BORDER = "rgba(0,0,0,0.06)", M = T.muted, W = T.ink;
+  const isDirty = status !== a.status;
 
-  const handleStatus = async (s: AssignmentStatus) => {
-    setStatus(s); setUpdSt(true);
-    try { await api.trainingAssignments.update(a.id!, { status: s }); await qc.invalidateQueries({ queryKey: ["trainingAssignments"] }); }
-    finally { setUpdSt(false); }
+  // Parse a French-formatted number string → number | null (never undefined, which JSON.stringify would drop)
+  const parseBudget = (s: string): number | null => {
+    const v = parseFloat(s.trim().replace(/\s/g, "").replace(",", "."));
+    return isNaN(v) || v < 0 ? null : v;
+  };
+
+  const doSave = async (realized?: {
+    realized_cout_stage: number | null;
+    realized_frais_mission: number | null;
+    realized_frais_hebt_rest: number | null;
+    realized_frais_formation: number | null;
+  }) => {
+    setUpdSt(true);
+    const { id: _id, ...fields } = a;
+    // Always send explicit null for each optional field — never undefined (JSON.stringify drops it → serde errors)
+    const rb = realized ?? {
+      realized_cout_stage: fields.realized_cout_stage ?? null,
+      realized_frais_mission: fields.realized_frais_mission ?? null,
+      realized_frais_hebt_rest: fields.realized_frais_hebt_rest ?? null,
+      realized_frais_formation: fields.realized_frais_formation ?? null,
+    };
+    const total = (rb.realized_cout_stage ?? 0) + (rb.realized_frais_mission ?? 0) + (rb.realized_frais_hebt_rest ?? 0) + (rb.realized_frais_formation ?? 0);
+    try {
+      await api.trainingAssignments.update(a.id!, {
+        ...fields,
+        status,
+        ...rb,
+        realized_budget: total > 0 ? total : (fields.realized_budget ?? null),
+      });
+      await qc.invalidateQueries({ queryKey: ["trainingAssignments"] });
+    } finally { setUpdSt(false); }
+  };
+
+  const handleSaveClick = () => {
+    if (status === "completed") {
+      setRealBudgets({
+        cout_stage:    a.realized_cout_stage    != null ? String(Math.round(a.realized_cout_stage))    : "",
+        frais_mission: a.realized_frais_mission != null ? String(Math.round(a.realized_frais_mission)) : "",
+        frais_hebt_rest: a.realized_frais_hebt_rest != null ? String(Math.round(a.realized_frais_hebt_rest)) : "",
+        frais_formation: a.realized_frais_formation != null ? String(Math.round(a.realized_frais_formation)) : "",
+      });
+      setShowRealModal(true);
+    } else {
+      doSave();
+    }
+  };
+
+  const confirmReal = async () => {
+    setShowRealModal(false);
+    await doSave({
+      realized_cout_stage:    parseBudget(realBudgets.cout_stage),
+      realized_frais_mission: parseBudget(realBudgets.frais_mission),
+      realized_frais_hebt_rest: parseBudget(realBudgets.frais_hebt_rest),
+      realized_frais_formation: parseBudget(realBudgets.frais_formation),
+    });
   };
   const toggleEmp = async (emp: Employee) => {
     const existing = histories.find(h => h.employee_id === emp.id);
@@ -336,16 +390,82 @@ const AssignSection: React.FC<{
   const visibleGrades = gradeFilter === "all" ? GRADES : [gradeFilter];
 
   return (
+    <>
+    {showRealModal && (
+      <div style={{ position: "fixed", inset: 0, zIndex: 3200, display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <div onClick={() => setShowRealModal(false)} style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.35)", backdropFilter: "blur(4px)" }} />
+        <div className="hify-glass" style={{ position: "relative", width: 480, borderRadius: 24, padding: "32px 36px", boxShadow: "0 32px 64px -16px rgba(0,0,0,0.2)", animation: "detailPanelIn 260ms cubic-bezier(0.22,1,0.36,1)" }}>
+          <div style={{ fontFamily: mono, fontSize: 9, fontWeight: 800, color: M, textTransform: "uppercase", letterSpacing: "0.18em", marginBottom: 8 }}>Budget Réalisé</div>
+          <div style={{ fontFamily: serif, fontSize: 22, fontWeight: 400, color: W, marginBottom: 16, lineHeight: 1.2 }}>{dept?.name ?? "Sous-direction"}</div>
+
+          {/* 4 budget type inputs */}
+          <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 20 }}>
+            {([
+              { key: "cout_stage",    label: "Frais de stage" },
+              { key: "frais_mission", label: "Frais de mission" },
+              { key: "frais_hebt_rest", label: "Hébergement & restauration" },
+              { key: "frais_formation", label: "Frais de formation" },
+            ] as const).map(({ key, label }, i) => (
+              <div key={key}>
+                <label style={{ fontFamily: mono, fontSize: 9, fontWeight: 800, color: M, textTransform: "uppercase", letterSpacing: "0.12em", display: "block", marginBottom: 5 }}>{label}</label>
+                <div style={{ display: "flex", alignItems: "center", border: `1px solid ${T.border}`, borderRadius: 10, overflow: "hidden", background: T.surface }}>
+                  <input
+                    type="number"
+                    min="0"
+                    value={realBudgets[key]}
+                    onChange={e => setRealBudgets(prev => ({ ...prev, [key]: e.target.value }))}
+                    onKeyDown={e => e.key === "Enter" && confirmReal()}
+                    placeholder="0"
+                    autoFocus={i === 0}
+                    style={{ flex: 1, padding: "10px 14px", border: "none", outline: "none", background: "transparent", fontFamily: mono, fontSize: 14, fontWeight: 700, color: W }}
+                  />
+                  <span style={{ padding: "0 12px", fontFamily: mono, fontSize: 10, fontWeight: 800, color: M }}>DA</span>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Running total */}
+          {(() => {
+            const total = [realBudgets.cout_stage, realBudgets.frais_mission, realBudgets.frais_hebt_rest, realBudgets.frais_formation]
+              .reduce((s, v) => s + (parseFloat(v) || 0), 0);
+            return total > 0 ? (
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 14px", background: T.elevated, borderRadius: 10, marginBottom: 20, border: `1px solid ${T.border}` }}>
+                <span style={{ fontFamily: mono, fontSize: 10, fontWeight: 800, color: M, textTransform: "uppercase", letterSpacing: "0.1em" }}>Total réalisé</span>
+                <span style={{ fontFamily: mono, fontSize: 14, fontWeight: 800, color: W }}>{fmt(total)} DA</span>
+              </div>
+            ) : null;
+          })()}
+
+          <div style={{ display: "flex", gap: 10 }}>
+            <button onClick={() => { setShowRealModal(false); doSave(); }}
+              style={{ flex: 1, padding: "10px 0", borderRadius: 10, border: `1px solid ${T.border}`, background: T.elevated, color: M, fontFamily: mono, fontSize: 10, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.1em", cursor: "pointer" }}>
+              Passer
+            </button>
+            <button onClick={confirmReal}
+              style={{ flex: 2, padding: "10px 0", borderRadius: 10, border: "none", background: "#166534", color: "#fff", fontFamily: mono, fontSize: 10, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.1em", cursor: "pointer" }}>
+              Confirmer
+            </button>
+          </div>
+        </div>
+      </div>
+    )}
     <div style={{ marginTop: 20, borderTop: `1px solid ${BORDER}`, paddingTop: 20, animation: "assignSectionIn 240ms cubic-bezier(0.22,1,0.36,1)" }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14, flexWrap: "wrap", gap: 8 }}>
         <span style={{ fontFamily: mono, fontSize: 9, fontWeight: 800, color: M, textTransform: "uppercase", letterSpacing: "0.18em" }}>
           Assignment · {dept?.name ?? `#${a.department_id}`}
         </span>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <select value={status} onChange={e => handleStatus(e.target.value as AssignmentStatus)} disabled={updSt}
+          <select value={status} onChange={e => setStatus(e.target.value as AssignmentStatus)} disabled={updSt}
             style={{ height: 28, padding: "0 22px 0 8px", borderRadius: 7, border: `1px solid ${cfg.color}44`, background: cfg.bg, color: cfg.color, fontFamily: mono, fontSize: 9, fontWeight: 800, textTransform: "uppercase", cursor: "pointer", appearance: "none", backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")`, backgroundRepeat: "no-repeat", backgroundPosition: "right 6px center" }}>
             {ALL_STATUSES.map(s => <option key={s} value={s}>{STATUS_CFG[s].label}</option>)}
           </select>
+          {isDirty && !updSt && (
+            <button onClick={handleSaveClick}
+              style={{ display: "flex", alignItems: "center", gap: 5, height: 28, padding: "0 12px", borderRadius: 7, border: "none", cursor: "pointer", background: "#166534", color: "#fff", fontFamily: mono, fontSize: 9, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.1em", transition: "opacity 150ms" }}>
+              <Check size={11} /> Save
+            </button>
+          )}
           {updSt && <Loader2 size={12} className="animate-spin" style={{ color: M }} />}
         </div>
       </div>
@@ -401,6 +521,7 @@ const AssignSection: React.FC<{
         );
       })}
     </div>
+    </>
   );
 };
 
@@ -543,9 +664,12 @@ const DetailPanel: React.FC<DetailPanelProps> = ({ instance: inst, employees, hi
               })}
             </div>
 
-            {selAssign && (
-              <AssignSection assignment={selAssign} dept={deptMap.get(selAssign.department_id)} employees={employees.filter(e => e.department_id === selAssign.department_id && e.is_active)} histories={histories.filter(h => h.assignment_id === selAssign.id)} gradeFilter={empGradeFilter} onGradeFilter={setEmpGradeFilter} qc={qc} />
-            )}
+            {selAssign && (() => {
+              const liveAssign = inst.assignments.find(a => a.id === selAssign.id) ?? selAssign;
+              return (
+                <AssignSection key={liveAssign.id} assignment={liveAssign} dept={deptMap.get(liveAssign.department_id)} employees={employees.filter(e => e.department_id === liveAssign.department_id && e.is_active)} histories={histories.filter(h => h.assignment_id === liveAssign.id)} gradeFilter={empGradeFilter} onGradeFilter={setEmpGradeFilter} qc={qc} />
+              );
+            })()}
           </div>
         </div>
       </div>

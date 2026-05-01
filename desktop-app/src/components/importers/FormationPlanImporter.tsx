@@ -1,24 +1,17 @@
 import React, { useRef, useState } from "react";
 import {
-  FileSpreadsheet,
-  Upload,
-  Download,
-  Loader2,
-  CheckCircle2,
-  AlertCircle,
-  Info,
-  Building2,
-  CalendarDays,
-  BookOpen,
+  FileSpreadsheet, Upload, Download, Loader2, CheckCircle2, AlertCircle,
+  Building2, CalendarDays, BookOpen, X, Plus, Circle,
 } from "lucide-react";
 import { Button, Badge, Card } from "@hify/ui";
 import { PlaneFlybyButton } from "../ui/CollectionButtons";
 import CheckDrawButton from "../ui/CheckDrawButton";
 import ReturnButton from "../ui/ReturnButton";
-import { parseFormationPlan, type PlanFormation, type PlanFormationRow } from "../../utils/excel";
+import { parseFormationPlan, type PlanFormation } from "../../utils/excel";
 import { api } from "../../lib/api";
 
-type Stage = "idle" | "preview" | "importing" | "done";
+type Stage = "idle" | "queue" | "importing" | "done";
+type FileStatus = "parsing" | "ready" | "error" | "pending" | "importing" | "done" | "fatal";
 
 interface ImportResult {
   department: { id: number; name: string; created: boolean };
@@ -28,6 +21,19 @@ interface ImportResult {
   assignmentsCreated: number;
   assignmentsSkipped: number;
   errors: string[];
+}
+
+interface QueuedPlan {
+  id: string;
+  fileName: string;
+  plan?: PlanFormation;
+  parseError?: string;
+}
+
+interface FileResult {
+  fileName: string;
+  result?: ImportResult;
+  fatalError?: string;
 }
 
 const T = {
@@ -40,692 +46,467 @@ const T = {
   success: "var(--success, #22c55e)",
 };
 
+// ─── Sub-components ───────────────────────────────────────────────────────────
+
+const QueueCard: React.FC<{ q: QueuedPlan; onRemove: () => void }> = ({ q, onRemove }) => {
+  const isParsing = q.plan === undefined && q.parseError === undefined;
+  const isError = q.parseError !== undefined;
+
+  return (
+    <div style={{
+      display: "flex", alignItems: "center", gap: 12, padding: "12px 16px",
+      border: `1px solid ${isError ? T.error + "44" : T.border}`,
+      borderRadius: 12, background: isError ? T.error + "08" : "rgba(24,22,15,0.015)",
+    }}>
+      {isParsing && <Loader2 size={16} style={{ color: T.muted, flexShrink: 0 }} className="animate-spin" />}
+      {!isParsing && !isError && <CheckCircle2 size={16} style={{ color: T.success, flexShrink: 0 }} />}
+      {isError && <AlertCircle size={16} style={{ color: T.error, flexShrink: 0 }} />}
+
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontSize: 13, fontWeight: 600, color: T.ink, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          {q.fileName}
+        </div>
+        {isParsing && <div style={{ fontSize: 12, color: T.muted }}>Analyse en cours…</div>}
+        {q.plan && (
+          <div style={{ fontSize: 12, color: T.muted }}>
+            {q.plan.departmentName} · {q.plan.year} · {q.plan.formations.length} formation{q.plan.formations.length !== 1 ? "s" : ""}
+            {q.plan.warnings.length > 0 && <span style={{ color: T.error }}> · {q.plan.warnings.length} avert.</span>}
+          </div>
+        )}
+        {isError && <div style={{ fontSize: 12, color: T.error }}>{q.parseError}</div>}
+      </div>
+
+      {!isParsing && (
+        <button
+          onClick={onRemove}
+          style={{ background: "none", border: "none", cursor: "pointer", color: T.muted, padding: 4, borderRadius: 6, display: "flex", flexShrink: 0 }}
+        >
+          <X size={14} />
+        </button>
+      )}
+    </div>
+  );
+};
+
+const ImportStatusRow: React.FC<{ fileName: string; status: FileStatus; isCurrent: boolean; fileProgress: number; label: string }> = ({
+  fileName, status, isCurrent, fileProgress, label,
+}) => (
+  <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+      {status === "pending"   && <Circle size={16} style={{ color: T.border, flexShrink: 0 }} />}
+      {status === "importing" && <Loader2 size={16} style={{ color: T.primary, flexShrink: 0 }} className="animate-spin" />}
+      {status === "done"      && <CheckCircle2 size={16} style={{ color: T.success, flexShrink: 0 }} />}
+      {status === "fatal"     && <AlertCircle size={16} style={{ color: T.error, flexShrink: 0 }} />}
+      <span style={{ fontSize: 13, fontWeight: isCurrent ? 600 : 400, color: isCurrent ? T.ink : T.ink2, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+        {fileName}
+      </span>
+      {isCurrent && label && (
+        <span style={{ fontSize: 11, color: T.muted, flexShrink: 0 }}>{label}</span>
+      )}
+    </div>
+    {isCurrent && (
+      <div style={{ paddingLeft: 26 }}>
+        <div style={{ height: 4, background: "rgba(24,22,15,0.06)", borderRadius: 2, overflow: "hidden" }}>
+          <div style={{ height: "100%", width: `${fileProgress}%`, background: T.primary, transition: "width 0.3s" }} />
+        </div>
+      </div>
+    )}
+  </div>
+);
+
+const ResultCard: React.FC<{ fr: FileResult }> = ({ fr }) => {
+  const r = fr.result;
+  if (!r) {
+    return (
+      <div style={{ padding: "12px 16px", border: `1px solid ${T.error}44`, borderRadius: 12, background: T.error + "08" }}>
+        <div style={{ fontSize: 13, fontWeight: 600, color: T.error, marginBottom: 4 }}>{fr.fileName}</div>
+        <div style={{ fontSize: 12, color: T.error }}>Erreur fatale : {fr.fatalError}</div>
+      </div>
+    );
+  }
+  const ok = r.errors.length === 0;
+  return (
+    <div style={{ padding: "14px 16px", border: `1px solid ${ok ? T.border : T.error + "44"}`, borderRadius: 12, background: ok ? "rgba(24,22,15,0.015)" : T.error + "08" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+        {ok ? <CheckCircle2 size={14} style={{ color: T.success }} /> : <AlertCircle size={14} style={{ color: T.error }} />}
+        <span style={{ fontSize: 13, fontWeight: 600, color: T.ink, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{fr.fileName}</span>
+      </div>
+      <div style={{ fontSize: 12, color: T.ink2, lineHeight: 1.7, paddingLeft: 22 }}>
+        <span style={{ fontWeight: 600 }}>{r.department.name}</span> · {r.year.value}
+        {" · "}{r.trainingsCreated} créée{r.trainingsCreated !== 1 ? "s" : ""} / {r.trainingsReused} réutilisée{r.trainingsReused !== 1 ? "s" : ""}
+        {" · "}{r.assignmentsCreated} affect. créée{r.assignmentsCreated !== 1 ? "s" : ""}
+        {r.assignmentsSkipped > 0 && <>, {r.assignmentsSkipped} ignorée{r.assignmentsSkipped !== 1 ? "s" : ""}</>}
+      </div>
+      {r.errors.length > 0 && (
+        <div style={{ marginTop: 8, paddingLeft: 22, fontSize: 11, color: T.error }}>
+          {r.errors.slice(0, 3).map((e, i) => <div key={i}>• {e}</div>)}
+          {r.errors.length > 3 && <div>… et {r.errors.length - 3} autre{r.errors.length - 3 > 1 ? "s" : ""}</div>}
+        </div>
+      )}
+    </div>
+  );
+};
+
+const SummaryTile: React.FC<{ icon: React.ReactNode; label: string; value: string; hint?: string }> = ({ icon, label, value, hint }) => (
+  <div style={{ border: `1px solid ${T.border}`, borderRadius: 12, padding: "14px 16px", display: "flex", flexDirection: "column", gap: 4, background: "rgba(24,22,15,0.015)" }}>
+    <div style={{ display: "flex", alignItems: "center", gap: 8, color: T.muted, fontSize: 11, textTransform: "uppercase", letterSpacing: "0.1em", fontWeight: 700 }}>{icon}{label}</div>
+    <div style={{ fontSize: 16, fontWeight: 600, color: T.ink, fontFamily: "Instrument Serif" }}>{value}</div>
+    {hint && <div style={{ fontSize: 12, color: T.muted }}>{hint}</div>}
+  </div>
+);
+
+// ─── Main component ───────────────────────────────────────────────────────────
+
 const FormationPlanImporter: React.FC<{ onComplete?: () => void }> = ({ onComplete }) => {
   const [stage, setStage] = useState<Stage>("idle");
-  const [plan, setPlan] = useState<PlanFormation | null>(null);
-  const [parseError, setParseError] = useState<string | null>(null);
+  const [queued, setQueued] = useState<QueuedPlan[]>([]);
   const [dragOver, setDragOver] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const [progressLabel, setProgressLabel] = useState("");
-  const [result, setResult] = useState<ImportResult | null>(null);
+
+  // Import tracking
+  const [importQueue, setImportQueue] = useState<QueuedPlan[]>([]);
+  const [fileStatuses, setFileStatuses] = useState<FileStatus[]>([]);
+  const [importingIndex, setImportingIndex] = useState(0);
+  const [fileProgress, setFileProgress] = useState(0);
+  const [fileProgressLabel, setFileProgressLabel] = useState("");
+  const [results, setResults] = useState<FileResult[]>([]);
+
   const fileRef = useRef<HTMLInputElement>(null);
 
-  async function handleFile(file: File) {
-    setParseError(null);
-    try {
-      const parsed = await parseFormationPlan(file);
-      if (!parsed.departmentName) {
-        setParseError(
-          "Nom de la sous-direction introuvable (cherché dans une ligne « DIRECTION CONCERNEE : … »)."
-        );
-        return;
+  async function processFiles(files: File[]) {
+    const xls = files.filter(f => /\.(xlsx|xls)$/i.test(f.name));
+    if (xls.length === 0) return;
+
+    const entries: QueuedPlan[] = xls.map(f => ({
+      id: Math.random().toString(36).slice(2),
+      fileName: f.name,
+    }));
+
+    setQueued(prev => [...prev, ...entries]);
+    setStage("queue");
+
+    for (let i = 0; i < xls.length; i++) {
+      const id = entries[i].id;
+      try {
+        const parsed = await parseFormationPlan(xls[i]);
+        let parseError: string | undefined;
+        if (!parsed.departmentName) parseError = "Nom de la sous-direction introuvable.";
+        else if (!parsed.year) parseError = "Exercice budgétaire introuvable.";
+        else if (parsed.formations.length === 0) parseError = "Aucune formation détectée.";
+
+        setQueued(prev => prev.map(q => q.id === id
+          ? { ...q, plan: parseError ? undefined : parsed, parseError }
+          : q
+        ));
+      } catch (err) {
+        setQueued(prev => prev.map(q => q.id === id
+          ? { ...q, parseError: `Erreur de lecture : ${err instanceof Error ? err.message : String(err)}` }
+          : q
+        ));
       }
-      if (!parsed.year) {
-        setParseError(
-          "Exercice budgétaire introuvable (cherché dans une ligne « EXERCICE YYYY »)."
-        );
-        return;
-      }
-      if (parsed.formations.length === 0) {
-        setParseError("Aucune formation détectée dans le fichier.");
-        return;
-      }
-      setPlan(parsed);
-      setStage("preview");
-    } catch (err) {
-      setParseError(
-        `Échec de la lecture du fichier : ${err instanceof Error ? err.message : String(err)}`
-      );
     }
   }
 
   function onFileChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const f = e.target.files?.[0];
-    if (f) handleFile(f);
+    const files = Array.from(e.target.files ?? []);
+    if (files.length > 0) processFiles(files);
     e.target.value = "";
   }
 
   function onDrop(e: React.DragEvent) {
     e.preventDefault();
     setDragOver(false);
-    const f = e.dataTransfer.files[0];
-    if (f) handleFile(f);
+    processFiles(Array.from(e.dataTransfer.files));
   }
 
-  async function runImport() {
-    if (!plan || !plan.departmentName || !plan.year) return;
-    setStage("importing");
-    setProgress(0);
+  function removeFromQueue(id: string) {
+    setQueued(prev => {
+      const next = prev.filter(q => q.id !== id);
+      if (next.length === 0) setStage("idle");
+      return next;
+    });
+  }
+
+  async function importOnePlan(plan: PlanFormation, onProgress: (p: number, label: string) => void): Promise<ImportResult> {
     const errors: string[] = [];
 
-    try {
-      // 1. Upsert department
-      setProgressLabel("Sous-direction…");
-      const existingDepts = await api.departments.list();
-      let department = existingDepts.find(
-        (d) => d.name.toLowerCase().trim() === plan.departmentName!.toLowerCase().trim()
-      );
-      let departmentCreated = false;
-      if (!department) {
-        department = await api.departments.create({ name: plan.departmentName });
-        departmentCreated = true;
-      }
-      setProgress(10);
+    onProgress(0, "Sous-direction…");
+    const existingDepts = await api.departments.list();
+    let department = existingDepts.find(d => d.name.toLowerCase().trim() === plan.departmentName!.toLowerCase().trim());
+    const departmentCreated = !department;
+    if (!department) department = await api.departments.create({ name: plan.departmentName! });
+    onProgress(10, "Exercice budgétaire…");
 
-      // 2. Upsert year
-      setProgressLabel("Exercice budgétaire…");
-      const existingYears = await api.years.list();
-      let year = existingYears.find((y) => y.value === plan.year);
-      let yearCreated = false;
-      if (!year) {
-        year = await api.years.create({ value: plan.year });
-        yearCreated = true;
-      }
-      setProgress(20);
+    const existingYears = await api.years.list();
+    let year = existingYears.find(y => y.value === plan.year);
+    const yearCreated = !year;
+    if (!year) year = await api.years.create({ value: plan.year! });
+    onProgress(20, "Formations et affectations…");
 
-      // 3. Upsert trainings + create assignments
-      setProgressLabel("Formations et affectations…");
-      const existingTrainings = await api.trainings.list();
-      const trainingIndex = new Map<string, (typeof existingTrainings)[number]>();
-      for (const t of existingTrainings) {
-        trainingIndex.set(t.title.toLowerCase().trim(), t);
-      }
+    const existingTrainings = await api.trainings.list();
+    const trainingIndex = new Map(existingTrainings.map(t => [t.title.toLowerCase().trim(), t]));
+    const existingAssignments = await api.trainingAssignments.list();
 
-      const existingAssignments = await api.trainingAssignments.list();
+    let trainingsCreated = 0, trainingsReused = 0, assignmentsCreated = 0, assignmentsSkipped = 0;
 
-      let trainingsCreated = 0;
-      let trainingsReused = 0;
-      let assignmentsCreated = 0;
-      let assignmentsSkipped = 0;
-
-      for (let i = 0; i < plan.formations.length; i++) {
-        const f = plan.formations[i];
-        const key = f.title.toLowerCase().trim();
-        try {
-          let training = trainingIndex.get(key);
-          if (!training) {
-            training = await api.trainings.create({
-              title: f.title,
-              category: f.category,
-              is_internal: false,
-              location: f.location,
-            });
-            trainingIndex.set(key, training);
-            trainingsCreated++;
-          } else {
-            trainingsReused++;
-            // Warn if the spreadsheet's section disagrees with the catalog
-            if (training.category !== f.category) {
-              errors.push(
-                `Ligne ${f.row} (${f.title}) : catégorie ignorée (« ${f.category} » dans le fichier, « ${training.category} » dans le catalogue).`
-              );
-            }
+    for (let i = 0; i < plan.formations.length; i++) {
+      const f = plan.formations[i];
+      const key = f.title.toLowerCase().trim();
+      try {
+        let training = trainingIndex.get(key);
+        if (!training) {
+          training = await api.trainings.create({ title: f.title, category: f.category, is_internal: false, location: f.location });
+          trainingIndex.set(key, training);
+          trainingsCreated++;
+        } else {
+          trainingsReused++;
+          if (training.category !== f.category) {
+            errors.push(`Ligne ${f.row} (${f.title}) : catégorie ignorée.`);
           }
+        }
 
-          // Assignments already persisted for this (training, year)
-          const sameInstance = existingAssignments.filter(
-            (a) => a.training_id === training!.id && a.year_id === year!.id
-          );
-
-          // Idempotent: exact (training, year, department) already exists.
-          if (sameInstance.some((a) => a.department_id === department!.id)) {
-            assignmentsSkipped++;
-            setProgress(20 + Math.round(((i + 1) / plan.formations.length) * 80));
-            continue;
-          }
-
-
+        const same = existingAssignments.filter(a => a.training_id === training!.id && a.year_id === year!.id);
+        if (same.some(a => a.department_id === department!.id)) {
+          assignmentsSkipped++;
+        } else {
           const created = await api.trainingAssignments.create({
-            training_id: training.id!,
-            department_id: department.id!,
-            year_id: year.id!,
-            duration_days: f.duration_days,
-            status: "pending",
-            is_reallocated: false,
+            training_id: training.id!, department_id: department.id!, year_id: year.id!,
+            duration_days: f.duration_days, status: "pending", is_reallocated: false,
             budget_override: f.budget_da,
             notes: JSON.stringify({ quota: { cadre: f.quota_cadre, maitrise: f.quota_maitrise, execution: f.quota_execution } }),
           });
           existingAssignments.push(created);
           assignmentsCreated++;
-        } catch (err) {
-          errors.push(
-            `Ligne ${f.row} (${f.title}) : ${err instanceof Error ? err.message : "erreur inconnue"}`
-          );
         }
-        setProgress(20 + Math.round(((i + 1) / plan.formations.length) * 80));
+      } catch (err) {
+        errors.push(`Ligne ${f.row} (${f.title}) : ${err instanceof Error ? err.message : "erreur inconnue"}`);
       }
-
-      setResult({
-        department: { id: department.id!, name: department.name, created: departmentCreated },
-        year: { id: year.id!, value: year.value, created: yearCreated },
-        trainingsCreated,
-        trainingsReused,
-        assignmentsCreated,
-        assignmentsSkipped,
-        errors,
-      });
-      setStage("done");
-      onComplete?.();
-    } catch (err) {
-      errors.push(
-        `Erreur bloquante : ${err instanceof Error ? err.message : String(err)}`
-      );
-      setResult({
-        department: { id: 0, name: plan.departmentName, created: false },
-        year: { id: 0, value: plan.year, created: false },
-        trainingsCreated: 0,
-        trainingsReused: 0,
-        assignmentsCreated: 0,
-        assignmentsSkipped: 0,
-        errors,
-      });
-      setStage("done");
+      onProgress(20 + Math.round(((i + 1) / plan.formations.length) * 80), "Formations et affectations…");
     }
+
+    return {
+      department: { id: department.id!, name: department.name, created: departmentCreated },
+      year: { id: year.id!, value: year.value, created: yearCreated },
+      trainingsCreated, trainingsReused, assignmentsCreated, assignmentsSkipped, errors,
+    };
+  }
+
+  async function runImport() {
+    const valid = queued.filter(q => q.plan != null);
+    if (valid.length === 0) return;
+
+    setImportQueue(valid);
+    const statuses: FileStatus[] = valid.map(() => "pending");
+    setFileStatuses([...statuses]);
+    setStage("importing");
+
+    const fileResults: FileResult[] = [];
+
+    for (let i = 0; i < valid.length; i++) {
+      statuses[i] = "importing";
+      setFileStatuses([...statuses]);
+      setImportingIndex(i);
+      setFileProgress(0);
+      setFileProgressLabel("");
+
+      try {
+        const result = await importOnePlan(valid[i].plan!, (p, label) => {
+          setFileProgress(p);
+          setFileProgressLabel(label);
+        });
+        fileResults.push({ fileName: valid[i].fileName, result });
+        statuses[i] = "done";
+      } catch (err) {
+        fileResults.push({ fileName: valid[i].fileName, fatalError: err instanceof Error ? err.message : String(err) });
+        statuses[i] = "fatal";
+      }
+      setFileStatuses([...statuses]);
+    }
+
+    setResults(fileResults);
+    setStage("done");
+    onComplete?.();
   }
 
   function reset() {
     setStage("idle");
-    setPlan(null);
-    setParseError(null);
-    setProgress(0);
-    setProgressLabel("");
-    setResult(null);
+    setQueued([]);
+    setImportQueue([]);
+    setFileStatuses([]);
+    setImportingIndex(0);
+    setFileProgress(0);
+    setFileProgressLabel("");
+    setResults([]);
   }
 
-  function downloadExampleTemplate() {
-    // Light placeholder — downloads the guide rather than a binary template.
-    const a = document.createElement("a");
-    a.href = "/EXCEL_IMPORT_GUIDE.md";
-    a.download = "Guide_Plan_Formation.md";
-    a.click();
-  }
+  const validCount = queued.filter(q => q.plan != null).length;
+  const parsingCount = queued.filter(q => !q.plan && !q.parseError).length;
 
-  const specific = plan?.formations.filter((f) => f.category === "specific") ?? [];
-  const common = plan?.formations.filter((f) => f.category === "common") ?? [];
+  const DropZone: React.FC<{ compact?: boolean }> = ({ compact }) => (
+    <div
+      style={{
+        border: `${compact ? 1 : 2}px dashed ${dragOver ? T.primary : T.border}`,
+        borderRadius: compact ? 12 : 16,
+        padding: compact ? "14px 20px" : "60px 40px",
+        textAlign: "center", cursor: "pointer", transition: "all 0.2s",
+        background: dragOver ? "rgba(24,22,15,0.02)" : "transparent",
+        display: compact ? "flex" : undefined,
+        alignItems: compact ? "center" : undefined,
+        justifyContent: compact ? "center" : undefined,
+        gap: compact ? 8 : undefined,
+      }}
+      onClick={() => fileRef.current?.click()}
+      onDragOver={e => { e.preventDefault(); setDragOver(true); }}
+      onDragLeave={() => setDragOver(false)}
+      onDrop={onDrop}
+    >
+      {compact ? (
+        <>
+          <Plus size={14} style={{ color: T.muted }} />
+          <span style={{ fontSize: 13, color: T.muted, fontWeight: 500 }}>Ajouter d'autres fichiers</span>
+        </>
+      ) : (
+        <>
+          <div style={{ width: 64, height: 64, borderRadius: "50%", background: "rgba(24,22,15,0.03)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 20px", color: T.muted }}>
+            <Upload size={32} />
+          </div>
+          <h4 style={{ margin: "0 0 8px", fontSize: 16, fontWeight: 600 }}>Cliquez ou glissez vos fichiers</h4>
+          <p style={{ margin: 0, fontSize: 14, color: T.muted }}>Format « Budget Annuel de Formation » (.xlsx / .xls) — plusieurs fichiers acceptés</p>
+          <div style={{ marginTop: 24, display: "flex", justifyContent: "center", gap: 8, flexWrap: "wrap" }}>
+            <Badge variant="secondary">Sous-direction</Badge>
+            <Badge variant="secondary">Exercice</Badge>
+            <Badge variant="secondary">Formations</Badge>
+            <Badge variant="secondary">Multi-fichiers</Badge>
+          </div>
+        </>
+      )}
+    </div>
+  );
+
+  // Aggregate totals for done screen
+  const totals = results.reduce(
+    (acc, fr) => ({
+      files: acc.files + 1,
+      formations: acc.formations + (fr.result?.trainingsCreated ?? 0),
+      assignments: acc.assignments + (fr.result?.assignmentsCreated ?? 0),
+      errors: acc.errors + (fr.result?.errors.length ?? 0) + (fr.fatalError ? 1 : 0),
+    }),
+    { files: 0, formations: 0, assignments: 0, errors: 0 }
+  );
 
   return (
     <Card style={{ padding: 0, overflow: "hidden", border: `1px solid ${T.border}` }}>
       {/* Header */}
-      <div
-        style={{
-          padding: "24px 32px",
-          borderBottom: `1px solid ${T.border}`,
-          background: "rgba(24,22,15,0.02)",
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 16,
-          }}
-        >
+      <div style={{ padding: "24px 32px", borderBottom: `1px solid ${T.border}`, background: "rgba(24,22,15,0.02)" }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
-            <div
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: 12,
-                background: "rgba(24,22,15,0.05)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                color: T.primary,
-              }}
-            >
+            <div style={{ width: 40, height: 40, borderRadius: 12, background: "rgba(24,22,15,0.05)", display: "flex", alignItems: "center", justifyContent: "center", color: T.primary }}>
               <FileSpreadsheet size={20} />
             </div>
             <div style={{ minWidth: 0 }}>
-              <h3
-                style={{
-                  margin: 0,
-                  fontFamily: "Instrument Serif",
-                  fontSize: 24,
-                  fontWeight: 400,
-                }}
-              >
-                Import Plan de Formation
-              </h3>
+              <h3 style={{ margin: 0, fontFamily: "Instrument Serif", fontSize: 24, fontWeight: 400 }}>Import Plan de Formation</h3>
               <p style={{ margin: 0, fontSize: 13, color: T.muted }}>
-                Un seul fichier Excel&nbsp;: sous-direction, exercice, catalogue & affectations.
+                {stage === "queue"
+                  ? `${queued.length} fichier${queued.length !== 1 ? "s" : ""} en file${parsingCount > 0 ? ` · ${parsingCount} en cours d'analyse` : ""}`
+                  : "Plusieurs fichiers Excel acceptés simultanément."}
               </p>
             </div>
           </div>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={downloadExampleTemplate}
-            leftIcon={<Download size={14} />}
-          >
+          <Button variant="secondary" size="sm" onClick={() => { const a = document.createElement("a"); a.href = "/EXCEL_IMPORT_GUIDE.md"; a.download = "Guide_Plan_Formation.md"; a.click(); }} leftIcon={<Download size={14} />}>
             Guide
           </Button>
         </div>
       </div>
 
+      {/* Hidden input — always present */}
+      <input ref={fileRef} type="file" accept=".xlsx,.xls" multiple style={{ display: "none" }} onChange={onFileChange} />
+
       {/* Content */}
       <div style={{ padding: 32 }}>
-        {stage === "idle" && (
-          <>
-            <div
-              style={{
-                border: `2px dashed ${dragOver ? T.primary : T.border}`,
-                borderRadius: 16,
-                padding: "60px 40px",
-                textAlign: "center",
-                cursor: "pointer",
-                transition: "all 0.2s",
-                background: dragOver ? "rgba(24,22,15,0.02)" : "transparent",
-              }}
-              onClick={() => fileRef.current?.click()}
-              onDragOver={(e) => {
-                e.preventDefault();
-                setDragOver(true);
-              }}
-              onDragLeave={() => setDragOver(false)}
-              onDrop={onDrop}
-            >
-              <input
-                ref={fileRef}
-                type="file"
-                accept=".xlsx,.xls"
-                style={{ display: "none" }}
-                onChange={onFileChange}
+
+        {/* ── IDLE ── */}
+        {stage === "idle" && <DropZone />}
+
+        {/* ── QUEUE ── */}
+        {stage === "queue" && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            {queued.map(q => <QueueCard key={q.id} q={q} onRemove={() => removeFromQueue(q.id)} />)}
+
+            <DropZone compact />
+
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 12, paddingTop: 8 }}>
+              <ReturnButton onClick={reset} label="Annuler" />
+              <CheckDrawButton
+                onClick={() => { if (validCount > 0 && parsingCount === 0) runImport(); }}
+                label={parsingCount > 0 ? "Analyse en cours…" : `Importer ${validCount} fichier${validCount !== 1 ? "s" : ""}`}
               />
-              <div
-                style={{
-                  width: 64,
-                  height: 64,
-                  borderRadius: "50%",
-                  background: "rgba(24,22,15,0.03)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  margin: "0 auto 20px",
-                  color: T.muted,
-                }}
-              >
-                <Upload size={32} />
-              </div>
-              <h4 style={{ margin: "0 0 8px", fontSize: 16, fontWeight: 600 }}>
-                Cliquez ou glissez un fichier
-              </h4>
-              <p style={{ margin: 0, fontSize: 14, color: T.muted }}>
-                Format « Budget Annuel de Formation » (.xlsx / .xls)
+            </div>
+
+            {queued.some(q => q.parseError) && (
+              <p style={{ margin: 0, fontSize: 12, color: T.error, textAlign: "center" }}>
+                {queued.filter(q => q.parseError).length} fichier{queued.filter(q => q.parseError).length > 1 ? "s" : ""} en erreur — retirez-les ou corrigez-les avant d'importer.
               </p>
-              <div
-                style={{
-                  marginTop: 24,
-                  display: "flex",
-                  justifyContent: "center",
-                  gap: 8,
-                  flexWrap: "wrap",
-                }}
-              >
-                <Badge variant="secondary">Sous-direction</Badge>
-                <Badge variant="secondary">Exercice</Badge>
-                <Badge variant="secondary">Formations</Badge>
-                <Badge variant="secondary">Affectations</Badge>
-              </div>
-            </div>
-
-            {parseError && (
-              <div
-                style={{
-                  marginTop: 16,
-                  padding: "12px 16px",
-                  borderRadius: 12,
-                  background: "rgba(239, 68, 68, 0.08)",
-                  color: T.error,
-                  fontSize: 13,
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 8,
-                }}
-              >
-                <AlertCircle size={16} /> {parseError}
-              </div>
             )}
-          </>
-        )}
-
-        {stage === "preview" && plan && (
-          <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-            {/* Summary chips */}
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-                gap: 12,
-              }}
-            >
-              <SummaryTile
-                icon={<Building2 size={18} />}
-                label="Sous-direction"
-                value={plan.departmentName ?? "—"}
-              />
-              <SummaryTile
-                icon={<CalendarDays size={18} />}
-                label="Exercice"
-                value={plan.year ? String(plan.year) : "—"}
-              />
-              <SummaryTile
-                icon={<BookOpen size={18} />}
-                label="Formations détectées"
-                value={`${plan.formations.length}`}
-                hint={`${specific.length} spécifique · ${common.length} commune`}
-              />
-            </div>
-
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                flexWrap: "wrap",
-                gap: 12,
-              }}
-            >
-              <div style={{ display: "flex", gap: 12 }}>
-                <Badge style={{ background: T.success + "20", color: T.success }}>
-                  {plan.formations.length} formations prêtes
-                </Badge>
-                {plan.warnings.length > 0 && (
-                  <Badge style={{ background: T.error + "20", color: T.error }}>
-                    {plan.warnings.length} avertissements
-                  </Badge>
-                )}
-              </div>
-              <div style={{ display: "flex", gap: 12 }}>
-                <ReturnButton onClick={reset} label="Annuler" />
-                <CheckDrawButton onClick={runImport} label="Démarrer l'importation" />
-              </div>
-            </div>
-
-            {plan.warnings.length > 0 && (
-              <div
-                style={{
-                  background: "rgba(239, 68, 68, 0.05)",
-                  border: `1px solid ${T.error}22`,
-                  borderRadius: 12,
-                  padding: 16,
-                }}
-              >
-                <div
-                  style={{
-                    fontSize: 11,
-                    fontWeight: 700,
-                    color: T.error,
-                    marginBottom: 8,
-                    textTransform: "uppercase",
-                    letterSpacing: "0.1em",
-                  }}
-                >
-                  Avertissements
-                </div>
-                <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12, color: T.error }}>
-                  {plan.warnings.map((w, i) => (
-                    <li key={i}>{w}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            <FormationSection
-              label="Formations spécifiques"
-              rows={specific}
-              category="specific"
-            />
-            <FormationSection label="Formations communes" rows={common} category="common" />
           </div>
         )}
 
+        {/* ── IMPORTING ── */}
         {stage === "importing" && (
-          <div style={{ textAlign: "center", padding: "40px 0" }}>
-            <Loader2
-              className="animate-spin"
-              size={48}
-              style={{ color: T.primary, margin: "0 auto 24px" }}
-            />
-            <h4 style={{ margin: "0 0 12px", fontSize: 18, fontWeight: 600 }}>
-              Importation en cours…
-            </h4>
-            {progressLabel && (
-              <p style={{ fontSize: 13, color: T.muted, margin: "0 0 12px" }}>{progressLabel}</p>
-            )}
-            <div style={{ maxWidth: 300, margin: "0 auto" }}>
-              <div
-                style={{
-                  height: 8,
-                  width: "100%",
-                  background: "rgba(24,22,15,0.05)",
-                  borderRadius: 4,
-                  overflow: "hidden",
-                  marginBottom: 8,
-                }}
-              >
-                <div
-                  style={{
-                    height: "100%",
-                    width: `${progress}%`,
-                    background: T.primary,
-                    transition: "width 0.3s",
-                  }}
-                />
-              </div>
-              <div style={{ fontSize: 12, color: T.muted }}>{progress}% complété</div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            <div style={{ textAlign: "center", marginBottom: 8 }}>
+              <Loader2 size={40} style={{ color: T.primary, margin: "0 auto 16px" }} className="animate-spin" />
+              <h4 style={{ margin: "0 0 4px", fontSize: 18, fontWeight: 600 }}>Importation en cours</h4>
+              <p style={{ margin: 0, fontSize: 13, color: T.muted }}>
+                Fichier {importingIndex + 1} sur {importQueue.length}
+              </p>
             </div>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: 10, padding: "20px 0", borderTop: `1px solid ${T.border}`, borderBottom: `1px solid ${T.border}` }}>
+              {importQueue.map((q, i) => (
+                <ImportStatusRow
+                  key={q.id}
+                  fileName={q.fileName}
+                  status={fileStatuses[i] ?? "pending"}
+                  isCurrent={i === importingIndex}
+                  fileProgress={fileProgress}
+                  label={fileProgressLabel}
+                />
+              ))}
+            </div>
+
+            <div style={{ textAlign: "center", fontSize: 12, color: T.muted }}>{fileProgress}% pour le fichier en cours</div>
           </div>
         )}
 
-        {stage === "done" && result && (
-          <div style={{ textAlign: "center" }}>
-            <div
-              style={{
-                width: 64,
-                height: 64,
-                borderRadius: "50%",
-                background:
-                  result.errors.length === 0
-                    ? "rgba(34, 197, 94, 0.1)"
-                    : "rgba(239, 68, 68, 0.1)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                margin: "0 auto 24px",
-              }}
-            >
-              {result.errors.length === 0 ? (
-                <CheckCircle2 size={32} style={{ color: T.success }} />
-              ) : (
-                <Info size={32} style={{ color: T.primary }} />
-              )}
-            </div>
-            <h4 style={{ margin: "0 0 8px", fontSize: 20, fontWeight: 600 }}>
-              Importation Terminée
-            </h4>
-            <div
-              style={{
-                margin: "0 auto 24px",
-                maxWidth: 480,
-                color: T.ink2,
-                fontSize: 14,
-                lineHeight: 1.7,
-              }}
-            >
-              <div>
-                Sous-direction&nbsp;: <strong>{result.department.name}</strong>{" "}
-                {result.department.created ? (
-                  <Badge style={{ background: T.success + "20", color: T.success }}>
-                    créée
-                  </Badge>
-                ) : (
-                  <Badge variant="secondary">existante</Badge>
-                )}
+        {/* ── DONE ── */}
+        {stage === "done" && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+            <div style={{ textAlign: "center" }}>
+              <div style={{ width: 64, height: 64, borderRadius: "50%", background: totals.errors === 0 ? "rgba(34,197,94,0.1)" : "rgba(239,68,68,0.1)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 16px" }}>
+                {totals.errors === 0
+                  ? <CheckCircle2 size={32} style={{ color: T.success }} />
+                  : <AlertCircle size={32} style={{ color: T.error }} />}
               </div>
-              <div>
-                Exercice&nbsp;: <strong>{result.year.value}</strong>{" "}
-                {result.year.created ? (
-                  <Badge style={{ background: T.success + "20", color: T.success }}>
-                    créé
-                  </Badge>
-                ) : (
-                  <Badge variant="secondary">existant</Badge>
-                )}
-              </div>
-              <div style={{ marginTop: 8 }}>
-                {result.trainingsCreated} formation{result.trainingsCreated > 1 ? "s" : ""}{" "}
-                ajoutée{result.trainingsCreated > 1 ? "s" : ""} au catalogue
-                {result.trainingsReused > 0 && (
-                  <>, {result.trainingsReused} réutilisée{result.trainingsReused > 1 ? "s" : ""}</>
-                )}
-                .
-              </div>
-              <div>
-                {result.assignmentsCreated} affectation{result.assignmentsCreated > 1 ? "s" : ""}{" "}
-                créée{result.assignmentsCreated > 1 ? "s" : ""} pour cette sous-direction
-                {result.assignmentsSkipped > 0 && (
-                  <>, {result.assignmentsSkipped} déjà existante{result.assignmentsSkipped > 1 ? "s" : ""} ignorée{result.assignmentsSkipped > 1 ? "s" : ""}</>
-                )}
-                .
-              </div>
+              <h4 style={{ margin: "0 0 4px", fontSize: 20, fontWeight: 600 }}>Importation terminée</h4>
             </div>
 
-            {result.errors.length > 0 && (
-              <div
-                style={{
-                  textAlign: "left",
-                  background: "rgba(239, 68, 68, 0.05)",
-                  padding: 16,
-                  borderRadius: 12,
-                  marginBottom: 24,
-                  maxHeight: 200,
-                  overflow: "auto",
-                }}
-              >
-                <div
-                  style={{
-                    fontSize: 12,
-                    fontWeight: 700,
-                    color: T.error,
-                    marginBottom: 8,
-                    textTransform: "uppercase",
-                    letterSpacing: "0.1em",
-                  }}
-                >
-                  Erreurs d'importation
-                </div>
-                {result.errors.map((err, i) => (
-                  <div key={i} style={{ fontSize: 12, color: T.error, marginBottom: 4 }}>
-                    • {err}
-                  </div>
-                ))}
-              </div>
-            )}
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10 }}>
+              <SummaryTile icon={<FileSpreadsheet size={16} />} label="Fichiers traités" value={String(totals.files)} />
+              <SummaryTile icon={<BookOpen size={16} />} label="Formations créées" value={String(totals.formations)} />
+              <SummaryTile icon={<Building2 size={16} />} label="Affectations créées" value={String(totals.assignments)} />
+              {totals.errors > 0 && <SummaryTile icon={<AlertCircle size={16} />} label="Erreurs" value={String(totals.errors)} />}
+            </div>
 
-            <PlaneFlybyButton onClick={reset} label="Importer un autre fichier" />
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              {results.map((fr, i) => <ResultCard key={i} fr={fr} />)}
+            </div>
+
+            <div style={{ textAlign: "center", paddingTop: 8 }}>
+              <PlaneFlybyButton onClick={reset} label="Importer d'autres fichiers" />
+            </div>
           </div>
         )}
       </div>
     </Card>
-  );
-};
-
-const SummaryTile: React.FC<{
-  icon: React.ReactNode;
-  label: string;
-  value: string;
-  hint?: string;
-}> = ({ icon, label, value, hint }) => (
-  <div
-    style={{
-      border: `1px solid ${T.border}`,
-      borderRadius: 12,
-      padding: "14px 16px",
-      display: "flex",
-      flexDirection: "column",
-      gap: 4,
-      background: "rgba(24,22,15,0.015)",
-    }}
-  >
-    <div style={{ display: "flex", alignItems: "center", gap: 8, color: T.muted, fontSize: 11, textTransform: "uppercase", letterSpacing: "0.1em", fontWeight: 700 }}>
-      {icon}
-      {label}
-    </div>
-    <div style={{ fontSize: 16, fontWeight: 600, color: T.ink, fontFamily: "Instrument Serif" }}>
-      {value}
-    </div>
-    {hint && <div style={{ fontSize: 12, color: T.muted }}>{hint}</div>}
-  </div>
-);
-
-const FormationSection: React.FC<{
-  label: string;
-  rows: PlanFormationRow[];
-  category: "specific" | "common";
-}> = ({ label, rows, category }) => {
-  if (rows.length === 0) return null;
-  const categoryColor = category === "specific" ? "#b45309" : "#0369a1";
-  return (
-    <div>
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 10,
-          marginBottom: 10,
-        }}
-      >
-        <div
-          style={{
-            width: 8,
-            height: 8,
-            borderRadius: "50%",
-            background: categoryColor,
-          }}
-        />
-        <h5 style={{ margin: 0, fontSize: 13, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em", color: T.ink2 }}>
-          {label}
-        </h5>
-        <Badge variant="secondary">{rows.length}</Badge>
-      </div>
-      <div
-        style={{
-          border: `1px solid ${T.border}`,
-          borderRadius: 12,
-          overflow: "hidden",
-        }}
-      >
-        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
-          <thead style={{ background: "rgba(24,22,15,0.02)" }}>
-            <tr>
-              <th style={{ textAlign: "left", padding: "10px 16px", borderBottom: `1px solid ${T.border}`, color: T.muted, fontSize: 11, textTransform: "uppercase", letterSpacing: "0.1em" }}>Ligne</th>
-              <th style={{ textAlign: "left", padding: "10px 16px", borderBottom: `1px solid ${T.border}`, color: T.muted, fontSize: 11, textTransform: "uppercase", letterSpacing: "0.1em" }}>Formation</th>
-              <th style={{ textAlign: "left", padding: "10px 16px", borderBottom: `1px solid ${T.border}`, color: T.muted, fontSize: 11, textTransform: "uppercase", letterSpacing: "0.1em" }}>Lieu</th>
-              <th style={{ textAlign: "right", padding: "10px 16px", borderBottom: `1px solid ${T.border}`, color: "#1d4ed8", fontSize: 11, textTransform: "uppercase", letterSpacing: "0.1em" }}>C</th>
-              <th style={{ textAlign: "right", padding: "10px 16px", borderBottom: `1px solid ${T.border}`, color: "#7c3aed", fontSize: 11, textTransform: "uppercase", letterSpacing: "0.1em" }}>M</th>
-              <th style={{ textAlign: "right", padding: "10px 16px", borderBottom: `1px solid ${T.border}`, color: "#166534", fontSize: 11, textTransform: "uppercase", letterSpacing: "0.1em" }}>E</th>
-              <th style={{ textAlign: "right", padding: "10px 16px", borderBottom: `1px solid ${T.border}`, color: T.muted, fontSize: 11, textTransform: "uppercase", letterSpacing: "0.1em" }}>Durée</th>
-              <th style={{ textAlign: "right", padding: "10px 16px", borderBottom: `1px solid ${T.border}`, color: T.muted, fontSize: 11, textTransform: "uppercase", letterSpacing: "0.1em" }}>Budget DA</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r, i) => (
-              <tr key={i} style={{ borderBottom: i === rows.length - 1 ? "none" : `1px solid ${T.border}` }}>
-                <td style={{ padding: "10px 16px", color: T.muted }}>{r.row}</td>
-                <td style={{ padding: "10px 16px", fontWeight: 500 }}>{r.title}</td>
-                <td style={{ padding: "10px 16px" }}>{r.location ?? "—"}</td>
-                <td style={{ padding: "10px 16px", textAlign: "right", color: "#1d4ed8", fontWeight: 700 }}>{r.quota_cadre || "—"}</td>
-                <td style={{ padding: "10px 16px", textAlign: "right", color: "#7c3aed", fontWeight: 700 }}>{r.quota_maitrise || "—"}</td>
-                <td style={{ padding: "10px 16px", textAlign: "right", color: "#166534", fontWeight: 700 }}>{r.quota_execution || "—"}</td>
-                <td style={{ padding: "10px 16px", textAlign: "right" }}>{r.duration_days} j</td>
-                <td style={{ padding: "10px 16px", textAlign: "right", color: T.muted }}>{r.budget_da ? new Intl.NumberFormat("fr-DZ").format(r.budget_da) : "—"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
   );
 };
 

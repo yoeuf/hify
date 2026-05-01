@@ -88,7 +88,12 @@ const PersonnelImporter: React.FC<{ onComplete?: () => void }> = ({ onComplete }
       const existingEmployees = await api.employees.list();
       const existingMap = new Map(existingEmployees.map(e => [e.name.toLowerCase().trim(), e]));
 
+      const departments = await api.departments.list();
+      departments.sort((a, b) => (Number(a.id) || 0) - (Number(b.id) || 0));
       const deptNameMap = new Map(departments.map(d => [d.name.toLowerCase().trim(), d.id]));
+      const deptIdSet = new Set(departments.map(d => Number(d.id)));
+      // 1-based index map: Excel ID 1 → first department, 2 → second, etc.
+      const deptByIndex = new Map(departments.map((d, i) => [i + 1, Number(d.id)]));
 
       for (let i = 0; i < plan.rows.length; i++) {
         const row = plan.rows[i];
@@ -97,12 +102,19 @@ const PersonnelImporter: React.FC<{ onComplete?: () => void }> = ({ onComplete }
 
         try {
           const existing = existingMap.get(key);
-          
-          // Smart department resolution: if ID is missing but we have a name (sub_department), try to match it
+
           let resolvedDeptId = row.department_id;
-          if (!resolvedDeptId && row.sub_department) {
-            const match = deptNameMap.get(row.sub_department.toLowerCase().trim());
-            if (match) resolvedDeptId = Number(match);
+          if (resolvedDeptId) {
+            if (!deptIdSet.has(resolvedDeptId)) {
+              // ID not in DB — treat as 1-based position in sorted departments list
+              resolvedDeptId = deptByIndex.get(resolvedDeptId);
+            }
+          } else {
+            const lookup = (row.direction_raw || row.sub_department || "").toLowerCase().trim();
+            if (lookup) {
+              const match = deptNameMap.get(lookup);
+              if (match) resolvedDeptId = Number(match);
+            }
           }
 
           if (existing) {
@@ -301,7 +313,7 @@ const PersonnelImporter: React.FC<{ onComplete?: () => void }> = ({ onComplete }
                     <tr key={i} style={{ borderBottom: `1px solid ${T.border}` }}>
                       <td style={{ padding: 12 }}>{r.name}</td>
                       <td style={{ padding: 12 }}><Badge variant="secondary">{r.grade}</Badge></td>
-                      <td style={{ padding: 12, color: T.muted }}>{r.sub_department || "—"}</td>
+                      <td style={{ padding: 12, color: T.muted }}>{r.department_id ?? r.sub_department ?? "—"}</td>
                       <td style={{ padding: 12, color: T.muted }}>{r.metadata?.job_title || "—"}</td>
                     </tr>
                   ))}
