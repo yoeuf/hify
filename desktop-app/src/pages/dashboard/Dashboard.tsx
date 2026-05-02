@@ -1,8 +1,8 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, LayoutDashboard } from "lucide-react";
 import { api } from "../../lib/api";
 import { T, serif, sans } from "../../lib/tokens";
-import type { Year } from "@hify/shared";
 import { TrainingSection } from "./sections/TrainingSection";
 import { RecurringSection } from "./sections/RecurringSection";
 import { SessionsSection } from "./sections/SessionsSection";
@@ -11,25 +11,23 @@ import { PeopleSection } from "./sections/PeopleSection";
 const CURRENT_YEAR = new Date().getFullYear();
 
 export default function Dashboard() {
-  const [years, setYears] = useState<Year[]>([]);
-  const [selectedYear, setSelectedYear] = useState<Year | null>(null);
-  const [loading, setLoading] = useState(true);
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    api.years.list().then((ys) => {
-      const sorted = [...ys].sort((a, b) => a.value - b.value);
-      setYears(sorted);
-      const current = sorted.find((y) => y.value === CURRENT_YEAR) ?? sorted[sorted.length - 1] ?? null;
-      setSelectedYear(current);
-    }).finally(() => setLoading(false));
-  }, []);
+  // Data is already in cache from AppLoader — this just reads it
+  const { data: yearList = [] } = useQuery({
+    queryKey: ["years"],
+    queryFn: api.years.list,
+  });
+  const years = [...yearList].sort((a, b) => a.value - b.value);
+  const defaultYear = years.find((y) => y.value === CURRENT_YEAR) ?? years[years.length - 1] ?? null;
+  const [selectedYear, setSelectedYear] = useState<typeof defaultYear>(null);
+  const resolvedYear = selectedYear ?? defaultYear;
 
   const scroll = (dir: -1 | 1) => {
     scrollRef.current?.scrollBy({ left: dir * 160, behavior: "smooth" });
   };
 
-  const isCurrentYear = selectedYear?.value === CURRENT_YEAR;
+  const isCurrentYear = resolvedYear?.value === CURRENT_YEAR;
 
   return (
     <div style={{ minHeight: "100vh", paddingBottom: 80 }}>
@@ -46,7 +44,7 @@ export default function Dashboard() {
           </div>
 
           {/* Year selector */}
-          {!loading && years.length > 0 && (
+          {years.length > 0 && (
             <div style={{
               display: "flex", alignItems: "center", gap: 6,
               background: T.surface,
@@ -64,7 +62,7 @@ export default function Dashboard() {
                 }}
               >
                 {years.map((y) => {
-                  const active = selectedYear?.id === y.id;
+                  const active = resolvedYear?.id === y.id;
                   return (
                     <button
                       key={y.id}
@@ -99,12 +97,12 @@ export default function Dashboard() {
           )}
         </div>
 
-        {selectedYear && (
+        {resolvedYear && (
           <div style={{ marginTop: 16, display: "flex", alignItems: "center", gap: 10 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
               <LayoutDashboard size={13} style={{ color: T.muted }} />
               <span style={{ fontFamily: sans, fontSize: 13, color: T.ink2 }}>
-                Données pour l'exercice <strong>{selectedYear.value}</strong>
+                Données pour l'exercice <strong>{resolvedYear.value}</strong>
               </span>
             </div>
             {isCurrentYear && (
@@ -123,16 +121,14 @@ export default function Dashboard() {
       </div>
 
       {/* Sections */}
-      {loading ? (
-        <LoadingState />
-      ) : !selectedYear ? (
+      {!resolvedYear ? (
         <NoYears />
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-          <TrainingSection yearId={selectedYear.id!} />
+          <TrainingSection yearId={resolvedYear.id!} />
           <RecurringSection />
           <SessionsSection />
-          <PeopleSection yearValue={selectedYear.value} />
+          <PeopleSection yearValue={resolvedYear.value} />
         </div>
       )}
     </div>
@@ -155,23 +151,6 @@ function NavArrow({ dir, onClick }: { dir: "left" | "right"; onClick: () => void
     >
       {dir === "left" ? <ChevronLeft size={15} /> : <ChevronRight size={15} />}
     </button>
-  );
-}
-
-function LoadingState() {
-  return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-      {[180, 320, 200, 240].map((h, i) => (
-        <div key={i} style={{
-          height: h, borderRadius: 20,
-          background: T.primary,
-          border: `1px solid ${T.border}`,
-          animation: "pulse 1.5s ease-in-out infinite",
-          animationDelay: `${i * 100}ms`,
-        }} />
-      ))}
-      <style>{`@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }`}</style>
-    </div>
   );
 }
 

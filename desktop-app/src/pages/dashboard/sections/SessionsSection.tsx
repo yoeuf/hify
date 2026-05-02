@@ -1,9 +1,11 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { CalendarClock, Clock, User2, Calendar } from "lucide-react";
 import { api } from "../../../lib/api";
 import { T, serif, sans, mono } from "../../../lib/tokens";
-import type { Session, RecurringProgram, Teacher } from "@hify/shared";
 import { Section } from "./TrainingSection";
+
+const STALE = 5 * 60 * 1000;
 
 const TODAY = new Date().toISOString().slice(0, 10);
 
@@ -21,22 +23,10 @@ function formatDate(d: string) {
 }
 
 export function SessionsSection() {
-  const [sessions, setSessions] = useState<Session[]>([]);
-  const [programs, setPrograms] = useState<RecurringProgram[]>([]);
-  const [teachers, setTeachers] = useState<Teacher[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    Promise.all([
-      api.sessions.list(),
-      api.recurringPrograms.list(),
-      api.teachers.list(),
-    ]).then(([sess, progs, tchs]) => {
-      setSessions(sess);
-      setPrograms(progs);
-      setTeachers(tchs);
-    }).finally(() => setLoading(false));
-  }, []);
+  const { data: sessions  = [], isLoading: l1 } = useQuery({ queryKey: ["sessions"],          queryFn: api.sessions.list,          staleTime: STALE });
+  const { data: programs  = [], isLoading: l2 } = useQuery({ queryKey: ["recurring-programs"], queryFn: api.recurringPrograms.list, staleTime: STALE });
+  const { data: teachers  = [], isLoading: l3 } = useQuery({ queryKey: ["teachers"],           queryFn: api.teachers.list,          staleTime: STALE });
+  const loading = l1 || l2 || l3;
 
   const progMap = useMemo(() => new Map(programs.map((p) => [p.id!, p])), [programs]);
   const teacherMap = useMemo(() => new Map(teachers.map((t) => [t.id!, t])), [teachers]);

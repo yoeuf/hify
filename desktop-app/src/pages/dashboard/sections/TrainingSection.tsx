@@ -1,8 +1,10 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
+import { useQuery } from "@tanstack/react-query";
 import { BookOpen, CheckCircle2, Clock, AlertTriangle, XCircle, Zap } from "lucide-react";
 import { api } from "../../../lib/api";
 import { T, serif, sans, mono } from "../../../lib/tokens";
-import type { TrainingAssignment } from "@hify/shared";
+
+const STALE = 5 * 60 * 1000;
 
 const STATUS_META: Record<string, { label: string; color: string; icon: React.ReactNode }> = {
   pending:   { label: "En attente",  color: "#f59e0b", icon: <Clock size={12} /> },
@@ -14,14 +16,12 @@ const STATUS_META: Record<string, { label: string; color: string; icon: React.Re
 };
 
 export function TrainingSection({ yearId }: { yearId: number }) {
-  const [assignments, setAssignments] = useState<TrainingAssignment[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    api.trainingAssignments.list()
-      .then((all) => setAssignments(all.filter((a) => a.year_id === yearId)))
-      .finally(() => setLoading(false));
-  }, [yearId]);
+  const { data: all = [], isLoading: loading } = useQuery({
+    queryKey: ["training-assignments"],
+    queryFn: api.trainingAssignments.list,
+    staleTime: STALE,
+  });
+  const assignments = all.filter((a) => a.year_id === yearId);
 
   const total = assignments.length;
   const completed = assignments.filter((a) => a.status === "completed").length;

@@ -1,10 +1,12 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { UserPlus, Monitor, ShieldCheck } from "lucide-react";
 import { api } from "../../../lib/api";
 import { useAuthStore } from "../../../store/auth";
 import { T, serif, sans, mono } from "../../../lib/tokens";
-import type { Employee } from "@hify/shared";
 import { Section } from "./TrainingSection";
+
+const STALE = 5 * 60 * 1000;
 
 interface WebUser {
   id: number;
@@ -29,23 +31,31 @@ function formatTs(ts: string | null) {
 }
 
 export function PeopleSection({ yearValue }: { yearValue: number }) {
-  const [employees, setEmployees] = useState<Employee[]>([]);
-  const [webUsers, setWebUsers] = useState<WebUser[]>([]);
-  const [loading, setLoading] = useState(true);
-
   const token = useAuthStore((s) => s.token);
 
-  useEffect(() => {
-    Promise.all([
-      api.employees.list(),
+  const { data: employees = [], isLoading: l1 } = useQuery({
+    queryKey: ["employees"],
+    queryFn: api.employees.list,
+    staleTime: STALE,
+  });
+
+  const { data: webUsers = [], isLoading: l2 } = useQuery({
+    queryKey: ["web-users"],
+    queryFn: () =>
       fetch("http://127.0.0.1:3001/api/web-users", {
         headers: { Authorization: `Bearer ${token ?? ""}` },
-      }).then((r) => (r.ok ? r.json() : [])).catch(() => []),
-    ]).then(([emps, wu]) => {
-      setEmployees(emps);
-      setWebUsers((wu as WebUser[]).sort((a, b) => (b.created_at ?? "").localeCompare(a.created_at ?? "")));
-    }).finally(() => setLoading(false));
-  }, [yearValue]);
+      })
+        .then((r) => (r.ok ? (r.json() as Promise<WebUser[]>) : []))
+        .catch(() => [] as WebUser[])
+        .then((wu) =>
+          wu
+            .filter((u) => u.username.toLowerCase() !== "admin")
+            .sort((a, b) => (b.created_at ?? "").localeCompare(a.created_at ?? ""))
+        ),
+    staleTime: STALE,
+  });
+
+  const loading = l1 || l2;
 
   const newEmployees = useMemo(
     () => employees

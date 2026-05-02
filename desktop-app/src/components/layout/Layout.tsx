@@ -20,6 +20,9 @@ import { useCustomDepartments } from "../../lib/departments";
 import AddDepartmentDialog from "../features/AddDepartmentDialog";
 import { StatusPill } from "./StatusPill";
 import { FloatingNav } from "./FloatingNav";
+import { NotesFab } from "../notes/NotesFab";
+import { ReminderPopup } from "../notes/ReminderPopup";
+import { useAppPrefetch, AppLoadingScreen } from "./AppLoader";
 import "./Layout.css";
 
 /* ── Nav data ────────────────────────────────────────────────────────── */
@@ -65,6 +68,7 @@ const Layout: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const customDepts = useCustomDepartments();
+  const { ready, loaded, total, current } = useAppPrefetch();
 
   const [menu, setMenu] = useState<{ x: number; y: number; node: TreeNode } | null>(null);
   const [adding, setAdding] = useState(false);
@@ -119,6 +123,10 @@ const Layout: React.FC = () => {
     return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("mousedown", onClick); };
   }, [menu]);
 
+
+  if (!ready) {
+    return <AppLoadingScreen loaded={loaded} total={total} current={current} />;
+  }
 
   return (
     <div style={{ minHeight: "100vh", background: T.bg, position: "relative" }}>
@@ -182,6 +190,8 @@ const Layout: React.FC = () => {
       )}
 
       <AddDepartmentDialog open={adding} onClose={() => setAdding(false)} />
+      <NotesFab />
+      <ReminderPopup />
     </div>
   );
 };
