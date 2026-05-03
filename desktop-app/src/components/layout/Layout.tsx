@@ -16,6 +16,7 @@ import {
   Calculator,
   GraduationCap,
   Clock,
+  Download,
 } from "lucide-react";
 import { type TreeNode } from "../../hooks/useSidebar";
 import { T, sans } from "../../lib/tokens";
@@ -40,19 +41,21 @@ const BASE_GROUP_MAIN: TreeNode[] = [
   { id: "budget",      label: "Budget",      icon: Wallet,          path: "/budget"      },
   { id: "departments", label: "Departments", icon: Building2,       path: "/departments", children: [] },
   { id: "employees",   label: "Employees",   icon: Users,           path: "/employees"   },
-  { id: "import",      label: "Import",      icon: FileSpreadsheet, path: "/import"      },
-  { id: "reports",     label: "Reports",     icon: FileText,        path: "/reports"     },
+//  { id: "reports",     label: "Reports",     icon: FileText,        path: "/reports"     },
+  { id: "realisation",  label: "Realisation",   icon: CheckSquare,   path: "/realisation"   },
 ];
 
 const GROUP_TOOLS: TreeNode[] = [
   { id: "ate",          label: "ATE Dashboard", icon: Activity,      path: "/ate"          },
   { id: "ate/budget",    label: "ATE Budget",    icon: Calculator,    path: "/ate/budget"    },
   { id: "ate/teachers",  label: "ATE Teachers",  icon: GraduationCap, path: "/ate/teachers"  },
-  { id: "ate/sessions",  label: "ATE Sessions",  icon: Clock,         path: "/ate/sessions"  },
-  { id: "realisation",  label: "Realisation",   icon: CheckSquare,   path: "/realisation"   },
+  { id: "ate/sessions",  label: "ATE Sessions",  icon: Clock,         path: "/ate/sessions"  }
 ];
 
-const SETTINGS_TAB: TreeNode = { id: "settings", label: "Settings", icon: Settings, path: "/settings" };
+const SETTINGS_TAB: TreeNode[] = [
+  { id: "import",      label: "Import",      icon: Download, path: "/import"      },
+  { id: "settings", label: "Settings", icon: Settings, path: "/settings" }
+];
 
 /* ── Layout ──────────────────────────────────────────────────────────── */
 const Layout: React.FC = () => {
@@ -100,7 +103,7 @@ const Layout: React.FC = () => {
 
   // Full tree for breadcrumb walking
   const fullNav = useMemo<TreeNode[]>(
-    () => [HOME, ...(groupMain || []), ...GROUP_TOOLS, SETTINGS_TAB],
+    () => [HOME, ...(groupMain || []), ...GROUP_TOOLS, ...SETTINGS_TAB],
     [groupMain]
   );
 
@@ -126,7 +129,7 @@ const Layout: React.FC = () => {
         homeTab={HOME}
         groupMain={groupMain || []}
         groupTools={GROUP_TOOLS || []}
-        settingsTab={SETTINGS_TAB}
+        settingsTab={SETTINGS_TAB || []}
         activePath={location.pathname}
         onNavigate={navigate}
         onContextMenu={(node, x, y) => {

@@ -26,6 +26,7 @@ import { Input } from "../../components/ui/Input";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { Select } from "../../components/ui/Select";
+import { DateInput } from "../../components/ui/DateInput";
 import { FormGroup } from "../../components/layout/FormGroup";
 import EmployeeDetailPanel from "./EmployeeDetail";
 import { useToast } from "../../components/ui/toast-tsx";
@@ -409,57 +410,73 @@ const CreateEmployeeDialog: React.FC<{
   onSaved: (data: any) => Promise<void>;
 }> = ({ departments, onClose, onSaved }) => {
   const [form, setForm] = useState({
-    name: "", grade: "execution", department_id: undefined,
+    name: "", grade: "execution", department_id: undefined as number | undefined,
     speciality: "", ate_status: "none", start_date: "", is_active: true,
   });
   const [saving, setSaving] = useState(false);
 
-  return (
-    <div className="fixed inset-0 z-[3000] flex items-center justify-center p-8">
-      <div onClick={onClose} className="absolute inset-0 bg-black/30 backdrop-blur-md" />
-      <Card 
-        width={600} 
-        theme={{ L: 0.98, C: 0.01, H: 0 }} 
-        config={{ lift: 0, glow: 1, radius: 40 }}
-        className="relative shadow-2xl animate-in zoom-in-95 duration-500 overflow-hidden"
-      >
-        <div className="p-10">
-          <div className="flex justify-between items-start mb-10">
-            <div className="flex items-center gap-6">
-              <div className="w-14 h-14 rounded-2xl bg-[rgba(227,18,30,0.08)] text-[var(--accent-crimson)] flex items-center justify-center shadow-lg shadow-[var(--accent-crimson)]/5">
-                <Users size={28} />
-              </div>
-              <div>
-                <Text variant="small" weight={700} className="opacity-30 tracking-[0.2em] mb-1">Workforce Registry</Text>
-                <Heading level={2}>New Employee</Heading>
-              </div>
-            </div>
-            <Button variant="ghost" size="icon" onClick={onClose} className=""><X size={20} className="opacity-30" /></Button>
-          </div>
+  const isValid = form.name.trim().length > 0 && form.department_id !== undefined;
 
-          <form onSubmit={async (e) => { e.preventDefault(); setSaving(true); await onSaved(form); }} className="space-y-8">
-            <Stack gap={24}>
+  return (
+    <div className="fixed inset-0 z-[9000] flex items-center justify-center p-8">
+      <div onClick={onClose} className="absolute inset-0 bg-black/40 backdrop-blur-xl" />
+      <Card 
+        width="100%" 
+        height="100%" 
+        theme="bone"
+        config={{ radius: 40, lift: 0, glow: 1 }}
+        className="relative max-w-[880px] max-h-[85vh] shadow-[0_60px_120px_-20px_rgba(0,0,0,0.6)] flex flex-col overflow-hidden animate-in slide-in-from-bottom-8 duration-500"
+      >
+        {/* Header Section */}
+        <div className="flex items-center justify-between p-10 border-b border-[var(--border)] bg-black/[0.01]">
+          <div className="flex items-center gap-12">
+            <div className="flex items-center gap-6">
+              <div className="w-14 h-14 rounded-3xl bg-[var(--accent-crimson)] flex items-center justify-center text-white shadow-xl shadow-[var(--accent-crimson)]/20">
+                <Users size={32} strokeWidth={1.5} />
+              </div>
+              <Heading level={2} className="text-3xl tracking-tight">Workforce Registry</Heading>
+            </div>
+
+            <div className="w-px h-10 bg-black/10" />
+
+            <div className="flex items-center gap-3 px-5 py-2 rounded-2xl bg-black/5 border border-black/5">
+              <Text variant="small" weight={900} className="uppercase tracking-[0.15em] opacity-40">
+                Onboarding Portal
+              </Text>
+            </div>
+          </div>
+          <Button variant="ghost" onClick={onClose} className="w-12 h-12">
+            <X size={20} className="opacity-30" />
+          </Button>
+        </div>
+
+        {/* Content Section */}
+        <div className="p-12 flex-1 min-h-0 overflow-y-auto custom-scrollbar">
+          <div className="max-w-2xl mx-auto py-6">
+            <Stack gap={40}>
               <FormGroup label="Agent Identity">
                 <Input 
                   autoFocus 
                   value={form.name} 
                   onChange={e => setForm({...form, name: e.target.value})} 
                   placeholder="Enter full name (e.g. John Doe)" 
-                  className="h-14 text-lg font-serif"
+                  className="text-3xl font-serif h-20 rounded-3xl bg-black/[0.02] border-transparent focus:bg-white shadow-inner focus:shadow-2xl transition-all duration-500 px-8"
                 />
               </FormGroup>
 
-              <div className="grid grid-cols-2 gap-6">
+              <div className="grid grid-cols-2 gap-12">
                 <FormGroup label="Hierarchical Grade">
-                  <Select 
-                    value={form.grade} 
-                    onChange={v => setForm({...form, grade: v})} 
-                    options={[
-                      { value: "cadre", label: "Cadre" },
-                      { value: "maitrise", label: "Maîtrise" },
-                      { value: "execution", label: "Exécution" }
-                    ]}
-                  />
+                  <div className="flex p-1.5 bg-black/[0.04] rounded-2xl gap-1">
+                    {(["cadre", "maitrise", "execution"] as const).map(g => (
+                      <button 
+                        key={g} 
+                        onClick={() => setForm({...form, grade: g})}
+                        className={`flex-1 py-3.5 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] transition-all duration-300 ${form.grade === g ? "bg-white text-[var(--accent-crimson)] shadow-lg shadow-black/5 scale-[1.01]" : "text-[var(--text-muted)] hover:text-[var(--text-main)]"}`}
+                      >
+                        {g}
+                      </button>
+                    ))}
+                  </div>
                 </FormGroup>
                 <FormGroup label="ATE Qualification">
                   <Select 
@@ -477,41 +494,57 @@ const CreateEmployeeDialog: React.FC<{
               <FormGroup label="Primary Assignment">
                 <Select 
                   value={form.department_id} 
-                  onChange={v => setForm({...form, department_id: v})} 
+                  onChange={v => setForm({...form, department_id: v as number})} 
                   placeholder="Select Department / Direction"
                   options={departments.map(d => ({ value: d.id!, label: d.name }))}
                 />
               </FormGroup>
 
-              <div className="grid grid-cols-2 gap-6">
+              <div className="grid grid-cols-2 gap-12">
                 <FormGroup label="Speciality / Role">
                   <Input 
                     value={form.speciality} 
                     onChange={e => setForm({...form, speciality: e.target.value})} 
                     placeholder="e.g. Navigation" 
+                    className="h-14 font-bold"
                   />
                 </FormGroup>
                 <FormGroup label="Start Date">
-                  <Input 
-                    type="date" 
+                  <DateInput 
                     value={form.start_date} 
-                    onChange={e => setForm({...form, start_date: e.target.value})} 
+                    onChange={v => setForm({...form, start_date: v})} 
+                    className="h-14"
                   />
                 </FormGroup>
               </div>
-            </Stack>
 
-            <div className="flex gap-4 pt-8 border-t border-black/5">
-              <Button type="button" variant="outline" onClick={onClose} className="flex-1 h-14 text-[10px] font-black uppercase tracking-widest">Cancel</Button>
-              <Button 
-                type="submit" 
-                disabled={saving || !form.name.trim()} 
-                className="flex-[2] h-14 rounded-2xl bg-[var(--accent-crimson)] text-white shadow-xl shadow-[var(--accent-crimson)]/30 text-[10px] font-black uppercase tracking-widest"
-              >
-                {saving ? "Registering…" : "Commit to Workforce"}
-              </Button>
-            </div>
-          </form>
+              <div className="flex items-center justify-between p-6 rounded-3xl bg-black/[0.02] border border-[var(--border)] mt-4">
+                <Stack gap={4}>
+                  <Text variant="small" weight={800} className="uppercase tracking-widest">Active Status</Text>
+                  <Text variant="muted" size="xs">Currently engaged in operations</Text>
+                </Stack>
+                <button 
+                  onClick={() => setForm({...form, is_active: !form.is_active})}
+                  className={`w-14 h-8 rounded-full p-1.5 transition-all duration-500 flex items-center ${form.is_active ? 'bg-[var(--color-ok)]' : 'bg-black/10'}`}
+                >
+                  <div className={`w-5 h-5 rounded-full bg-white shadow-md transition-transform duration-500 ${form.is_active ? 'translate-x-6' : 'translate-x-0'}`} />
+                </button>
+              </div>
+
+              <div className="flex gap-6 mt-6 pt-10 border-t border-[var(--border)]">
+                <Button variant="ghost" className="flex-1 h-14 uppercase font-black text-[10px] tracking-widest" onClick={onClose}>Discard</Button>
+                <Button 
+                  variant="primary" 
+                  className="flex-[2.5] h-14 shadow-xl shadow-[var(--accent-crimson)]/20 text-sm font-black tracking-widest" 
+                  onClick={async () => { setSaving(true); await onSaved(form); }} 
+                  disabled={saving || !isValid} 
+                  isLoading={saving}
+                >
+                  Commit to Workforce
+                </Button>
+              </div>
+            </Stack>
+          </div>
         </div>
       </Card>
     </div>

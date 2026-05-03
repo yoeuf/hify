@@ -52,9 +52,10 @@ const fmtDA = (n: number) =>
   new Intl.NumberFormat("fr-DZ", { maximumFractionDigits: 0 }).format(n) + " DA";
 
 const assignmentInMonths = (a: TrainingAssignment, months: number[]): boolean => {
-  if (a.start_month == null || a.end_month == null) return false;
+  if (a.start_month == null || a.end_date == null) return false;
+  const endMonth = new Date(a.end_date).getMonth() + 1;
   const pMin = Math.min(...months), pMax = Math.max(...months);
-  return a.start_month <= pMax && a.end_month >= pMin;
+  return a.start_month <= pMax && endMonth >= pMin;
 };
 
 // ─── Budget breakdown block ───────────────────────────────────────────────────
@@ -144,11 +145,12 @@ const FormationRow: React.FC<RowProps> = ({ assignment: a, training: t }) => (
             {t.location && <Text variant="small">{t.location}</Text>}
             {t.location && <span className="text-[var(--text-muted)] text-[10px]">·</span>}
             <span className="text-[10px] font-mono font-bold text-[var(--text-muted)]">{a.duration_days}j</span>
-            {a.start_month != null && a.end_month != null && (
+            {a.start_month != null && (
               <>
                 <span className="text-[var(--text-muted)] text-[10px]">·</span>
                 <span className="text-[10px] font-mono text-[var(--text-muted)]">
-                  {MOIS[a.start_month - 1].slice(0, 3)}{a.start_month !== a.end_month ? ` – ${MOIS[a.end_month - 1].slice(0, 3)}` : ""}
+                  {MOIS[a.start_month - 1].slice(0, 3)}
+                  {a.end_date && ` – ${new Date(a.end_date).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" })}`}
                 </span>
               </>
             )}
@@ -348,8 +350,9 @@ const FlatView: React.FC<FlatViewProps> = ({ assignments, departments, trainingM
   const filtered = useMemo(() => {
     if (fromMonth == null || toMonth == null) return assignments;
     return assignments.filter(a => {
-      if (a.start_month == null || a.end_month == null) return true;
-      return a.start_month <= toMonth && a.end_month >= fromMonth;
+      if (a.start_month == null || a.end_date == null) return true;
+      const endMonth = new Date(a.end_date).getMonth() + 1;
+      return a.start_month <= toMonth && endMonth >= fromMonth;
     });
   }, [assignments, fromMonth, toMonth]);
 
@@ -470,7 +473,7 @@ const ReportsPage: React.FC = () => {
         {/* Header Section (Static) */}
         <header className="flex-none">
           <Heading level={1}>
-            Suivi des <span className="text-[var(--accent-crimson)]">Réalisations</span>
+            Suivi et <span className="text-[var(--accent-crimson)]">Rapports</span>
           </Heading>
         </header>
 

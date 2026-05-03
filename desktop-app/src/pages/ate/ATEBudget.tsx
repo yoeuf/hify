@@ -201,6 +201,7 @@ function ProgramCard({ program: p, sessionCount, onClick, index }: { program: Re
     <Card 
       width="100%" 
       height={260} 
+      theme="bone"
       config={{ lift: 8, glow: 0.4, radius: 32 }}
       onClick={onClick}
       className="group cursor-pointer"

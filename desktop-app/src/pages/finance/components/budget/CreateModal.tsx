@@ -1,0 +1,326 @@
+import React, { useState, useEffect } from "react";
+import { GraduationCap, X, ChevronRight, ChevronLeft } from "lucide-react";
+import type { Training, Department, Year } from "@hify/shared";
+
+import { Stack } from "../../../../components/layout/Stack";
+import { Heading, Text } from "../../../../components/ui/Typography";
+import { Button } from "../../../../components/ui/Button";
+import { Input } from "../../../../components/ui/Input";
+import { Select } from "../../../../components/ui/Select";
+import { Card } from "../../../../components/ui/card";
+import { FormGroup } from "../../../../components/layout/FormGroup";
+import { DeptMultiSelect } from "./DeptMultiSelect";
+
+import {
+  trainingFormValid, assignmentFormValid
+} from "./budgetUtils";
+import type { TrainingForm, AssignmentForm } from "./budgetUtils";
+
+// ─── CreateModal (Cinematic Form) ───────────────────────────────────────────
+
+export interface CreateModalProps {
+  card: "TrainingAssignment" | "Training"; 
+  onCardChange: (c: "TrainingAssignment" | "Training") => void;
+  trainingForm: TrainingForm; 
+  setTrainingForm: React.Dispatch<React.SetStateAction<TrainingForm>>;
+  assignmentForm: AssignmentForm; 
+  setAssignmentForm: React.Dispatch<React.SetStateAction<AssignmentForm>>;
+  trainings: Training[]; 
+  departments: Department[]; 
+  years: Year[];
+  savingT: boolean; 
+  savingA: boolean;
+  onSaveTraining: () => void; 
+  onSaveAssignment: () => void; 
+  onClose: () => void;
+}
+
+export const CreateModal: React.FC<CreateModalProps> = (p) => {
+  const [step, setStep] = useState(-1); // -1: Config, 0+: Per-Dept
+
+  const selectedTraining = p.trainings.find(t => String(t.id) === p.assignmentForm.training_id);
+  const isSpecific = selectedTraining?.category === "specific";
+  const selectedDepts = p.assignmentForm.department_ids;
+
+  // Initialize deptData when departments are selected
+  useEffect(() => {
+    p.setAssignmentForm(f => {
+      const nextData = { ...f.deptData };
+      f.department_ids.forEach(id => {
+        if (!nextData[id]) {
+          nextData[id] = { budget_override: "", is_reallocated: false, notes: "" };
+        }
+      });
+      return { ...f, deptData: nextData };
+    });
+  }, [p.assignmentForm.department_ids]);
+
+  const handleNext = () => {
+    if (step === -1) {
+      if (assignmentFormValid(p.assignmentForm)) setStep(0);
+    } else if (step < selectedDepts.length - 1) {
+      setStep(step + 1);
+    } else {
+      p.onSaveAssignment();
+    }
+  };
+
+  const handleBack = () => {
+    if (step > -1) setStep(step - 1);
+  };
+
+  const currentDeptId = step >= 0 ? selectedDepts[step] : null;
+  const currentDept = p.departments.find(d => d.id === currentDeptId);
+  const currentData = currentDeptId ? p.assignmentForm.deptData[currentDeptId] : null;
+
+  const updateCurrentData = (updates: Partial<{ budget_override: string; is_reallocated: boolean; notes: string }>) => {
+    if (!currentDeptId) return;
+    p.setAssignmentForm(f => ({
+      ...f,
+      deptData: {
+        ...f.deptData,
+        [currentDeptId]: { ...f.deptData[currentDeptId], ...updates }
+      }
+    }));
+  };
+
+  return (
+    <div className="fixed inset-0 z-[9000] flex items-center justify-center p-8">
+      <div onClick={p.onClose} className="absolute inset-0 bg-black/40 backdrop-blur-xl" />
+      <Card 
+        width="100%" 
+        height="100%" 
+        theme="bone"
+        config={{ radius: 40, lift: 0, glow: 1 }}
+        className="relative max-w-[880px] max-h-[85vh] shadow-[0_60px_120px_-20px_rgba(0,0,0,0.6)] flex flex-col overflow-hidden animate-in slide-in-from-bottom-8 duration-500"
+      >
+        {/* Header Section */}
+        <div className="flex items-center justify-between p-10 border-b border-[var(--border)] bg-black/[0.01]">
+          <div className="flex items-center gap-12">
+            <div className="flex items-center gap-6">
+              <div className="w-14 h-14 rounded-3xl bg-[var(--accent-crimson)] flex items-center justify-center text-white shadow-xl shadow-[var(--accent-crimson)]/20">
+                <GraduationCap size={32} strokeWidth={1.5} />
+              </div>
+              <Heading level={2} className="text-3xl tracking-tight">Financial Planning</Heading>
+            </div>
+
+            <div className="w-px h-10 bg-black/10" />
+
+            {/* Mode Switcher */}
+            {step === -1 && (
+              <div className="flex p-1.5 bg-black/[0.05] rounded-3xl gap-1 animate-in fade-in duration-300">
+                {(["TrainingAssignment", "Training"] as const).map(mode => (
+                  <button
+                    key={mode}
+                    onClick={() => p.onCardChange(mode)}
+                    className={`
+                      px-8 py-3 rounded-2xl text-[11px] font-black uppercase tracking-[0.2em] transition-all duration-300
+                      ${p.card === mode ? "bg-white text-[var(--accent-crimson)] shadow-xl shadow-black/5 scale-[1.01]" : "text-[var(--text-muted)] hover:text-[var(--text-main)]"}
+                    `}
+                  >
+                    {mode === "Training" ? "New Catalog" : "Assignment"}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {step >= 0 && (
+              <div className="flex items-center gap-4 animate-in fade-in slide-in-from-left-4 duration-500">
+                <div className="px-5 py-2 rounded-2xl bg-black/5 border border-black/5">
+                  <Text variant="small" weight={900} className="uppercase tracking-[0.15em] opacity-40">
+                    Step {step + 1} of {selectedDepts.length}
+                  </Text>
+                </div>
+                <Text weight={700} className="text-xl">{currentDept?.name}</Text>
+              </div>
+            )}
+          </div>
+          <Button variant="ghost" onClick={p.onClose} className="w-12 h-12">
+            <X size={20} className="opacity-30" />
+          </Button>
+        </div>
+
+        {/* Content Section */}
+        <div className="p-12 flex-1 min-h-0 overflow-y-auto custom-scrollbar">
+          {p.card === "TrainingAssignment" ? (
+            <div className="max-w-2xl mx-auto py-6">
+              <Stack gap={32}>
+                {step === -1 ? (
+                  <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+                    <Stack gap={32}>
+                      <div className="grid grid-cols-2 gap-10">
+                        <FormGroup label="Select Training Reference">
+                          <Select 
+                            value={p.assignmentForm.training_id}
+                            onChange={val => p.setAssignmentForm(f => ({ ...f, training_id: val }))}
+                            options={p.trainings.map(t => ({ value: String(t.id), label: t.title }))}
+                            placeholder="Choose a training..."
+                          />
+                        </FormGroup>
+                        <FormGroup label="Target Fiscal Year">
+                          <Select 
+                            value={p.assignmentForm.year_id}
+                            onChange={val => p.setAssignmentForm(f => ({ ...f, year_id: val }))}
+                            options={p.years.map(y => ({ value: String(y.id), label: String(y.value) }))}
+                          />
+                        </FormGroup>
+                      </div>
+
+                      <FormGroup label="Affected Sub-Departments">
+                        <DeptMultiSelect 
+                          departments={p.departments} 
+                          value={p.assignmentForm.department_ids} 
+                          onChange={ids => p.setAssignmentForm(f => ({ ...f, department_ids: ids }))} 
+                        />
+                      </FormGroup>
+
+                      <FormGroup label="Training Duration" helperText="Number of days per session">
+                        <div className="relative">
+                          <Input 
+                            type="number"
+                            value={p.assignmentForm.duration_days}
+                            onChange={e => p.setAssignmentForm(f => ({ ...f, duration_days: e.target.value }))}
+                            placeholder="e.g. 5"
+                            className="pr-16 font-bold"
+                          />
+                          <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-black uppercase opacity-20">Days</span>
+                        </div>
+                      </FormGroup>
+                    </Stack>
+                  </div>
+                ) : (
+                  <div key={currentDeptId} className="animate-in fade-in slide-in-from-right-8 duration-500">
+                    <Stack gap={32}>
+                      {isSpecific && (
+                        <div className="flex items-center justify-between p-6 rounded-3xl bg-black/[0.02] border border-[var(--border)]">
+                          <Stack gap={4}>
+                            <Text variant="small" weight={800} className="uppercase tracking-widest">Reallocated</Text>
+                            <Text variant="muted" size="xs">Funds from internal reserve</Text>
+                          </Stack>
+                          <button 
+                            onClick={() => updateCurrentData({ is_reallocated: !currentData?.is_reallocated })}
+                            className={`w-14 h-8 rounded-full p-1.5 transition-all duration-500 flex items-center ${currentData?.is_reallocated ? 'bg-[var(--accent-crimson)]' : 'bg-black/10'}`}
+                          >
+                            <div className={`w-5 h-5 rounded-full bg-white shadow-md transition-transform duration-500 ${currentData?.is_reallocated ? 'translate-x-6' : 'translate-x-0'}`} />
+                          </button>
+                        </div>
+                      )}
+
+                      {!currentData?.is_reallocated && (
+                        <FormGroup label="Estimated Budget Override" helperText="Projected cost in DZD">
+                          <div className="relative">
+                            <Input 
+                              type="number"
+                              value={currentData?.budget_override}
+                              onChange={e => updateCurrentData({ budget_override: e.target.value })}
+                              placeholder="0.00"
+                              className="text-2xl font-serif h-16 pl-10"
+                            />
+                            <span className="absolute left-4 top-1/2 -translate-y-1/2 font-serif text-[var(--text-muted)]">د.ج</span>
+                          </div>
+                        </FormGroup>
+                      )}
+
+                      <FormGroup label="Internal Notes / Context">
+                        <textarea 
+                          value={currentData?.notes}
+                          onChange={e => updateCurrentData({ notes: e.target.value })}
+                          placeholder="Provide additional details for the finance team..."
+                          className="w-full min-h-[120px] p-5 rounded-3xl bg-black/[0.02] border border-[var(--border)] focus:bg-white focus:border-[var(--accent-crimson)] outline-none transition-all duration-300 text-sm font-medium resize-none placeholder:opacity-40"
+                        />
+                      </FormGroup>
+                    </Stack>
+                  </div>
+                )}
+
+                <div className="flex gap-6 mt-6 pt-10 border-t border-[var(--border)]">
+                  {step === -1 ? (
+                    <Button variant="ghost" className="flex-1 h-14 uppercase font-black text-[10px] tracking-widest" onClick={p.onClose}>Cancel</Button>
+                  ) : (
+                    <Button variant="ghost" className="flex-1 h-14 uppercase font-black text-[10px] tracking-widest" onClick={handleBack} leftIcon={<ChevronLeft size={16} />}>Back</Button>
+                  )}
+                  
+                  <Button 
+                    variant="primary" 
+                    className="flex-[2] h-14 shadow-xl shadow-[var(--accent-crimson)]/20 text-sm font-black tracking-widest" 
+                    onClick={handleNext} 
+                    disabled={step === -1 ? !assignmentFormValid(p.assignmentForm) : false} 
+                    isLoading={p.savingA}
+                    rightIcon={step < selectedDepts.length - 1 ? <ChevronRight size={16} /> : undefined}
+                  >
+                    {step === -1 ? "Next: Configure Budgets" : (step < selectedDepts.length - 1 ? "Next Department" : "Terminée")}
+                  </Button>
+                </div>
+              </Stack>
+            </div>
+          ) : (
+            <div className="max-w-2xl mx-auto py-10">
+              <Stack gap={40}>
+                <FormGroup label="Training Campaign Title">
+                  <Input 
+                    autoFocus
+                    value={p.trainingForm.title}
+                    onChange={e => p.setTrainingForm(f => ({ ...f, title: e.target.value }))}
+                    placeholder="e.g. Strategic Asset Management 2026"
+                    className="text-2xl font-serif h-16 px-8 rounded-3xl"
+                  />
+                </FormGroup>
+                
+                <div className="grid grid-cols-2 gap-12">
+                  <FormGroup label="Category Tier">
+                    <div className="flex p-1.5 bg-black/[0.04] rounded-2xl gap-1">
+                      {(["common", "specific"] as const).map(cat => (
+                        <button 
+                          key={cat} 
+                          onClick={() => p.setTrainingForm(f => ({ ...f, category: cat }))}
+                          className={`flex-1 py-3.5 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] transition-all duration-300 ${p.trainingForm.category === cat ? "bg-white text-[var(--accent-crimson)] shadow-lg shadow-black/5 scale-[1.01]" : "text-[var(--text-muted)] hover:text-[var(--text-main)]"}`}
+                        >
+                          {cat}
+                        </button>
+                      ))}
+                    </div>
+                  </FormGroup>
+                  <FormGroup label="Operational Format">
+                    <div className="flex p-1.5 bg-black/[0.04] rounded-2xl gap-1">
+                      {([true, false] as const).map(internal => (
+                        <button 
+                          key={String(internal)} 
+                          onClick={() => p.setTrainingForm(f => ({ ...f, is_internal: internal }))}
+                          className={`flex-1 py-3.5 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] transition-all duration-300 ${p.trainingForm.is_internal === internal ? "bg-white text-[var(--accent-crimson)] shadow-lg shadow-black/5 scale-[1.01]" : "text-[var(--text-muted)] hover:text-[var(--text-main)]"}`}
+                        >
+                          {internal ? "Internal" : "External"}
+                        </button>
+                      ))}
+                    </div>
+                  </FormGroup>
+                </div>
+
+                <FormGroup label="Tactical Location (Optional)">
+                  <Input 
+                    value={p.trainingForm.location}
+                    onChange={e => p.setTrainingForm(f => ({ ...f, location: e.target.value }))}
+                    placeholder="e.g. Algiers HQ · Flight Operations Center"
+                    className="h-14 font-bold"
+                  />
+                </FormGroup>
+
+                <div className="flex gap-6 mt-8 pt-10 border-t border-[var(--border)]">
+                  <Button variant="ghost" className="flex-1 h-14 uppercase font-black text-[10px] tracking-widest" onClick={p.onClose}>Discard</Button>
+                  <Button 
+                    variant="primary" 
+                    className="flex-[2] h-14 shadow-xl shadow-[var(--accent-crimson)]/20 text-sm font-black tracking-widest" 
+                    onClick={p.onSaveTraining} 
+                    disabled={!trainingFormValid(p.trainingForm)} 
+                    isLoading={p.savingT}
+                  >
+                    Register Training
+                  </Button>
+                </div>
+              </Stack>
+            </div>
+          )}
+        </div>
+      </Card>
+    </div>
+  );
+};

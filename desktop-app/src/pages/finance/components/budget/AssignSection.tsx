@@ -1,0 +1,303 @@
+import React, { useState, useMemo, useRef, useEffect } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  GraduationCap, Search, Loader2, X, Globe,
+  Building2, Check, Trash2, MapPin, Plus,
+  ChevronDown, LayoutGrid, List, ChevronRight,
+} from "lucide-react";
+import { api } from "../../../../lib/api";
+import { T, serif, sans, mono } from "../../../../lib/tokens";
+import type {
+  Training, TrainingAssignment, TrainingHistory,
+  Employee, Department, Year, AssignmentStatus, Grade,
+} from "@hify/shared";
+
+import { PageWrapper } from "../../../../components/layout/PageWrapper";
+import { Stack } from "../../../../components/layout/Stack";
+import { Heading, Text } from "../../../../components/ui/Typography";
+import { Button } from "../../../../components/ui/Button";
+import { Input } from "../../../../components/ui/Input";
+import { Badge } from "../../../../components/ui/Badge";
+import { Select } from "../../../../components/ui/Select";
+
+import { Card } from "../../../../components/ui/card";
+import { Row } from "../../../../components/ui/row";
+
+import DeleteConfirmDialog from "../../../../components/ui/DeleteConfirmDialog";
+import PlusRotateButton from "../../../../components/ui/PlusRotateButton";
+import TrashShakeButton from "../../../../components/ui/TrashShakeButton";
+
+import { fmt, STATUS_CFG, parseQuota, qTotal, ALL_STATUSES, GRADE_CFG, GRADES } from "./budgetUtils";
+import type { Instance } from "./budgetUtils";
+// ─── AssignSection ────────────────────────────────────────────────────────────
+
+export const AssignSection: React.FC<{
+  assignment: TrainingAssignment; dept?: Department;
+  employees: Employee[]; histories: TrainingHistory[];
+  gradeFilter: Grade | "all"; onGradeFilter: (g: Grade | "all") => void;
+  qc: ReturnType<typeof useQueryClient>;
+}> = ({ assignment: a, dept, employees, histories, gradeFilter, onGradeFilter, qc }) => {
+  const [status, setStatus] = useState<AssignmentStatus>(a.status);
+  const [updSt, setUpdSt] = useState(false);
+  const [showRealModal, setShowRealModal] = useState(false);
+  const [realBudgets, setRealBudgets] = useState({ cout_stage: "", frais_mission: "", frais_hebt_rest: "", frais_formation: "" });
+  const quota = parseQuota(a.notes);
+  const assignedIds = useMemo(() => new Set(histories.map(h => h.employee_id)), [histories]);
+  const isDirty = status !== a.status;
+
+  const parseBudget = (s: string): number | null => {
+    const v = parseFloat(s.trim().replace(/\s/g, "").replace(",", "."));
+    return isNaN(v) || v < 0 ? null : v;
+  };
+
+  const doSave = async (realized?: {
+    realized_cout_stage: number | null;
+    realized_frais_mission: number | null;
+    realized_frais_hebt_rest: number | null;
+    realized_frais_formation: number | null;
+  }) => {
+    setUpdSt(true);
+    const rb = realized ?? {
+      realized_cout_stage: a.realized_cout_stage ?? null,
+      realized_frais_mission: a.realized_frais_mission ?? null,
+      realized_frais_hebt_rest: a.realized_frais_hebt_rest ?? null,
+      realized_frais_formation: a.realized_frais_formation ?? null,
+    };
+    const total = (rb.realized_cout_stage ?? 0) + (rb.realized_frais_mission ?? 0) + (rb.realized_frais_hebt_rest ?? 0) + (rb.realized_frais_formation ?? 0);
+    try {
+      await api.trainingAssignments.update(a.id!, {
+        ...a,
+        status,
+        ...rb,
+        realized_budget: total > 0 ? total : (a.realized_budget ?? null),
+        end_date: status === "completed"
+          ? new Date().toISOString().slice(0, 10)
+          : (a.end_date ?? undefined),
+      });
+      await qc.invalidateQueries({ queryKey: ["trainingAssignments"] });
+    } finally { setUpdSt(false); }
+  };
+
+  const handleSaveClick = () => {
+    if (status === "completed") {
+      setRealBudgets({
+        cout_stage:    a.realized_cout_stage    != null ? String(Math.round(a.realized_cout_stage))    : "",
+        frais_mission: a.realized_frais_mission != null ? String(Math.round(a.realized_frais_mission)) : "",
+        frais_hebt_rest: a.realized_frais_hebt_rest != null ? String(Math.round(a.realized_frais_hebt_rest)) : "",
+        frais_formation: a.realized_frais_formation != null ? String(Math.round(a.realized_frais_formation)) : "",
+      });
+      setShowRealModal(true);
+    } else {
+      doSave();
+    }
+  };
+
+  const confirmReal = async () => {
+    setShowRealModal(false);
+    await doSave({
+      realized_cout_stage:    parseBudget(realBudgets.cout_stage),
+      realized_frais_mission: parseBudget(realBudgets.frais_mission),
+      realized_frais_hebt_rest: parseBudget(realBudgets.frais_hebt_rest),
+      realized_frais_formation: parseBudget(realBudgets.frais_formation),
+    });
+  };
+
+  const toggleEmp = async (emp: Employee) => {
+    const existing = histories.find(h => h.employee_id === emp.id);
+    if (existing?.id) { await api.trainingHistories.delete(existing.id); }
+    else {
+      const cnt = histories.filter(h => employees.find(e => e.id === h.employee_id)?.grade === emp.grade).length;
+      if (cnt >= quota[emp.grade]) return;
+      await api.trainingHistories.create({ employee_id: emp.id!, assignment_id: a.id!, outcome: "partial" });
+    }
+    await qc.invalidateQueries({ queryKey: ["trainingHistories"] });
+  };
+
+  const cfg = STATUS_CFG[status];
+  const visibleGrades = gradeFilter === "all" ? GRADES : [gradeFilter];
+
+  return (
+    <>
+    {showRealModal && (
+      <div className="fixed inset-0 z-[3200] flex items-center justify-center p-4">
+        <div onClick={() => setShowRealModal(false)} className="absolute inset-0 bg-black/30 backdrop-blur-md" />
+        <Card theme="bone" width={480} height={560} className="relative shadow-2xl animate-in zoom-in-95 duration-300">
+          <div className="p-10 flex flex-col h-full">
+            <div className="mb-8">
+              <Text variant="small" weight={700} className="mb-2 uppercase tracking-widest opacity-60">Budget Réalisé</Text>
+              <Heading level={2} className="leading-tight">{dept?.name ?? "Sous-direction"}</Heading>
+            </div>
+
+            <Stack gap={16} className="flex-1 overflow-y-auto pr-2 custom-scrollbar">
+              {([
+                { key: "cout_stage",    label: "Frais de stage" },
+                { key: "frais_mission", label: "Frais de mission" },
+                { key: "frais_hebt_rest", label: "Hébergement & restauration" },
+                { key: "frais_formation", label: "Frais de formation" },
+              ] as const).map(({ key, label }) => (
+                <div key={key}>
+                  <Text variant="small" weight={700} className="mb-2 block opacity-80">{label}</Text>
+                  <div className="relative">
+                    <Input 
+                      type="number"
+                      min="0"
+                      value={realBudgets[key]}
+                      onChange={e => setRealBudgets(prev => ({ ...prev, [key]: e.target.value }))}
+                      placeholder="0.00"
+                      className="h-12 bg-white/50 border-[var(--border)] focus:border-[var(--accent-crimson)] text-lg font-bold pr-14"
+                    />
+                    <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[11px] font-bold uppercase tracking-wider opacity-30">DA</span>
+                  </div>
+                </div>
+              ))}
+            </Stack>
+
+            <div className="mt-8">
+              {(() => {
+                const total = [realBudgets.cout_stage, realBudgets.frais_mission, realBudgets.frais_hebt_rest, realBudgets.frais_formation]
+                  .reduce((s, v) => s + (parseFloat(v) || 0), 0);
+                return total > 0 ? (
+                  <div className="flex justify-between items-center p-5 rounded-2xl bg-black/[0.03] border border-black/[0.05] mb-6 shadow-inner">
+                    <Text variant="small" weight={700} className="uppercase tracking-widest opacity-60">Total cumulé</Text>
+                    <Text weight={700} className="font-mono text-2xl text-[var(--accent-crimson)]">{fmt(total)} DA</Text>
+                  </div>
+                ) : null;
+              })()}
+
+              <div className="flex gap-4">
+                <Button variant="ghost" className="flex-1 h-14 uppercase font-black text-[10px] tracking-widest" onClick={() => { setShowRealModal(false); doSave(); }}>
+                  Passer
+                </Button>
+                <Button variant="primary" className="flex-[2] h-14 shadow-lg shadow-[var(--accent-crimson)]/20" onClick={confirmReal}>
+                  Confirmer le budget
+                </Button>
+              </div>
+            </div>
+          </div>
+        </Card>
+      </div>
+    )}
+
+    <div className="mt-12 pt-12 border-t border-[rgba(0,0,0,0.08)] animate-in fade-in slide-in-from-bottom-4 duration-700">
+      <div className="flex items-center justify-between mb-8 flex-wrap gap-6">
+        <div className="flex items-center gap-3">
+          <div className="w-1.5 h-6 rounded-full bg-[var(--accent-crimson)] opacity-20" />
+          <Text variant="small" weight={700} className="tracking-[0.2em] uppercase text-[var(--text-muted)]">
+            Assignments · <span className="text-[var(--text-main)]">{dept?.name ?? `#${a.department_id}`}</span>
+          </Text>
+        </div>
+        <div className="flex items-center gap-4">
+          <div className="min-w-[160px]">
+            <Select 
+              value={status} 
+              onChange={val => setStatus(val as AssignmentStatus)} 
+              disabled={updSt}
+              options={ALL_STATUSES.map(s => ({ value: s, label: STATUS_CFG[s].label }))}
+              className={`h-10 text-[11px] font-black uppercase tracking-widest border-current transition-all ${isDirty ? "animate-pulse" : ""}`}
+              style={{ color: STATUS_CFG[status].color, backgroundColor: STATUS_CFG[status].bg }}
+            />
+          </div>
+          {isDirty && !updSt && (
+            <Button variant="primary" className="h-10 px-6 animate-in zoom-in-95" onClick={handleSaveClick} leftIcon={<Check size={16} />}>
+              Save State
+            </Button>
+          )}
+          {updSt && <Loader2 size={16} className="animate-spin text-[var(--accent-crimson)]" />}
+        </div>
+      </div>
+
+      <div className="flex gap-3 flex-wrap mb-8">
+        {GRADES.map(g => {
+          const cap = quota[g]; if (!cap) return null;
+          const gc = GRADE_CFG[g];
+          const cnt = histories.filter(h => employees.find(e => e.id === h.employee_id)?.grade === g).length;
+          const full = cnt >= cap;
+          return (
+            <div 
+              key={g} 
+              className={`flex items-center gap-3 px-4 py-2 rounded-2xl border transition-all ${full ? "shadow-sm" : "opacity-60"}`}
+              style={{ backgroundColor: full ? gc.bg : "rgba(0,0,0,0.02)", borderColor: full ? gc.color + "33" : "transparent" }}
+            >
+              {full ? <Check size={12} style={{ color: gc.color }} /> : <div className="w-1 h-1 rounded-full bg-[var(--text-muted)]" />}
+              <Text weight={full ? 700 : 500} className="uppercase tracking-widest" style={{ color: full ? gc.color : undefined }}>
+                {gc.label} {cnt}/{cap}
+              </Text>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="flex gap-2 mb-8 p-1.5 bg-[rgba(0,0,0,0.04)] rounded-2xl w-fit border border-[rgba(0,0,0,0.04)]">
+        {(["all", ...GRADES] as const).map(g => (
+          <button 
+            key={g} 
+            onClick={() => onGradeFilter(g)} 
+            className={`
+              px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-[0.15em] transition-all duration-300
+              ${gradeFilter === g ? "bg-white text-[var(--text-main)] shadow-xl shadow-black/5" : "text-[var(--text-muted)] hover:text-[var(--text-main)]"}
+            `}
+          >
+            {g === "all" ? "All Grades" : GRADE_CFG[g as Grade].label}
+          </button>
+        ))}
+      </div>
+
+      <Stack gap={32}>
+        {visibleGrades.map(grade => {
+          const cap = quota[grade]; if (!cap) return null;
+          const gc = GRADE_CFG[grade];
+          const emps = employees.filter(e => e.grade === grade);
+          const cnt = histories.filter(h => emps.some(e => e.id === h.employee_id)).length;
+          const full = cnt >= cap;
+          return (
+            <div key={grade}>
+              <div className="flex items-center gap-6 mb-6">
+                <div className="flex items-center gap-3">
+                  <div className="w-2 h-2 rounded-full shadow-[0_0_8px_currentcolor]" style={{ backgroundColor: gc.color, color: gc.color }} />
+                  <Heading level={3}>{gc.label}</Heading>
+                </div>
+                <div className="flex-1 h-px bg-[rgba(0,0,0,0.08)]" />
+                <Text weight={700} className="font-mono tracking-widest" style={{ color: full ? gc.color : "var(--text-muted)" }}>
+                  {cnt}<span className="opacity-30"> / {cap}</span>
+                </Text>
+              </div>
+              
+              {emps.length === 0 ? (
+                <Text variant="muted" className="italic py-4 text-center border-2 border-dashed border-[rgba(0,0,0,0.04)] rounded-2xl">No active employees found for this grade.</Text>
+              ) : (
+                <div className="flex flex-wrap gap-3">
+                  {emps.map(emp => {
+                    const isA = assignedIds.has(emp.id!), isDis = !isA && full;
+                    return (
+                      <button 
+                        key={emp.id} 
+                        onClick={() => !isDis && toggleEmp(emp)} 
+                        disabled={isDis}
+                        title={emp.speciality ?? undefined}
+                        className={`
+                          flex items-center gap-4 px-6 py-3.5 rounded-[20px] border-2 transition-all duration-300 group
+                          ${isA 
+                            ? "bg-white shadow-xl scale-[1.01] border-current" 
+                            : "bg-white/40 border-[var(--border)] hover:border-[rgba(0,0,0,0.15)] text-[var(--text-main)]"}
+                          ${isDis ? "opacity-20 cursor-not-allowed grayscale" : "cursor-pointer"}
+                        `}
+                        style={isA ? { color: gc.color, borderColor: gc.color } : {}}
+                      >
+                        <div className={`w-5 h-5 rounded-lg flex items-center justify-center border-2 transition-all ${isA ? "bg-current border-current" : "border-[rgba(0,0,0,0.1)] group-hover:border-[rgba(0,0,0,0.2)]"}`}>
+                          {isA && <Check size={12} color="#fff" />}
+                        </div>
+                        <Text weight={isA ? 700 : 600} className="text-current tracking-tight">{emp.name}</Text>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </Stack>
+    </div>
+    </>
+  );
+};
+

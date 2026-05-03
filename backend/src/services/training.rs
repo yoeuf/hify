@@ -36,14 +36,14 @@ pub async fn get_training_assignment(pool: &SqlitePool, id: i64) -> Result<Train
     Ok(sqlx::query_as::<_, TrainingAssignment>("SELECT * FROM training_assignments WHERE id = ?").bind(id).fetch_one(pool).await?)
 }
 pub async fn create_training_assignment(pool: &SqlitePool, ta: TrainingAssignment) -> Result<TrainingAssignment> {
-    let res = sqlx::query("INSERT INTO training_assignments (training_id, department_id, year_id, duration_days, status, is_reallocated, budget_override, notes, start_month, end_month, realized_budget, realized_cout_stage, realized_frais_mission, realized_frais_hebt_rest, realized_frais_formation) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-        .bind(ta.training_id).bind(ta.department_id).bind(ta.year_id).bind(ta.duration_days).bind(&ta.status).bind(ta.is_reallocated).bind(ta.budget_override).bind(&ta.notes).bind(ta.start_month).bind(ta.end_month).bind(ta.realized_budget).bind(ta.realized_cout_stage).bind(ta.realized_frais_mission).bind(ta.realized_frais_hebt_rest).bind(ta.realized_frais_formation)
+    let res = sqlx::query("INSERT INTO training_assignments (training_id, department_id, year_id, duration_days, status, is_reallocated, budget_override, notes, start_month, end_date, realized_budget, realized_cout_stage, realized_frais_mission, realized_frais_hebt_rest, realized_frais_formation) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+        .bind(ta.training_id).bind(ta.department_id).bind(ta.year_id).bind(ta.duration_days).bind(&ta.status).bind(ta.is_reallocated).bind(ta.budget_override).bind(&ta.notes).bind(ta.start_month).bind(&ta.end_date).bind(ta.realized_budget).bind(ta.realized_cout_stage).bind(ta.realized_frais_mission).bind(ta.realized_frais_hebt_rest).bind(ta.realized_frais_formation)
         .execute(pool).await?;
     Ok(TrainingAssignment { id: Some(res.last_insert_rowid()), ..ta })
 }
 pub async fn update_training_assignment(pool: &SqlitePool, id: i64, ta: TrainingAssignment) -> Result<TrainingAssignment> {
-    sqlx::query("UPDATE training_assignments SET training_id = ?, department_id = ?, year_id = ?, duration_days = ?, status = ?, is_reallocated = ?, budget_override = ?, notes = ?, start_month = ?, end_month = ?, realized_budget = ?, realized_cout_stage = ?, realized_frais_mission = ?, realized_frais_hebt_rest = ?, realized_frais_formation = ? WHERE id = ?")
-        .bind(ta.training_id).bind(ta.department_id).bind(ta.year_id).bind(ta.duration_days).bind(&ta.status).bind(ta.is_reallocated).bind(ta.budget_override).bind(&ta.notes).bind(ta.start_month).bind(ta.end_month).bind(ta.realized_budget).bind(ta.realized_cout_stage).bind(ta.realized_frais_mission).bind(ta.realized_frais_hebt_rest).bind(ta.realized_frais_formation).bind(id)
+    sqlx::query("UPDATE training_assignments SET training_id = ?, department_id = ?, year_id = ?, duration_days = ?, status = ?, is_reallocated = ?, budget_override = ?, notes = ?, start_month = ?, end_date = ?, realized_budget = ?, realized_cout_stage = ?, realized_frais_mission = ?, realized_frais_hebt_rest = ?, realized_frais_formation = ? WHERE id = ?")
+        .bind(ta.training_id).bind(ta.department_id).bind(ta.year_id).bind(ta.duration_days).bind(&ta.status).bind(ta.is_reallocated).bind(ta.budget_override).bind(&ta.notes).bind(ta.start_month).bind(&ta.end_date).bind(ta.realized_budget).bind(ta.realized_cout_stage).bind(ta.realized_frais_mission).bind(ta.realized_frais_hebt_rest).bind(ta.realized_frais_formation).bind(id)
         .execute(pool).await?;
     Ok(TrainingAssignment { id: Some(id), ..ta })
 }

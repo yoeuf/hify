@@ -68,7 +68,7 @@ export interface TrainingAssignment {
   budget_override?: number;
   notes?: string;
   start_month?: number;
-  end_month?: number;
+  end_date?: string;
   realized_budget?: number;
   realized_cout_stage?: number;
   realized_frais_mission?: number;

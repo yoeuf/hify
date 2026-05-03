@@ -148,7 +148,7 @@ pub struct TrainingAssignment {
     pub budget_override: Option<f64>,
     pub notes: Option<String>,
     pub start_month: Option<i32>,
-    pub end_month: Option<i32>,
+    pub end_date: Option<String>,
     pub realized_budget: Option<f64>,
     pub realized_cout_stage: Option<f64>,
     pub realized_frais_mission: Option<f64>,

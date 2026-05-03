@@ -11,12 +11,12 @@ function Sep() {
 }
 
 export function FloatingNav({
-  homeTab, groupMain = [], groupTools = [], settingsTab, activePath, onNavigate, onContextMenu,
+  homeTab, groupMain = [], groupTools = [], settingsTab = [], activePath, onNavigate, onContextMenu,
 }: {
   homeTab: TreeNode;
   groupMain?: TreeNode[];
   groupTools?: TreeNode[];
-  settingsTab: TreeNode;
+  settingsTab: TreeNode[];
   activePath: string;
   onNavigate: (path: string) => void;
   onContextMenu: (tab: TreeNode, x: number, y: number) => void;
@@ -118,7 +118,9 @@ export function FloatingNav({
 
       <Sep />
 
-      <NavBtn tab={settingsTab} activePath={activePath} onNavigate={onNavigate} />
+      {settingsTab.map((tab) => (
+        <NavBtn key={tab.id} tab={tab} activePath={activePath} onNavigate={onNavigate} />
+      ))}
     </div>
   );
 }
