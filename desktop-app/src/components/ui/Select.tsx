@@ -1,0 +1,97 @@
+import React, { useState, useRef, useEffect } from 'react';
+import { ChevronDown, Check } from 'lucide-react';
+
+interface SelectOption {
+  value: string | number;
+  label: string;
+}
+
+interface SelectProps {
+  value: string | number;
+  onChange: (value: any) => void;
+  options: SelectOption[];
+  placeholder?: string;
+  className?: string;
+  isError?: boolean;
+  disabled?: boolean;
+  style?: React.CSSProperties;
+}
+
+export const Select: React.FC<SelectProps> = ({
+  value,
+  onChange,
+  options,
+  placeholder = "Sélectionner...",
+  className = '',
+  isError = false,
+  disabled = false,
+  style
+}) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const selectedOption = options.find(o => o.value === value);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  return (
+    <div ref={containerRef} className={`relative w-full group ${disabled ? 'opacity-50 pointer-events-none' : ''} ${className}`} style={style}>
+      {/* Trigger Area */}
+      <div
+        onClick={() => setIsOpen(!isOpen)}
+        className={`
+          w-full h-[var(--h-unit)] px-5
+          bg-[var(--bg-sidebar)] border rounded-[var(--radius-md)]
+          text-[14px] text-[var(--text-main)] font-bold
+          flex items-center cursor-pointer
+          transition-all duration-200 outline-none
+          ${isOpen ? 'bg-[var(--bg-card)] border-[var(--accent-crimson)] ring-4 ring-[var(--primary-soft)]' : 'border-[var(--border)] hover:border-[var(--text-muted)]'}
+          ${isError ? 'border-[var(--accent-crimson)] bg-[rgba(228,36,28,0.02)]' : ''}
+        `}
+      >
+        <span className={`flex-1 text-left ${selectedOption ? 'text-[var(--text-main)]' : 'text-[var(--text-muted)]'} font-bold leading-none`}>
+          {selectedOption ? selectedOption.label : placeholder}
+        </span>
+        <div className={`absolute right-4 top-1/2 -translate-y-1/2 transition-transform duration-200 text-[var(--text-muted)] ${isOpen ? 'rotate-180 text-[var(--accent-crimson)]' : ''}`}>
+          <ChevronDown size={16} />
+        </div>
+      </div>
+
+      {/* Dropdown Menu */}
+      {isOpen && (
+        <div className="absolute top-[calc(100%+8px)] left-0 right-0 z-50 p-2 bg-[var(--bg-card)] border border-[var(--border)] rounded-[var(--radius-lg)] shadow-[var(--shadow-lg)] animate-in fade-in slide-in-from-top-2 duration-200">
+          <div className="max-h-[240px] overflow-y-auto custom-scrollbar">
+            {options.map((option) => {
+              const isSelected = option.value === value;
+              return (
+                <div
+                  key={option.value}
+                  onClick={() => {
+                    onChange(option.value);
+                    setIsOpen(false);
+                  }}
+                  className={`
+                    flex items-center justify-between px-5 py-3 rounded-[10px] cursor-pointer text-[13px] transition-all duration-150 whitespace-nowrap leading-tight
+                    ${isSelected 
+                      ? 'bg-[var(--primary-soft)] text-[var(--accent-crimson)] font-bold' 
+                      : 'text-[var(--text-main)] font-bold hover:bg-[var(--bg-elevated)]'}
+                  `}
+                >
+                  <span>{option.label}</span>
+                  {isSelected && <Check size={14} className="text-[var(--accent-crimson)]" />}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

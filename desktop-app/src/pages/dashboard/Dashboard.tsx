@@ -1,8 +1,10 @@
 import React, { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, LayoutDashboard } from "lucide-react";
+import { ChevronLeft, ChevronRight, LayoutDashboard, Calendar } from "lucide-react";
 import { api } from "../../lib/api";
-import { T, serif, sans } from "../../lib/tokens";
+import { PageWrapper } from "../../components/layout/PageWrapper";
+import { Stack } from "../../components/layout/Stack";
+import { Heading, Text } from "../../components/ui/Typography";
 import { TrainingSection } from "./sections/TrainingSection";
 import { RecurringSection } from "./sections/RecurringSection";
 import { SessionsSection } from "./sections/SessionsSection";
@@ -13,7 +15,6 @@ const CURRENT_YEAR = new Date().getFullYear();
 export default function Dashboard() {
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  // Data is already in cache from AppLoader — this just reads it
   const { data: yearList = [] } = useQuery({
     queryKey: ["years"],
     queryFn: api.years.list,
@@ -30,61 +31,42 @@ export default function Dashboard() {
   const isCurrentYear = resolvedYear?.value === CURRENT_YEAR;
 
   return (
-    <div style={{ minHeight: "100vh", paddingBottom: 80 }}>
-      {/* Header */}
-      <div style={{ padding: "24px 0 40px" }}>
-        <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 24, flexWrap: "wrap" }}>
-          <div>
-            <div style={{ fontFamily: sans, fontSize: 10, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.22em", color: T.muted, marginBottom: 10 }}>
-              Tableau de bord
-            </div>
-            <h1 style={{ fontFamily: serif, fontSize: 72, lineHeight: 0.9, letterSpacing: "-0.03em", margin: 0, fontWeight: 400, color: T.ink }}>
-              Vue <span style={{ fontStyle: "italic", color: T.primary }}>d'ensemble</span>
-            </h1>
+    <PageWrapper locked={true}>
+      <Stack gap={40} className="flex-1 overflow-hidden">
+        {/* === Pinned Header (Consistently Clean) === */}
+        <header className="flex-none pt-2 flex items-end justify-between">
+          <div className="flex items-end gap-6">
+            <Heading level={1}>
+              Vue <span className="text-[var(--accent-crimson)]">d'ensemble</span>
+            </Heading>
+
+            {resolvedYear && isCurrentYear && (
+              <div className="mb-4 flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--primary-soft)] border border-[var(--primary-soft)]">
+                <span className="text-[var(--accent-crimson)] text-[10px] font-extrabold uppercase tracking-[0.15em]">
+                  Année Active
+                </span>
+              </div>
+            )}
           </div>
 
-          {/* Year selector */}
+          {/* Precision Year Navigator */}
           {years.length > 0 && (
-            <div style={{
-              display: "flex", alignItems: "center", gap: 6,
-              background: T.surface,
-              borderRadius: 16,
-              padding: "8px 10px",
-              boxShadow: "0 8px 32px rgba(0,0,0,0.18)",
-            }}>
+            <div className="flex items-center gap-3 mb-1">
               <NavArrow dir="left" onClick={() => scroll(-1)} />
-
-              <div
-                ref={scrollRef}
-                style={{
-                  display: "flex", gap: 4, overflow: "hidden",
-                  maxWidth: 320, scrollBehavior: "smooth",
-                }}
-              >
+              
+              <div ref={scrollRef} className="flex items-center gap-2 overflow-hidden max-w-[320px] scroll-smooth no-scrollbar">
                 {years.map((y) => {
                   const active = resolvedYear?.id === y.id;
                   return (
                     <button
                       key={y.id}
                       onClick={() => setSelectedYear(y)}
-                      style={{
-                        flexShrink: 0,
-                        minWidth: 48, height: 40,
-                        borderRadius: 10,
-                        border: "none",
-                        cursor: "pointer",
-                        fontFamily: sans,
-                        fontSize: 14,
-                        fontWeight: 700,
-                        transition: "all 200ms cubic-bezier(0.23,1,0.32,1)",
-                        background: active
-                          ? "linear-gradient(135deg, var(--primary), var(--primary-dark))"
-                          : "rgba(255,255,255,0.07)",
-                        color: active ? "#fff" : "rgba(255,255,255,0.5)",
-                        boxShadow: active ? "0 4px 16px var(--primary-glow)" : "none",
-                        transform: active ? "scale(1.05)" : "scale(1)",
-                        padding: "0 12px",
-                      }}
+                      className={`
+                        flex-shrink-0 min-w-[60px] h-9 rounded-full font-bold text-[13px] transition-all duration-200
+                        ${active 
+                          ? "bg-[var(--accent-crimson)] text-white shadow-[0_4px_12px_rgba(228,36,28,0.25)]" 
+                          : "text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[rgba(0,0,0,0.03)]"}
+                      `}
                     >
                       {y.value}
                     </button>
@@ -95,43 +77,43 @@ export default function Dashboard() {
               <NavArrow dir="right" onClick={() => scroll(1)} />
             </div>
           )}
-        </div>
+        </header>
 
-        {resolvedYear && (
-          <div style={{ marginTop: 16, display: "flex", alignItems: "center", gap: 10 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-              <LayoutDashboard size={13} style={{ color: T.muted }} />
-              <span style={{ fontFamily: sans, fontSize: 13, color: T.ink2 }}>
-                Données pour l'exercice <strong>{resolvedYear.value}</strong>
-              </span>
+        {/* === Scrollable Content Area === */}
+        <div className="flex-1 overflow-y-auto pr-6 custom-scrollbar">
+          {!resolvedYear ? (
+            <div className="py-32 text-center">
+              <Stack gap={16}>
+                <Heading level={2}>Aucun exercice fiscal</Heading>
+                <Text variant="muted">Importez un plan de formation pour créer un exercice.</Text>
+              </Stack>
             </div>
-            {isCurrentYear && (
-              <span style={{
-                fontFamily: sans, fontSize: 10, fontWeight: 800,
-                textTransform: "uppercase", letterSpacing: "0.1em",
-                padding: "3px 10px", borderRadius: 99,
-                background: `${T.primary}12`, color: T.primary,
-                border: `1px solid ${T.primary}25`,
-              }}>
-                Année en cours
-              </span>
-            )}
-          </div>
-        )}
-      </div>
+          ) : (
+            <Stack gap={48}>
+              {/* Subtle Section Divider Info */}
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-[rgba(0,0,0,0.02)] flex items-center justify-center text-[var(--text-muted)]">
+                    <LayoutDashboard size={14} />
+                  </div>
+                  <Text weight={700} size="sm">
+                    Tableau de bord de l'exercice <span className="text-[var(--accent-crimson)] font-extrabold">{resolvedYear.value}</span>
+                  </Text>
+                </div>
+                <Text variant="muted" size="xs" weight={600} className="uppercase tracking-widest">
+                  Dernière mise à jour: {new Date().toLocaleDateString()}
+                </Text>
+              </div>
 
-      {/* Sections */}
-      {!resolvedYear ? (
-        <NoYears />
-      ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-          <TrainingSection yearId={resolvedYear.id!} />
-          <RecurringSection />
-          <SessionsSection />
-          <PeopleSection yearValue={resolvedYear.value} />
+              <TrainingSection yearId={resolvedYear.id!} />
+              <RecurringSection />
+              <SessionsSection />
+              <PeopleSection yearValue={resolvedYear.value} />
+            </Stack>
+          )}
         </div>
-      )}
-    </div>
+      </Stack>
+    </PageWrapper>
   );
 }
 
@@ -139,28 +121,9 @@ function NavArrow({ dir, onClick }: { dir: "left" | "right"; onClick: () => void
   return (
     <button
       onClick={onClick}
-      style={{
-        width: 32, height: 32, borderRadius: 8, flexShrink: 0,
-        display: "flex", alignItems: "center", justifyContent: "center",
-        border: "none", cursor: "pointer",
-        background: T.surface, color: T.ink,
-        transition: "all 150ms",
-      }}
-      onMouseEnter={(e) => { e.currentTarget.style.background = "rgba(255,255,255,0.13)"; e.currentTarget.style.color = "#fff"; }}
-      onMouseLeave={(e) => { e.currentTarget.style.background = "rgba(255,255,255,0.07)"; e.currentTarget.style.color = "rgba(255,255,255,0.5)"; }}
+      className="w-8 h-8 rounded-full flex items-center justify-center transition-all duration-200 text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[rgba(0,0,0,0.05)] border border-[rgba(0,0,0,0.05)]"
     >
-      {dir === "left" ? <ChevronLeft size={15} /> : <ChevronRight size={15} />}
+      {dir === "left" ? <ChevronLeft size={14} /> : <ChevronRight size={14} />}
     </button>
-  );
-}
-
-function NoYears() {
-  return (
-    <div style={{ textAlign: "center", padding: "80px 0" }}>
-      <div style={{ fontFamily: serif, fontSize: 28, color: T.ink2, marginBottom: 8 }}>Aucun exercice fiscal</div>
-      <div style={{ fontFamily: sans, fontSize: 14, color: T.muted }}>
-        Importez un plan de formation pour créer un exercice.
-      </div>
-    </div>
   );
 }

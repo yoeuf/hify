@@ -4,24 +4,41 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Search,
   Users,
-  Loader2,
   Mail,
   Phone,
-  ArrowRight,
   LayoutGrid,
   List,
   UserCheck,
   X,
+  ChevronRight,
+  Activity,
+  Download,
+  Upload
 } from "lucide-react";
 import { api } from "../../lib/api";
-import { T, serif, sans, mono } from "../../lib/tokens";
+import { PageWrapper } from "../../components/layout/PageWrapper";
+import { Stack } from "../../components/layout/Stack";
+import { Heading, Text } from "../../components/ui/Typography";
+import { Card } from "../../components/ui/card";
+import { Row } from "../../components/ui/row";
+import { Input } from "../../components/ui/Input";
+import { Badge } from "../../components/ui/Badge";
+import { Button } from "../../components/ui/Button";
 import TeachersImporter from "../../components/importers/TeachersImporter";
-import { ImportButton } from "../../components/ui/CollectionButtons";
 
-const TYPE_CONFIG = {
-  external: { label: "External", color: "#f59e0b", bg: "#fffbeb", avatarBg: "#fef3c7", border: "#fcd34d" },
-  internal: { label: "Internal", color: "#3b82f6", bg: "#eff6ff", avatarBg: "#dbeafe", border: "#93c5fd" },
+// ─── Deterministic Color Logic ───────────────────────────────────────────────
+const getTeacherTheme = (name: string) => {
+  const hues = [345, 200, 160, 45, 280, 25, 120, 220]; // Crimson, Blue, Emerald, Amber, Purple, Orange, Green, Indigo
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
+  const hue = hues[Math.abs(hash) % hues.length];
+  return {
+    color: `oklch(65% 0.25 ${hue})`,
+    theme: { L: 0.98, C: 0.01, H: hue }
+  };
 };
+
+// ─── Main Page ───────────────────────────────────────────────────────────────
 
 export default function ATETeachers() {
   const navigate = useNavigate();
@@ -32,13 +49,12 @@ export default function ATETeachers() {
   const [viewMode, setViewMode] = useState<"table" | "cards">("table");
   const [showImport, setShowImport] = useState(false);
 
-  const { data: teachers, isLoading } = useQuery({
+  const { data: teachers = [], isLoading } = useQuery({
     queryKey: ["teachers"],
     queryFn: api.teachers.list,
   });
 
   const filtered = useMemo(() => {
-    if (!teachers) return [];
     return teachers.filter(t => {
       const matchesSearch =
         t.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -54,400 +70,233 @@ export default function ATETeachers() {
 
   if (isLoading) {
     return (
-      <div style={{ height: "80vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16 }}>
-        <Loader2 className="animate-spin" size={32} style={{ color: T.primary }} />
-        <span style={{ fontFamily: mono, fontSize: 10, fontWeight: 700, letterSpacing: "0.2em", color: T.muted, textTransform: "uppercase" }}>
-          Loading teachers…
-        </span>
+      <div className="h-[70vh] flex flex-col items-center justify-center gap-6">
+        <Activity className="animate-spin text-[var(--accent-crimson)]" size={48} strokeWidth={1.5} />
+        <Text weight={700} className="text-[10px] uppercase tracking-[0.3em] opacity-40">Loading Instructor Directory…</Text>
       </div>
     );
   }
 
-  const externalCount = teachers?.filter(t => t.is_external).length ?? 0;
-  const activeCount = teachers?.filter(t => t.is_active).length ?? 0;
+  const externalCount = teachers.filter(t => t.is_external).length;
+  const activeCount = teachers.filter(t => t.is_active).length;
 
   return (
-    <div>
-      {/* Header */}
-      <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", marginBottom: 40, gap: 24 }}>
-        <div>
-          <div style={{ fontFamily: mono, fontSize: 10, fontWeight: 700, letterSpacing: "0.24em", textTransform: "uppercase", color: T.muted, marginBottom: 12 }}>
-            ATE · People
+    <PageWrapper locked={true}>
+      <Stack gap={40} className="flex-1 overflow-hidden">
+        {/* === Cinematic Header === */}
+        <header className="flex-none pt-2 flex items-end justify-between">
+          <div className="flex-1">
+            <Heading level={1}>
+              Instructor <span className="text-[var(--accent-crimson)]">Directory</span>
+            </Heading>
           </div>
-          <h1 style={{ fontFamily: serif, fontSize: 56, fontWeight: 400, margin: 0, lineHeight: 1, color: T.ink }}>
-            Teachers
-          </h1>
-          <p style={{ color: T.ink2, fontSize: 16, marginTop: 12, maxWidth: 520 }}>
-            Trainers and instructors registered for ATE. Manage internal staff and external contractors.
-          </p>
-        </div>
-
-        <div style={{ display: "flex", gap: 12 }}>
-          <HeaderStat label="Total" value={teachers?.length ?? 0} />
-          <HeaderStat label="External" value={externalCount} />
-          <HeaderStat label="Active" value={activeCount} />
-        </div>
-      </div>
-
-      {/* Import panel */}
-      {showImport && (
-        <div style={{ marginBottom: 32 }}>
-          <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 12 }}>
-            <button
-              onClick={() => setShowImport(false)}
-              style={{ background: "none", border: "none", cursor: "pointer", display: "flex", alignItems: "center", gap: 6, color: T.muted, fontSize: 13 }}
-            >
-              <X size={14} /> Close importer
-            </button>
+          
+          <div className="flex gap-12 flex-shrink-0 mb-4 pr-6">
+            <StatTile label="Total" value={teachers.length} />
+            <StatTile label="External" value={externalCount} />
+            <StatTile label="Active" value={activeCount} />
           </div>
-          <TeachersImporter
-            onComplete={() => {
-              queryClient.invalidateQueries({ queryKey: ["teachers"] });
-              setShowImport(false);
-            }}
-          />
-        </div>
-      )}
+        </header>
 
-      {/* Toolbar */}
-      <div style={{
-        display: "flex",
-        alignItems: "center",
-        gap: 16,
-        marginBottom: 24,
-        padding: "12px 16px",
-        background: T.surface,
-        border: `1px solid ${T.border}`,
-        borderRadius: 16,
-        boxShadow: "0 2px 8px rgba(0,0,0,0.02)"
-      }}>
-        <div style={{ position: "relative", flex: 1 }}>
-          <Search size={16} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: T.muted }} />
-          <input
-            value={searchTerm}
-            onChange={e => setSearchTerm(e.target.value)}
-            placeholder="Search by name or email…"
-            style={{
-              width: "100%",
-              padding: "10px 12px 10px 40px",
-              borderRadius: 10,
-              border: `1px solid ${T.border}`,
-              background: T.bg,
-              fontFamily: sans,
-              fontSize: 14,
-              outline: "none",
-              color: T.ink,
-            }}
-          />
-        </div>
+        {/* === Scrollable Content Area === */}
+        <div className="flex-1 overflow-hidden flex flex-col gap-8">
+          
+          {/* Action Toolbar */}
+          <div className="flex items-center gap-4 py-3 sticky top-0 z-50 bg-white/70 backdrop-blur-xl rounded-[28px] border border-[var(--border)] p-3 pr-5 shadow-2xl shadow-black/5">
+            <div className="relative flex-1 group">
+              <Search size={20} className="absolute left-5 top-1/2 -translate-y-1/2 text-black/20 group-focus-within:text-[var(--accent-crimson)] transition-colors" />
+              <Input 
+                value={searchTerm} 
+                onChange={e => setSearchTerm(e.target.value)} 
+                placeholder="Search instructors by name or email…" 
+                className="pl-14 h-12 bg-transparent border-none focus:ring-0 text-base font-medium placeholder:text-black/20"
+              />
+              {searchTerm && <button onClick={() => setSearchTerm("")} className="absolute right-5 top-1/2 -translate-y-1/2 text-black/20 hover:text-black transition-colors"><X size={18} /></button>}
+            </div>
 
-        <div style={{ display: "flex", background: "rgba(0,0,0,0.03)", padding: 3, borderRadius: 10 }}>
-          {(["ALL", "INTERNAL", "EXTERNAL"] as const).map(t => (
-            <button
-              key={t}
-              onClick={() => setTypeFilter(t)}
-              style={{
-                padding: "6px 12px",
-                borderRadius: 8,
-                border: "none",
-                cursor: "pointer",
-                fontSize: 11,
-                fontWeight: 700,
-                letterSpacing: "0.02em",
-                background: typeFilter === t ? "#fff" : "transparent",
-                color: typeFilter === t ? T.primary : T.muted,
-                boxShadow: typeFilter === t ? "0 2px 6px rgba(0,0,0,0.05)" : "none",
-                transition: "all 200ms",
-              }}
+            <div className="w-px h-8 bg-black/5 mx-1" />
+
+            <div className="flex p-1 bg-[rgba(0,0,0,0.05)] rounded-2xl gap-1">
+              {(["ALL", "INTERNAL", "EXTERNAL"] as const).map(t => (
+                <Button
+                  key={t}
+                  variant={typeFilter === t ? "primary" : "ghost"}
+                  onClick={() => setTypeFilter(t)}
+                  className={`px-5 py-2 rounded-xl text-[10px] font-black uppercase tracking-[0.15em] transition-all duration-300 ${typeFilter === t ? "bg-white !text-[var(--accent-crimson)] shadow-lg shadow-black/5 scale-105" : "!text-black/30 hover:!text-black"}`}
+                >
+                  {t}
+                </Button>
+              ))}
+            </div>
+
+            <div className="w-px h-8 bg-black/5 mx-1" />
+
+            <Button
+              variant={activeOnly ? "primary" : "ghost"}
+              onClick={() => setActiveOnly(a => !a)}
+              className={`px-5 py-2 rounded-xl text-[10px] font-black uppercase tracking-[0.15em] transition-all duration-300 border ${activeOnly ? "bg-[var(--color-ok)]/10 !text-[var(--color-ok)] border-[var(--color-ok)]/20 shadow-lg shadow-[var(--color-ok)]/5" : "!text-black/30 border-transparent hover:!text-black"}`}
             >
-              {t}
-            </button>
-          ))}
-        </div>
+              Active Only
+            </Button>
 
-        <button
-          onClick={() => setActiveOnly(a => !a)}
-          style={{
-            padding: "6px 14px",
-            borderRadius: 8,
-            border: `1px solid ${activeOnly ? "#22c55e" : T.border}`,
-            cursor: "pointer",
-            fontSize: 10,
-            fontWeight: 800,
-            letterSpacing: "0.1em",
-            textTransform: "uppercase",
-            background: activeOnly ? "#22c55e15" : "transparent",
-            color: activeOnly ? "#22c55e" : T.muted,
-            boxShadow: activeOnly ? "0 2px 8px #22c55e22" : "none",
-            transition: "all 200ms",
-            display: "flex",
-            alignItems: "center",
-            gap: 5,
-          }}
-        >
-          <UserCheck size={12} /> Active
-        </button>
+            <div className="w-px h-8 bg-black/5 mx-1" />
 
-        <div style={{ display: "flex", background: "rgba(0,0,0,0.03)", padding: 3, borderRadius: 10, gap: 2 }}>
-          {(["table", "cards"] as const).map(mode => (
-            <button
-              key={mode}
-              onClick={() => setViewMode(mode)}
-              title={mode === "table" ? "Row view" : "Card view"}
-              style={{
-                width: 34,
-                height: 34,
-                borderRadius: 8,
-                border: "none",
-                cursor: "pointer",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                background: viewMode === mode ? "#fff" : "transparent",
-                color: viewMode === mode ? T.primary : T.muted,
-                boxShadow: viewMode === mode ? "0 2px 6px rgba(0,0,0,0.06)" : "none",
-                transition: "all 200ms",
-              }}
+            <div className="flex p-1 bg-[rgba(0,0,0,0.05)] rounded-2xl gap-1">
+              {(["table", "cards"] as const).map(mode => (
+                <Button
+                  key={mode}
+                  variant={viewMode === mode ? "primary" : "ghost"}
+                  onClick={() => setViewMode(mode)}
+                  className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all duration-300 ${viewMode === mode ? "bg-white !text-[var(--accent-crimson)] shadow-lg shadow-black/5 scale-105" : "!text-black/30 hover:!text-black"}`}
+                >
+                  {mode === "table" ? <List size={18} /> : <LayoutGrid size={18} />}
+                </Button>
+              ))}
+            </div>
+
+            <div className="w-px h-8 bg-black/5 mx-1" />
+
+            <Button 
+              variant="ghost"
+              onClick={() => setShowImport(true)}
+              className="group flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all hover:bg-black/[0.02]"
             >
-              {mode === "table" ? <List size={15} /> : <LayoutGrid size={15} />}
-            </button>
-          ))}
-        </div>
-
-        <ImportButton onClick={() => setShowImport(s => !s)} label="Import" />
-      </div>
-
-      {/* Table view */}
-      {viewMode === "table" ? (
-        <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 18, overflow: "hidden", boxShadow: "0 4px 20px rgba(0,0,0,0.04)" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
-            <thead>
-              <tr style={{ background: "rgba(0,0,0,0.02)", borderBottom: `1px solid ${T.border}` }}>
-                <th style={TH}>Teacher</th>
-                <th style={TH}>Type</th>
-                <th style={TH}>Email</th>
-                <th style={TH}>Phone</th>
-                <th style={TH}>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((t, idx) => {
-                const cfg = TYPE_CONFIG[t.is_external ? "external" : "internal"];
-                return (
-                  <tr
-                    key={t.id}
-                    onClick={() => t.id && navigate(`/ate/teachers/${t.id}`)}
-                    style={{
-                      borderBottom: idx === filtered.length - 1 ? "none" : `1px solid ${T.border}`,
-                      transition: "background 150ms",
-                      cursor: "pointer",
-                    }}
-                    className="teacher-row"
-                  >
-                    <td style={{ padding: "16px 20px", borderLeft: `3px solid ${cfg.border}` }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                        <div style={{
-                          width: 36, height: 36, borderRadius: "50%",
-                          background: cfg.avatarBg, color: cfg.color,
-                          display: "flex", alignItems: "center", justifyContent: "center",
-                          fontWeight: 700, fontSize: 13,
-                        }}>
-                          {t.name.charAt(0)}
-                        </div>
-                        <div>
-                          <div style={{ fontWeight: 600, color: T.ink, fontSize: 14 }}>{t.name}</div>
-                          <div style={{ fontSize: 12, color: T.muted, fontFamily: mono }}>#{t.id}</div>
-                        </div>
-                      </div>
-                    </td>
-                    <td style={{ padding: "16px 20px" }}>
-                      <TypeBadge isExternal={t.is_external} />
-                    </td>
-                    <td style={{ padding: "16px 20px" }}>
-                      {t.email ? (
-                        <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, color: T.ink2 }}>
-                          <Mail size={13} style={{ color: T.muted }} /> {t.email}
-                        </div>
-                      ) : (
-                        <span style={{ color: T.muted, fontSize: 13 }}>—</span>
-                      )}
-                    </td>
-                    <td style={{ padding: "16px 20px" }}>
-                      {t.phone ? (
-                        <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, color: T.ink2 }}>
-                          <Phone size={13} style={{ color: T.muted }} /> {t.phone}
-                        </div>
-                      ) : (
-                        <span style={{ color: T.muted, fontSize: 13 }}>—</span>
-                      )}
-                    </td>
-                    <td style={{ padding: "16px 20px" }}>
-                      {t.is_active ? (
-                        <span style={{ fontSize: 11, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.06em", color: "#22c55e" }}>Active</span>
-                      ) : (
-                        <span style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", color: T.muted }}>Inactive</span>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          {filtered.length === 0 && <EmptyState />}
-        </div>
-      ) : (
-        <>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 20 }}>
-            {filtered.map(t => <TeacherCard key={t.id} teacher={t} onClick={() => t.id && navigate(`/ate/teachers/${t.id}`)} />)}
+              <div className="w-8 h-8 rounded-lg bg-black/5 flex items-center justify-center text-black/40 group-hover:text-[var(--accent-crimson)] group-hover:bg-[var(--accent-crimson)]/5 transition-all">
+                <Upload size={14} />
+              </div>
+              <Text weight={700} className="text-[9px] font-mono uppercase tracking-[0.2em] text-black/40 group-hover:text-black transition-colors">
+                Import
+              </Text>
+            </Button>
           </div>
-          {filtered.length === 0 && <EmptyState />}
-        </>
-      )}
 
-      <style>{`
-        .teacher-row:hover { background: rgba(0,0,0,0.015); }
-        .teacher-card:hover .card-cta { opacity: 1 !important; transform: translateX(0) !important; }
-      `}</style>
+          {/* Importer Modal State */}
+          {showImport && (
+            <div className="fixed inset-0 z-[4000] flex items-center justify-center p-8">
+              <div onClick={() => setShowImport(false)} className="absolute inset-0 bg-black/60 backdrop-blur-xl" />
+              <div className="relative w-[800px] bg-white rounded-[40px] shadow-2xl p-10 overflow-hidden animate-in zoom-in-95 duration-500">
+                <div className="flex justify-between items-center mb-8">
+                  <Heading level={2}>Import <span className="text-[var(--accent-crimson)]">Instructors</span></Heading>
+                  <Button variant="ghost" onClick={() => setShowImport(false)} className="text-black/20 hover:text-black transition-colors"><X size={24} /></Button>
+                </div>
+                <TeachersImporter onComplete={() => { queryClient.invalidateQueries({ queryKey: ["teachers"] }); setShowImport(false); }} />
+              </div>
+            </div>
+          )}
+
+          {/* Directory Content */}
+          <div className="flex-1 overflow-y-auto pr-2 custom-scrollbar pb-20">
+            {filtered.length === 0 ? (
+              <div className="py-40 text-center animate-in fade-in zoom-in-95 duration-700">
+                <Users size={64} className="text-black/5 mx-auto mb-6" />
+                <Heading level={2} className="opacity-40 italic">No structural matches in directory</Heading>
+              </div>
+            ) : (
+              <div className={viewMode === "table" ? "flex flex-col gap-4" : "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-8"}>
+                {filtered.map((t, idx) => (
+                  viewMode === "table" 
+                    ? <TeacherRow key={t.id} index={idx} teacher={t} onClick={() => t.id && navigate(`/ate/teachers/${t.id}`)} />
+                    : <TeacherCard key={t.id} index={idx} teacher={t} onClick={() => t.id && navigate(`/ate/teachers/${t.id}`)} />
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </Stack>
+    </PageWrapper>
+  );
+}
+
+// ─── Internal Components ───────────────────────────────────────────────────────
+
+function StatTile({ label, value, color = "text-[var(--text-main)]" }: { label: string; value: string | number; color?: string }) {
+  return (
+    <div className="text-center px-6">
+      <Text variant="small" weight={700} className="mb-3 tracking-[0.2em] uppercase text-[var(--text-muted)] opacity-50">{label}</Text>
+      <div className={`font-serif text-5xl leading-none tracking-tighter ${color}`}>{value}</div>
     </div>
   );
 }
 
-const TH: React.CSSProperties = {
-  padding: "14px 20px",
-  fontSize: 11,
-  fontWeight: 800,
-  textTransform: "uppercase",
-  letterSpacing: "0.12em",
-  color: T.muted,
-};
+interface TeacherProps { index: number; teacher: any; onClick: () => void; }
 
-const HeaderStat: React.FC<{ label: string; value: number }> = ({ label, value }) => (
-  <div style={{ textAlign: "right" }}>
-    <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.15em", color: T.muted, marginBottom: 4 }}>{label}</div>
-    <div style={{ fontFamily: serif, fontSize: 32, color: T.ink, lineHeight: 1 }}>{value}</div>
-  </div>
-);
-
-const TypeBadge: React.FC<{ isExternal: boolean }> = ({ isExternal }) => {
-  const cfg = TYPE_CONFIG[isExternal ? "external" : "internal"];
+const TeacherRow: React.FC<TeacherProps> = ({ index, teacher: t, onClick }) => {
+  const { color, theme } = getTeacherTheme(t.name);
   return (
-    <div style={{
-      display: "inline-flex",
-      alignItems: "center",
-      padding: "3px 9px",
-      borderRadius: 6,
-      background: cfg.avatarBg,
-      color: cfg.color,
-      border: `1px solid ${cfg.border}`,
-      fontSize: 10,
-      fontWeight: 800,
-      textTransform: "uppercase",
-      letterSpacing: "0.08em",
-    }}>
-      {cfg.label}
-    </div>
+    <Row height={100} onClick={onClick} theme={theme} config={{ iridescence: 0.1, glow: 0.6 }}>
+      <div className="flex items-center gap-8 px-10 h-full">
+        <div className="w-12 h-12 rounded-[20px] shrink-0 bg-white shadow-xl flex items-center justify-center text-lg font-bold" style={{ color }}>
+          {t.name.charAt(0)}
+        </div>
+        
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-3 mb-1">
+            <Text weight={700} className="text-[10px] opacity-30 tracking-widest uppercase font-mono">ID-{t.id}</Text>
+            <Badge variant="outline" className={`text-[7px] uppercase font-black px-2 py-0 border-current`} style={{ color }}>
+              {t.is_external ? "External Partner" : "Internal Staff"}
+            </Badge>
+          </div>
+          <Heading level={3} className="truncate">{t.name}</Heading>
+        </div>
+
+        <div className="flex gap-16 items-center shrink-0">
+          <div className="flex items-center gap-3">
+            <Mail size={16} className="opacity-20" />
+            <Text weight={700} className="text-sm opacity-60 truncate max-w-[200px]">{t.email || "—"}</Text>
+          </div>
+          <div className="flex items-center gap-3">
+            <Phone size={16} className="opacity-20" />
+            <Text weight={700} className="text-sm opacity-60 font-mono">{t.phone || "—"}</Text>
+          </div>
+          <div className="min-w-[80px] text-right">
+             <Text weight={700} className={`text-[10px] uppercase tracking-widest ${t.is_active ? "text-[var(--color-ok)]" : "opacity-30"}`}>
+               {t.is_active ? "Active" : "Inactive"}
+             </Text>
+          </div>
+        </div>
+
+        <ChevronRight size={18} className="opacity-20 ml-4" />
+      </div>
+    </Row>
   );
 };
 
-type TeacherCardProps = { teacher: { id?: number; name: string; email?: string; phone?: string; is_external: boolean; is_active: boolean }; onClick: () => void };
-
-const TeacherCard: React.FC<TeacherCardProps> = ({ teacher: t, onClick }) => {
-  const cfg = TYPE_CONFIG[t.is_external ? "external" : "internal"];
+const TeacherCard: React.FC<TeacherProps> = ({ index, teacher: t, onClick }) => {
+  const { color, theme } = getTeacherTheme(t.name);
   return (
-    <div
-      className="teacher-card"
-      onClick={onClick}
-      style={{
-        position: "relative",
-        display: "flex",
-        flexDirection: "column",
-        background: cfg.bg,
-        border: `1px solid ${T.border}`,
-        borderRadius: 20,
-        overflow: "hidden",
-        transition: "box-shadow 250ms, transform 250ms",
-        cursor: "pointer",
-      }}
-    >
-      {/* Type corner badge */}
-      <div style={{ position: "absolute", top: 0, right: 0 }}>
-        <div style={{
-          padding: "4px 10px",
-          background: cfg.avatarBg,
-          color: cfg.color,
-          fontSize: 9,
-          fontWeight: 900,
-          letterSpacing: "0.15em",
-          textTransform: "uppercase",
-          borderBottom: `1px solid ${cfg.border}`,
-          borderLeft: `1px solid ${cfg.border}`,
-          borderBottomLeftRadius: 10,
-        }}>
-          {cfg.label}
-        </div>
-      </div>
-
-      <div style={{ padding: "20px 20px 16px", display: "flex", flexDirection: "column", flex: 1, gap: 0 }}>
-        {/* Avatar + name */}
-        <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 16, marginTop: 4 }}>
-          <div style={{
-            width: 44, height: 44, borderRadius: "50%",
-            background: cfg.avatarBg, color: cfg.color,
-            display: "flex", alignItems: "center", justifyContent: "center",
-            fontWeight: 800, fontSize: 16, flexShrink: 0,
-          }}>
+    <Card width="100%" height={260} theme={theme} config={{ lift: 12, glow: 0.8, iridescence: 0.2 }} onClick={onClick}>
+      <div className="flex flex-col h-full p-8">
+        <div className="flex items-center gap-5 mb-8">
+          <div className="w-12 h-12 rounded-2xl shrink-0 bg-white shadow-lg flex items-center justify-center text-xl font-bold" style={{ color }}>
             {t.name.charAt(0)}
           </div>
-          <div style={{ minWidth: 0 }}>
-            <div style={{ fontFamily: serif, fontSize: 15, fontWeight: 700, color: T.ink, lineHeight: 1.2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-              {t.name}
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 mb-1">
+              <Text weight={700} className="text-[10px] opacity-30 tracking-widest uppercase font-mono">ID-{t.id}</Text>
+              <div className={`w-1.5 h-1.5 rounded-full ${t.is_active ? "bg-[var(--color-ok)]" : "bg-black/20"}`} />
             </div>
-            <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: t.is_active ? "#22c55e" : T.muted, marginTop: 3 }}>
-              {t.is_active ? "Active" : "Inactive"}
-            </div>
+            <Heading level={4} className="line-clamp-2 leading-tight">{t.name}</Heading>
           </div>
         </div>
 
-        {/* Contact rows */}
-        <div style={{ borderTop: `1px solid ${T.border}`, paddingTop: 12, display: "flex", flexDirection: "column", gap: 8 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <Mail size={12} style={{ color: T.muted, flexShrink: 0 }} />
-            <span style={{ fontSize: 12, color: t.email ? T.ink2 : T.muted, fontStyle: t.email ? "normal" : "italic", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-              {t.email ?? "No email"}
-            </span>
+        <Stack gap={12} className="mb-6 border-t border-black/[0.04] pt-6">
+          <div className="flex items-center gap-3">
+            <Mail size={14} className="opacity-20" />
+            <Text weight={700} className="text-xs opacity-60 truncate">{t.email || "No contact info"}</Text>
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <Phone size={12} style={{ color: T.muted, flexShrink: 0 }} />
-            <span style={{ fontSize: 12, color: t.phone ? T.ink2 : T.muted, fontStyle: t.phone ? "normal" : "italic" }}>
-              {t.phone ?? "No phone"}
-            </span>
+          <div className="flex items-center gap-3">
+            <Phone size={14} className="opacity-20" />
+            <Text weight={700} className="text-xs opacity-60 font-mono">{t.phone || "No contact info"}</Text>
           </div>
-        </div>
+        </Stack>
 
-        {/* Hover CTA */}
-        <div style={{ marginTop: 14, display: "flex", justifyContent: "flex-end" }}>
-          <div
-            className="card-cta"
-            style={{
-              display: "inline-flex", alignItems: "center", gap: 4,
-              fontSize: 9, fontWeight: 900, textTransform: "uppercase", letterSpacing: "0.12em",
-              color: cfg.color,
-              opacity: 0, transform: "translateX(6px)",
-              transition: "opacity 200ms, transform 200ms",
-            }}
-          >
-            View <ArrowRight size={11} />
-          </div>
+        <div className="mt-auto flex justify-between items-center">
+           <Badge variant="outline" className="text-[8px] uppercase font-black px-3 py-1 border-current" style={{ color }}>
+              {t.is_external ? "External" : "Internal"}
+           </Badge>
+           <ChevronRight size={16} className="opacity-20" />
         </div>
       </div>
-    </div>
+    </Card>
   );
 };
-
-const EmptyState: React.FC = () => (
-  <div style={{ padding: "80px 20px", textAlign: "center" }}>
-    <Users size={48} style={{ color: T.muted, opacity: 0.2, margin: "0 auto 16px" }} />
-    <h3 style={{ fontFamily: serif, fontSize: 24, color: T.muted, margin: 0 }}>No teachers found</h3>
-    <p style={{ color: T.muted, fontSize: 14, marginTop: 8 }}>Try adjusting your search or filters.</p>
-  </div>
-);

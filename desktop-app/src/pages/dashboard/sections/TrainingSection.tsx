@@ -7,10 +7,10 @@ import { T, serif, sans, mono } from "../../../lib/tokens";
 const STALE = 5 * 60 * 1000;
 
 const STATUS_META: Record<string, { label: string; color: string; icon: React.ReactNode }> = {
-  pending:   { label: "En attente",  color: "#f59e0b", icon: <Clock size={12} /> },
+  pending:   { label: "En attente",  color: "var(--color-warn)", icon: <Clock size={12} /> },
   approved:  { label: "Approuvé",    color: "#3b82f6", icon: <CheckCircle2 size={12} /> },
-  completed: { label: "Réalisé",     color: "#22c55e", icon: <CheckCircle2 size={12} /> },
-  urgent:    { label: "Urgent",      color: "#ef4444", icon: <Zap size={12} /> },
+  completed: { label: "Réalisé",     color: "var(--color-ok)", icon: <CheckCircle2 size={12} /> },
+  urgent:    { label: "Urgent",      color: "var(--danger)", icon: <Zap size={12} /> },
   rejected:  { label: "Rejeté",      color: "#6b7280", icon: <XCircle size={12} /> },
   cancelled: { label: "Annulé",      color: "#6b7280", icon: <AlertTriangle size={12} /> },
 };
@@ -51,17 +51,17 @@ export function TrainingSection({ yearId }: { yearId: number }) {
               <span style={{ fontFamily: sans, fontSize: 12, fontWeight: 600, color: T.muted, textTransform: "uppercase", letterSpacing: "0.08em" }}>
                 Taux de réalisation
               </span>
-              <span style={{ fontFamily: mono, fontSize: 13, fontWeight: 700, color: pct > 0 ? "#22c55e" : T.muted }}>
+              <span style={{ fontFamily: mono, fontSize: 13, fontWeight: 700, color: pct > 0 ? "var(--color-ok)" : T.muted }}>
                 {pct}%
               </span>
             </div>
-            <div style={{ height: 8, borderRadius: 99, background: "rgba(0,0,0,0.06)", overflow: "hidden" }}>
+            <div style={{ height: 8, borderRadius: 99, background: "var(--border)", overflow: "hidden" }}>
               <div style={{
                 height: "100%", borderRadius: 99,
                 width: `${pct}%`,
-                background: pct >= 80 ? "#22c55e" : pct >= 40 ? "#f59e0b" : T.primary,
+                background: pct >= 80 ? "var(--color-ok)" : pct >= 40 ? "var(--color-warn)" : T.primary,
                 transition: "width 800ms cubic-bezier(0.23,1,0.32,1)",
-                boxShadow: pct > 0 ? "0 0 12px rgba(34,197,94,0.4)" : "none",
+                boxShadow: pct > 0 ? "0 0 12px var(--primary-glow)" : "none",
               }} />
             </div>
             <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6 }}>
@@ -110,7 +110,7 @@ function Skeleton() {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       {[80, 40, 60].map((w, i) => (
-        <div key={i} style={{ height: 20, borderRadius: 8, width: `${w}%`, background: "rgba(0,0,0,0.06)", animation: "pulse 1.5s ease-in-out infinite" }} />
+        <div key={i} style={{ height: 20, borderRadius: 8, width: `${w}%`, background: "var(--border)", animation: "pulse 1.5s ease-in-out infinite" }} />
       ))}
     </div>
   );

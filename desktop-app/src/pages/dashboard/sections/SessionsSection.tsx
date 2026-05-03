@@ -11,7 +11,7 @@ const TODAY = new Date().toISOString().slice(0, 10);
 
 const STATUS_STYLE: Record<string, { bg: string; color: string; label: string }> = {
   scheduled: { bg: "rgba(59,130,246,0.1)", color: "#3b82f6", label: "Planifiée" },
-  completed: { bg: "rgba(34,197,94,0.1)", color: "#22c55e", label: "Complétée" },
+  completed: { bg: "rgba(34,197,94,0.1)", color: "var(--color-ok)", label: "Complétée" },
   cancelled: { bg: "rgba(107,114,128,0.1)", color: "#6b7280", label: "Annulée" },
 };
 

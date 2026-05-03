@@ -12,5 +12,5 @@ export const T = {
 };
 
 export const serif = `'Instrument Serif', 'Iowan Old Style', Georgia, serif`;
-export const sans = `'Inter', -apple-system, sans-serif`;
+export const sans = `'Manrope', 'Inter', -apple-system, sans-serif`;
 export const mono = `'JetBrains Mono', ui-monospace, monospace`;

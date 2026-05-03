@@ -1,9 +1,18 @@
 import React, { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, GraduationCap, Building2, Calendar, ChevronRight, TrendingUp, TrendingDown, Minus } from "lucide-react";
-import { T, serif, sans, mono } from "../../lib/tokens";
+import { ChevronDown, GraduationCap, Building2, Calendar, ChevronRight, TrendingUp, TrendingDown, Minus, Settings2, UploadCloud, ArrowRight } from "lucide-react";
+import { T } from "../../lib/tokens";
 import { api } from "../../lib/api";
 import type { Training, TrainingAssignment, Department } from "@hify/shared";
+import { PageWrapper } from "../../components/layout/PageWrapper";
+import { Stack } from "../../components/layout/Stack";
+import { Heading, Text } from "../../components/ui/Typography";
+import { Card } from "../../components/ui/StandardCard";
+import { Button } from "../../components/ui/Button";
+import { Badge } from "../../components/ui/Badge";
+import { Input } from "../../components/ui/Input";
+import { Select } from "../../components/ui/Select";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "../../components/ui/Table";
 
 // ─── Types & constants ────────────────────────────────────────────────────────
 
@@ -64,15 +73,15 @@ const BudgetBlock: React.FC<{ assignment: TrainingAssignment }> = ({ assignment:
   const variance = estimated != null && hasAny ? realizedTotal - estimated : null;
 
   return (
-    <div style={{ flexShrink: 0, minWidth: 300 }}>
+    <div className="shrink-0 min-w-[300px]">
       {/* Per-type breakdown */}
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "4px 16px", marginBottom: hasAny ? 10 : 0 }}>
+      <div className={`grid grid-cols-2 gap-x-6 gap-y-1 ${hasAny ? 'mb-3' : ''}`}>
         {BUDGET_TYPES.map(({ key, label }) => {
           const val = a[key];
           return (
-            <div key={key} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-              <span style={{ fontSize: 10, fontFamily: mono, color: T.muted, whiteSpace: "nowrap" }}>{label}</span>
-              <span style={{ fontSize: 11, fontFamily: mono, fontWeight: 700, color: val != null ? T.ink : T.muted, fontStyle: val == null ? "italic" : "normal" }}>
+            <div key={key} className="flex items-center justify-between gap-2">
+              <span className="text-[10px] font-mono text-[var(--text-muted)] whitespace-nowrap">{label}</span>
+              <span className={`text-[11px] font-mono font-bold ${val != null ? 'text-[var(--text-main)]' : 'text-[var(--text-muted)] italic'}`}>
                 {val != null ? fmtDA(val) : "—"}
               </span>
             </div>
@@ -81,34 +90,34 @@ const BudgetBlock: React.FC<{ assignment: TrainingAssignment }> = ({ assignment:
       </div>
 
       {/* Totals row */}
-      <div style={{ display: "flex", alignItems: "center", gap: 16, paddingTop: hasAny ? 8 : 0, borderTop: hasAny ? `1px solid ${T.border}` : "none" }}>
+      <div className={`flex items-center gap-6 ${hasAny ? 'pt-2 border-t border-[var(--border)]' : ''}`}>
         {estimated != null && (
-          <div style={{ textAlign: "right" }}>
-            <p style={{ margin: 0, fontSize: 9, fontFamily: mono, fontWeight: 800, color: T.muted, textTransform: "uppercase", letterSpacing: "0.07em" }}>Estimé</p>
-            <p style={{ margin: 0, fontSize: 12, fontFamily: mono, fontWeight: 700, color: T.ink2 }}>{fmtDA(estimated)}</p>
+          <div className="text-right">
+            <Text variant="small">Estimé</Text>
+            <p className="text-[13px] font-mono font-bold text-[var(--text-secondary)]">{fmtDA(estimated)}</p>
           </div>
         )}
         {hasAny && (
-          <div style={{ textAlign: "right" }}>
-            <p style={{ margin: 0, fontSize: 9, fontFamily: mono, fontWeight: 800, color: T.muted, textTransform: "uppercase", letterSpacing: "0.07em" }}>Réalisé</p>
-            <p style={{ margin: 0, fontSize: 12, fontFamily: mono, fontWeight: 700, color: T.ink }}>{fmtDA(realizedTotal)}</p>
+          <div className="text-right">
+            <Text variant="small">Réalisé</Text>
+            <p className="text-[13px] font-mono font-bold text-[var(--text-main)]">{fmtDA(realizedTotal)}</p>
           </div>
         )}
         {variance != null && (
-          <div style={{ textAlign: "right" }}>
-            <p style={{ margin: 0, fontSize: 9, fontFamily: mono, fontWeight: 800, color: T.muted, textTransform: "uppercase", letterSpacing: "0.07em" }}>Écart</p>
-            <div style={{ display: "flex", alignItems: "center", gap: 3 }}>
-              {variance > 0 ? <TrendingUp size={11} style={{ color: "#991b1b" }} />
-                : variance < 0 ? <TrendingDown size={11} style={{ color: "#166534" }} />
-                : <Minus size={11} style={{ color: T.muted }} />}
-              <p style={{ margin: 0, fontSize: 12, fontFamily: mono, fontWeight: 700, color: variance > 0 ? "#991b1b" : variance < 0 ? "#166534" : T.muted }}>
+          <div className="text-right">
+            <Text variant="small">Écart</Text>
+            <div className="flex items-center gap-1 justify-end">
+              {variance > 0 ? <TrendingUp size={11} className="text-[var(--accent-crimson)]" />
+                : variance < 0 ? <TrendingDown size={11} className="text-[var(--color-ok)]" />
+                : <Minus size={11} className="text-[var(--text-muted)]" />}
+              <p className={`text-[13px] font-mono font-bold ${variance > 0 ? 'text-[var(--accent-crimson)]' : variance < 0 ? 'text-[var(--color-ok)]' : 'text-[var(--text-muted)]'}`}>
                 {variance === 0 ? "0 DA" : `${variance > 0 ? "+" : ""}${fmtDA(variance)}`}
               </p>
             </div>
           </div>
         )}
         {!hasAny && (
-          <span style={{ fontSize: 11, fontFamily: mono, fontStyle: "italic", color: T.muted }}>Budget non saisi</span>
+          <Text variant="muted" className="italic">Budget non saisi</Text>
         )}
       </div>
     </div>
@@ -123,44 +132,35 @@ interface RowProps {
 }
 
 const FormationRow: React.FC<RowProps> = ({ assignment: a, training: t }) => (
-  <div style={{
-    display: "flex", alignItems: "center", justifyContent: "space-between",
-    padding: "12px 16px", background: T.surface, border: `1px solid ${T.border}`,
-    borderRadius: 12, gap: 16,
-  }}>
-    <div style={{ display: "flex", alignItems: "center", gap: 10, flex: 1, minWidth: 0 }}>
-      <div style={{
-        width: 34, height: 34, borderRadius: 9, flexShrink: 0,
-        background: t.category === "specific" ? "color-mix(in srgb, var(--primary) 8%, transparent)" : "#f0fdf4",
-        color: t.category === "specific" ? T.primary : "#166534",
-        display: "flex", alignItems: "center", justifyContent: "center",
-      }}>
-        <GraduationCap size={16} />
-      </div>
-      <div style={{ minWidth: 0 }}>
-        <p style={{ margin: 0, fontFamily: serif, fontSize: 14, fontWeight: 600, color: T.ink, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-          {t.title}
-        </p>
-        <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 2 }}>
-          {t.location && <span style={{ fontSize: 10, fontFamily: mono, color: T.muted }}>{t.location}</span>}
-          {t.location && <span style={{ color: T.muted, fontSize: 10 }}>·</span>}
-          <span style={{ fontSize: 10, fontFamily: mono, fontWeight: 700, color: T.muted }}>{a.duration_days}j</span>
-          {a.start_month != null && a.end_month != null && (
-            <>
-              <span style={{ color: T.muted, fontSize: 10 }}>·</span>
-              <span style={{ fontSize: 10, fontFamily: mono, color: T.muted }}>
-                {MOIS[a.start_month - 1].slice(0, 3)}{a.start_month !== a.end_month ? ` – ${MOIS[a.end_month - 1].slice(0, 3)}` : ""}
-              </span>
-            </>
-          )}
-          <span style={{ fontSize: 9, fontFamily: mono, fontWeight: 800, padding: "1px 6px", borderRadius: 4, textTransform: "uppercase", letterSpacing: "0.06em", background: t.is_internal ? "color-mix(in srgb, var(--primary) 10%, transparent)" : T.elevated, color: t.is_internal ? T.primary : T.ink2 }}>
-            {t.is_internal ? "Interne" : "Externe"}
-          </span>
+  <Card variant="normal" className="border-[var(--border)]">
+    <div className="flex items-center justify-between p-4 gap-6">
+      <div className="flex items-center gap-4 flex-1 min-w-0">
+        <div className={`w-10 h-10 rounded-xl flex-shrink-0 flex items-center justify-center ${t.category === "specific" ? 'bg-[var(--primary-soft)] text-[var(--accent-crimson)]' : 'bg-[var(--color-ok-soft)] text-[var(--color-ok)]'}`}>
+          <GraduationCap size={18} />
+        </div>
+        <div className="min-w-0">
+          <Heading level={4} className="truncate">{t.title}</Heading>
+          <div className="flex items-center gap-2 mt-1">
+            {t.location && <Text variant="small">{t.location}</Text>}
+            {t.location && <span className="text-[var(--text-muted)] text-[10px]">·</span>}
+            <span className="text-[10px] font-mono font-bold text-[var(--text-muted)]">{a.duration_days}j</span>
+            {a.start_month != null && a.end_month != null && (
+              <>
+                <span className="text-[var(--text-muted)] text-[10px]">·</span>
+                <span className="text-[10px] font-mono text-[var(--text-muted)]">
+                  {MOIS[a.start_month - 1].slice(0, 3)}{a.start_month !== a.end_month ? ` – ${MOIS[a.end_month - 1].slice(0, 3)}` : ""}
+                </span>
+              </>
+            )}
+            <Badge variant={t.is_internal ? "default" : "outline"} className="ml-2">
+              {t.is_internal ? "Interne" : "Externe"}
+            </Badge>
+          </div>
         </div>
       </div>
+      <BudgetBlock assignment={a} />
     </div>
-    <BudgetBlock assignment={a} />
-  </div>
+  </Card>
 );
 
 // ─── Department block ─────────────────────────────────────────────────────────
@@ -177,32 +177,42 @@ const DepartmentBlock: React.FC<DeptBlockProps> = ({ dept, assignments, training
   const hasAnyRealized = assignments.some(a => a.realized_budget != null);
 
   return (
-    <div>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 10 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <Building2 size={13} style={{ color: T.muted }} />
-          <span style={{ fontSize: 11, fontFamily: mono, fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase", color: T.ink2 }}>
+    <Stack gap={12}>
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <Building2 size={14} className="text-[var(--text-muted)]" />
+          <Heading level={4} className="uppercase tracking-widest text-[11px] font-bold text-[var(--text-secondary)]">
             {dept.name}
-          </span>
-          <span style={{ fontSize: 10, fontWeight: 700, color: T.primary, background: T.elevated, padding: "1px 6px", borderRadius: 4, border: `1px solid ${T.border}` }}>
+          </Heading>
+          <Badge variant="default" className="w-fit px-2 h-5 text-[10px]">
             {assignments.length}
-          </span>
+          </Badge>
         </div>
         {(totalEstimated > 0 || hasAnyRealized) && (
-          <div style={{ display: "flex", gap: 16, fontSize: 11, fontFamily: mono, color: T.muted }}>
-            {totalEstimated > 0 && <span>Estimé <strong style={{ color: T.ink2 }}>{fmtDA(totalEstimated)}</strong></span>}
-            {hasAnyRealized && <span>Réalisé <strong style={{ color: T.ink }}>{fmtDA(totalRealized)}</strong></span>}
+          <div className="flex gap-6">
+            {totalEstimated > 0 && (
+              <div className="flex gap-2 items-baseline">
+                <Text variant="small">Estimé</Text>
+                <Text weight={700} className="font-mono">{fmtDA(totalEstimated)}</Text>
+              </div>
+            )}
+            {hasAnyRealized && (
+              <div className="flex gap-2 items-baseline">
+                <Text variant="small">Réalisé</Text>
+                <Text weight={700} className="font-mono text-[var(--accent-crimson)]">{fmtDA(totalRealized)}</Text>
+              </div>
+            )}
           </div>
         )}
       </div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 6, paddingLeft: 20 }}>
+      <div className="flex flex-col gap-3 pl-6 border-l border-[var(--border)]">
         {assignments.map(a => {
           const training = trainingMap.get(a.training_id);
           if (!training) return null;
           return <FormationRow key={a.id} assignment={a} training={training} />;
         })}
       </div>
-    </div>
+    </Stack>
   );
 };
 
@@ -215,21 +225,25 @@ const StatBar: React.FC<{ assignments: TrainingAssignment[] }> = ({ assignments 
   const variance = totalReal - completedWithReal.reduce((s, a) => s + (a.budget_override ?? 0), 0);
 
   return (
-    <div style={{ display: "flex", gap: 1, marginBottom: 28, background: T.border, borderRadius: 16, overflow: "hidden" }}>
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
       {[
-        { label: "Formations terminées", value: String(assignments.length), accent: T.primary },
-        { label: "Budget estimé total", value: totalEst > 0 ? fmtDA(totalEst) : "—", accent: T.ink2 },
-        { label: "Budget réalisé total", value: completedWithReal.length > 0 ? fmtDA(totalReal) : "—", accent: "#166534" },
+        { label: "Formations terminées", value: String(assignments.length), color: "text-[var(--accent-crimson)]" },
+        { label: "Budget estimé total", value: totalEst > 0 ? fmtDA(totalEst) : "—", color: "text-[var(--text-main)]" },
+        { label: "Budget réalisé total", value: completedWithReal.length > 0 ? fmtDA(totalReal) : "—", color: "text-[var(--color-ok)]" },
         {
           label: "Écart global",
           value: completedWithReal.length > 0 ? `${variance > 0 ? "+" : ""}${fmtDA(variance)}` : "—",
-          accent: variance > 0 ? "#991b1b" : variance < 0 ? "#166534" : T.muted,
+          color: variance > 0 ? "text-[var(--accent-crimson)]" : variance < 0 ? "text-[var(--color-ok)]" : "text-[var(--text-muted)]",
         },
-      ].map(({ label, value, accent }) => (
-        <div key={label} style={{ flex: 1, padding: "18px 20px", background: T.surface }}>
-          <p style={{ margin: "0 0 4px", fontSize: 9, fontFamily: mono, fontWeight: 800, color: T.muted, textTransform: "uppercase", letterSpacing: "0.1em" }}>{label}</p>
-          <p style={{ margin: 0, fontSize: 18, fontFamily: mono, fontWeight: 800, color: accent }}>{value}</p>
-        </div>
+      ].map(({ label, value, color }) => (
+        <Card key={label} variant="magic">
+          <Card.Content>
+            <Stack gap={8}>
+              <Text variant="small">{label}</Text>
+              <p className={`text-2xl font-bold tracking-tight font-mono ${color}`}>{value}</p>
+            </Stack>
+          </Card.Content>
+        </Card>
       ))}
     </div>
   );
@@ -261,83 +275,62 @@ const AccordionSection: React.FC<AccordionProps> = ({ group, assignments, depart
   const totalReal = completedWithReal.reduce((s, a) => s + (a.realized_budget ?? 0), 0);
 
   return (
-    <div style={{
-      border: `1px solid ${isExpanded ? T.primary : T.border}`, borderRadius: 20, overflow: "hidden",
-      transition: "border-color 200ms, box-shadow 200ms",
-      boxShadow: isExpanded ? "0 8px 24px rgba(0,0,0,0.06)" : "none",
-    }}>
-      <div onClick={onToggle} style={{
-        display: "flex", alignItems: "center", justifyContent: "space-between",
-        padding: "18px 24px", cursor: "pointer",
-        background: isExpanded ? T.elevated : T.surface,
-        transition: "background 200ms", userSelect: "none",
-      }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-          <div style={{
-            width: 44, height: 44, borderRadius: 12,
-            background: isExpanded ? T.primary : T.elevated,
-            color: isExpanded ? "#fff" : T.ink2,
-            display: "flex", alignItems: "center", justifyContent: "center", transition: "all 200ms",
-          }}>
+    <Card variant="normal" className={`overflow-hidden transition-all duration-300 ${isExpanded ? 'border-[var(--accent-crimson)]' : ''}`}>
+      <div 
+        onClick={onToggle} 
+        className={`flex items-center justify-between p-5 cursor-pointer select-none transition-colors duration-200 ${isExpanded ? 'bg-[var(--bg-elevated)]' : ''}`}
+      >
+        <div className="flex items-center gap-4">
+          <div className={`w-11 h-11 rounded-xl flex items-center justify-center transition-all duration-300 ${isExpanded ? 'bg-[var(--accent-crimson)] text-white' : 'bg-[var(--bg-elevated)] text-[var(--text-muted)]'}`}>
             <Calendar size={20} />
           </div>
-          <div>
-            <h3 style={{ margin: 0, fontFamily: serif, fontSize: 20, fontWeight: 400, color: T.ink, fontStyle: isExpanded ? "italic" : "normal" }}>
-              {group.label}
-            </h3>
-            {group.range && (
-              <p style={{ margin: "2px 0 0", fontSize: 11, fontFamily: mono, color: T.muted, fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase" }}>
-                {group.range}
-              </p>
-            )}
-          </div>
+          <Stack gap={4}>
+            <Heading level={3}>{group.label}</Heading>
+            {group.range && <Text variant="small">{group.range}</Text>}
+          </Stack>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <span style={{ fontSize: 11, fontFamily: mono, fontWeight: 700, color: T.ink2, padding: "4px 10px", borderRadius: 8, background: T.elevated, border: `1px solid ${T.border}` }}>
-            {assignments.length} formation{assignments.length !== 1 ? "s" : ""}
-          </span>
-          {totalEst > 0 && (
-            <span style={{ fontSize: 11, fontFamily: mono, fontWeight: 700, color: T.ink2, padding: "4px 10px", borderRadius: 8, background: T.elevated, border: `1px solid ${T.border}` }}>
-              Est. {fmtDA(totalEst)}
+        <div className="flex items-center gap-3">
+          <div className="flex gap-2 mr-4">
+            <span className="px-3 py-1 rounded-lg text-[11px] font-bold font-mono bg-white border border-[var(--border)] text-[var(--text-main)]">
+              {assignments.length} formations
             </span>
-          )}
-          {completedWithReal.length > 0 && (
-            <span style={{ fontSize: 11, fontFamily: mono, fontWeight: 700, color: "#166534", padding: "4px 10px", borderRadius: 8, background: "#d1fae5" }}>
-              Réal. {fmtDA(totalReal)}
-            </span>
-          )}
-          <div style={{
-            width: 36, height: 36, borderRadius: 10,
-            background: isExpanded ? T.primary : T.elevated, color: isExpanded ? "#fff" : T.ink2,
-            border: `1px solid ${isExpanded ? T.primary : T.border}`,
-            display: "flex", alignItems: "center", justifyContent: "center",
-            transition: "all 200ms", transform: isExpanded ? "rotate(180deg)" : "none",
-          }}>
+            {totalEst > 0 && (
+              <span className="px-3 py-1 rounded-lg text-[11px] font-bold font-mono bg-white border border-[var(--border)] text-[var(--text-main)]">
+                Est. {fmtDA(totalEst)}
+              </span>
+            )}
+            {completedWithReal.length > 0 && (
+              <span className="px-3 py-1 rounded-lg text-[11px] font-bold font-mono bg-[var(--color-ok-soft)] text-[var(--color-ok)]">
+                Réal. {fmtDA(totalReal)}
+              </span>
+            )}
+          </div>
+          <div className={`w-9 h-9 rounded-lg flex items-center justify-center transition-all duration-300 border ${isExpanded ? 'bg-[var(--accent-crimson)] border-[var(--accent-crimson)] text-white rotate-180' : 'bg-white border-[var(--border)] text-[var(--text-muted)]'}`}>
             <ChevronDown size={18} />
           </div>
         </div>
       </div>
 
       {isExpanded && (
-        <div style={{ padding: "24px", borderTop: `1px solid ${T.border}`, background: T.surface }}>
+        <div className="p-6 border-t border-[var(--border)] bg-white animate-in slide-in-from-top-2 duration-300">
           {assignments.length === 0 ? (
-            <p style={{ margin: 0, textAlign: "center", color: T.muted, fontSize: 14, fontStyle: "italic" }}>
+            <Text variant="muted" className="text-center italic py-4">
               Aucune formation terminée pour cette période.
-            </p>
+            </Text>
           ) : (
-            <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+            <Stack gap={24}>
               {departments.filter(d => byDept.has(d.id!)).map((dept, i) => (
-                <React.Fragment key={dept.id}>
-                  {i > 0 && <hr style={{ border: "none", borderTop: `1px solid ${T.border}`, margin: 0 }} />}
+                <Stack key={dept.id} gap={24}>
+                  {i > 0 && <hr className="border-t border-[var(--border)]" />}
                   <DepartmentBlock dept={dept} assignments={byDept.get(dept.id!)!} trainingMap={trainingMap} />
-                </React.Fragment>
+                </Stack>
               ))}
-            </div>
+            </Stack>
           )}
         </div>
       )}
-    </div>
+    </Card>
   );
 };
 
@@ -378,56 +371,50 @@ const FlatView: React.FC<FlatViewProps> = ({ assignments, departments, trainingM
 
   if (months.length === 0) {
     return (
-      <div style={{ padding: 40, textAlign: "center", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 20 }}>
-        <p style={{ margin: 0, color: T.ink2, fontStyle: "italic" }}>Aucune formation terminée pour cette période.</p>
-      </div>
+      <Card variant="normal" className="p-10 text-center">
+        <Text variant="muted" className="italic">Aucune formation terminée pour cette période.</Text>
+      </Card>
     );
   }
 
   return (
-    <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 20, overflow: "hidden" }}>
-      {months.map((month, idx) => {
-        const monthAssignments = byMonth.get(month)!;
-        const byDept = new Map<number, TrainingAssignment[]>();
-        for (const a of monthAssignments) {
-          if (!byDept.has(a.department_id)) byDept.set(a.department_id, []);
-          byDept.get(a.department_id)!.push(a);
-        }
-        return (
-          <React.Fragment key={month ?? "null"}>
-            {idx > 0 && <hr style={{ border: "none", borderTop: `1px solid ${T.border}`, margin: 0 }} />}
-            <div style={{ padding: "28px" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20 }}>
-                <h3 style={{ margin: 0, fontFamily: serif, fontSize: 28, fontWeight: 400, fontStyle: "italic", color: month ? T.primary : T.muted }}>
+    <Card variant="normal" className="overflow-hidden">
+      <Stack gap={0}>
+        {months.map((month, idx) => {
+          const monthAssignments = byMonth.get(month)!;
+          const byDept = new Map<number, TrainingAssignment[]>();
+          for (const a of monthAssignments) {
+            if (!byDept.has(a.department_id)) byDept.set(a.department_id, []);
+            byDept.get(a.department_id)!.push(a);
+          }
+          return (
+            <div key={month ?? "null"} className={`p-8 ${idx > 0 ? 'border-t border-[var(--border)]' : ''}`}>
+              <div className="flex items-center gap-4 mb-6">
+                <Heading level={3} className={month ? 'text-[var(--accent-crimson)]' : 'text-[var(--text-muted)]'}>
                   {month ? MOIS[month - 1] : "Non planifié"}
-                </h3>
-                <span style={{ fontSize: 11, fontFamily: mono, fontWeight: 700, color: T.ink2, padding: "3px 8px", background: T.elevated, borderRadius: 6, border: `1px solid ${T.border}` }}>
-                  {monthAssignments.length} formation{monthAssignments.length !== 1 ? "s" : ""}
-                </span>
+                </Heading>
+                <Badge variant="default">
+                  {monthAssignments.length} formations
+                </Badge>
               </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+              <Stack gap={24}>
                 {departments.filter(d => byDept.has(d.id!)).map((dept, i) => (
-                  <React.Fragment key={dept.id}>
-                    {i > 0 && <hr style={{ border: "none", borderTop: `1px dashed ${T.border}`, margin: 0 }} />}
+                  <Stack key={dept.id} gap={24}>
+                    {i > 0 && <hr className="border-t border-dashed border-[var(--border)]" />}
                     <DepartmentBlock dept={dept} assignments={byDept.get(dept.id!)!} trainingMap={trainingMap} />
-                  </React.Fragment>
+                  </Stack>
                 ))}
-              </div>
+              </Stack>
             </div>
-          </React.Fragment>
-        );
-      })}
-    </div>
+          );
+        })}
+      </Stack>
+    </Card>
   );
 };
 
 // ─── Main page ────────────────────────────────────────────────────────────────
 
-const selectStyle: React.CSSProperties = {
-  padding: "8px 14px", borderRadius: 10, border: `1px solid ${T.border}`,
-  background: T.surface, color: T.ink, fontSize: 13, fontFamily: mono, fontWeight: 600,
-  cursor: "pointer", outline: "none", appearance: "none",
-};
 
 const ReportsPage: React.FC = () => {
   const [period, setPeriod] = useState<PeriodType>("mois");
@@ -473,122 +460,141 @@ const ReportsPage: React.FC = () => {
 
   const CATEGORY_TABS: { value: CategoryFilter; label: string; color: string; bg: string }[] = [
     { value: "all", label: "Toutes", color: T.primary, bg: T.elevated },
-    { value: "specific", label: "Spécifique", color: "#e11d48", bg: "#fff1f2" },
-    { value: "common", label: "Commune", color: "#d97706", bg: "#fffbeb" },
+    { value: "specific", label: "Spécifique", color: "var(--accent-crimson)", bg: "var(--primary-soft)" },
+    { value: "common", label: "Commune", color: "var(--color-warn)", bg: "var(--color-warn-soft)" },
   ];
 
   return (
-    <div style={{ paddingBottom: 100 }}>
-      {/* Header */}
-      <div style={{ padding: "24px 0 48px" }}>
-        <h1 style={{ fontFamily: serif, fontSize: 84, lineHeight: 0.9, letterSpacing: "-0.03em", margin: 0, fontWeight: 400, color: T.ink }}>
-          Suivi des <span style={{ fontStyle: "italic", color: T.primary }}>Réalisations</span>
-        </h1>
-        <p style={{ color: T.ink2, fontSize: 18, marginTop: 16, maxWidth: 600, lineHeight: 1.6 }}>
-          Formations terminées — comparaison budget estimé / réalisé, par période et sous-direction.
-        </p>
-      </div>
+    <PageWrapper locked={true}>
+      <Stack gap={40} className="flex-1 overflow-hidden">
+        {/* Header Section (Static) */}
+        <header className="flex-none">
+          <Heading level={1}>
+            Suivi des <span className="text-[var(--accent-crimson)]">Réalisations</span>
+          </Heading>
+        </header>
 
-      {/* ── Section 1 : filters ────────────────────────────────────────────── */}
-      <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 20, padding: "20px 24px", marginBottom: 20 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+        {/* Viewport-Locked Content Area */}
+        <div className="flex-1 overflow-y-auto pr-4 custom-scrollbar">
+          <Stack gap={24}>
+            {/* ── Section 1 : filters ────────────────────────────────────────── */}
+            <Card variant="normal">
+              <Card.Content>
+                <div className="flex items-center gap-6 flex-wrap">
+                  {/* Period tabs */}
+                  <div className="flex bg-[var(--bg-elevated)] p-1 rounded-[14px] border border-[var(--border)] gap-1">
+                    {PERIOD_TABS.map(tab => (
+                      <button 
+                        key={tab.value} 
+                        onClick={() => switchPeriod(tab.value)}
+                        className={`
+                          px-4 py-1.5 rounded-xl text-[11px] font-bold uppercase tracking-widest transition-all duration-200
+                          ${period === tab.value ? 'bg-[var(--accent-crimson)] text-white' : 'text-[var(--text-muted)] hover:bg-[var(--bg-hover)]'}
+                        `}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
+                  </div>
 
-          {/* Period tabs */}
-          <div style={{ display: "flex", background: T.elevated, padding: 4, borderRadius: 14, border: `1px solid ${T.border}`, gap: 2 }}>
-            {PERIOD_TABS.map(tab => (
-              <button key={tab.value} onClick={() => switchPeriod(tab.value)} style={{
-                padding: "7px 16px", borderRadius: 10, border: "none", cursor: "pointer",
-                fontSize: 11, fontFamily: mono, fontWeight: 800, letterSpacing: "0.07em", textTransform: "uppercase",
-                transition: "all 180ms",
-                background: period === tab.value ? T.primary : "transparent",
-                color: period === tab.value ? "#fff" : T.ink2,
-              }}>
-                {tab.label}
-              </button>
-            ))}
-          </div>
+                  {/* Year Select */}
+                  <div className="flex items-center gap-3">
+                    <Calendar size={14} className="text-[var(--text-muted)]" />
+                    <Select 
+                      value={activeYearId ?? ""} 
+                      onChange={(val) => setSelectedYearId(Number(val))}
+                      className="min-w-[120px]"
+                      options={years.map(y => ({ value: y.id, label: String(y.value) }))}
+                    />
+                  </div>
 
-          {/* Year */}
-          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-            <Calendar size={13} style={{ color: T.muted }} />
-            <select value={activeYearId ?? ""} onChange={e => setSelectedYearId(Number(e.target.value))} style={selectStyle}>
-              {years.map(y => <option key={y.id} value={y.id}>{y.value}</option>)}
-            </select>
-          </div>
+                  {/* Custom range */}
+                  {period === "custom" && (
+                    <div className="flex items-center gap-3 px-4 py-2 bg-[var(--bg-elevated)] rounded-xl border border-[var(--border)]">
+                      <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase">De</span>
+                      <Select 
+                        value={fromMonth} 
+                        onChange={(val) => setFromMonth(Number(val))}
+                        className="min-w-[130px]"
+                        options={MOIS.map((m, i) => ({ value: i + 1, label: m }))}
+                      />
+                      <ChevronRight size={14} className="text-[var(--text-muted)]" />
+                      <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase">À</span>
+                      <Select 
+                        value={toMonth} 
+                        onChange={(val) => setToMonth(Number(val))}
+                        className="min-w-[130px]"
+                        options={MOIS.map((m, i) => ({ value: i + 1, label: m }))
+                          .filter(o => o.value >= fromMonth)}
+                      />
+                    </div>
+                  )}
+                </div>
 
-          {/* Custom range */}
-          {period === "custom" && (
-            <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 14px", background: T.elevated, borderRadius: 12, border: `1px solid ${T.border}` }}>
-              <span style={{ fontSize: 10, fontFamily: mono, fontWeight: 700, color: T.muted, textTransform: "uppercase" }}>De</span>
-              <select value={fromMonth} onChange={e => setFromMonth(Number(e.target.value))} style={{ ...selectStyle, padding: "4px 10px" }}>
-                {MOIS.map((m, i) => <option key={i} value={i + 1}>{m}</option>)}
-              </select>
-              <ChevronRight size={13} style={{ color: T.muted }} />
-              <span style={{ fontSize: 10, fontFamily: mono, fontWeight: 700, color: T.muted, textTransform: "uppercase" }}>À</span>
-              <select value={toMonth} onChange={e => setToMonth(Number(e.target.value))} style={{ ...selectStyle, padding: "4px 10px" }}>
-                {MOIS.map((m, i) => <option key={i} value={i + 1} disabled={i + 1 < fromMonth}>{m}</option>)}
-              </select>
-            </div>
-          )}
-        </div>
+                {/* Category tabs */}
+                <div className="flex items-center gap-4 mt-6 pt-6 border-t border-[var(--border)]">
+                  <Text variant="small">Type</Text>
+                  <div className="flex gap-2">
+                    {CATEGORY_TABS.map(tab => (
+                      <button 
+                        key={tab.value} 
+                        onClick={() => setCategory(tab.value)}
+                        className={`
+                          px-4 py-1.5 rounded-xl text-[11px] font-bold uppercase tracking-widest transition-all duration-200 border
+                          ${category === tab.value 
+                            ? 'bg-[var(--bg-elevated)] border-[var(--accent-crimson)] text-[var(--accent-crimson)]' 
+                            : 'border-[var(--border)] text-[var(--text-muted)] hover:border-[var(--text-muted)]'}
+                        `}
+                      >
+                        {tab.label}
+                        {category === tab.value && (
+                          <span className="ml-2 opacity-60">({baseAssignments.length})</span>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </Card.Content>
+            </Card>
 
-        {/* Category tabs */}
-        <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 14, paddingTop: 14, borderTop: `1px solid ${T.border}` }}>
-          <span style={{ fontSize: 10, fontFamily: mono, fontWeight: 800, color: T.muted, textTransform: "uppercase", letterSpacing: "0.1em", marginRight: 4 }}>Type</span>
-          {CATEGORY_TABS.map(tab => (
-            <button key={tab.value} onClick={() => setCategory(tab.value)} style={{
-              padding: "6px 16px", borderRadius: 10, border: `1px solid ${category === tab.value ? tab.color + "44" : T.border}`,
-              cursor: "pointer", fontSize: 11, fontFamily: mono, fontWeight: 800, letterSpacing: "0.06em", textTransform: "uppercase",
-              background: category === tab.value ? tab.bg : "transparent",
-              color: category === tab.value ? tab.color : T.ink2,
-              transition: "all 180ms",
-            }}>
-              {tab.label}
-              {category === tab.value && (
-                <span style={{ marginLeft: 6, fontSize: 10, fontWeight: 700, opacity: 0.7 }}>
-                  ({baseAssignments.length})
-                </span>
-              )}
-            </button>
-          ))}
-        </div>
-      </div>
+            {/* ── Summary stats ──────────────────────────────────────────────────── */}
+            {!isLoading && <StatBar assignments={baseAssignments} />}
 
-      {/* ── Summary stats ──────────────────────────────────────────────────── */}
-      {!isLoading && <StatBar assignments={baseAssignments} />}
-
-      {/* ── Section 2 : formations ─────────────────────────────────────────── */}
-      {isLoading ? (
-        <div style={{ padding: 60, textAlign: "center", color: T.muted, fontSize: 14, fontFamily: sans }}>
-          Chargement des données…
-        </div>
-      ) : period === "annee" || period === "custom" ? (
-        <FlatView
-          assignments={baseAssignments}
-          departments={departments}
-          trainingMap={trainingMap}
-          fromMonth={period === "custom" ? fromMonth : undefined}
-          toMonth={period === "custom" ? toMonth : undefined}
-        />
-      ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          {GROUPINGS[period].map((group, idx) => {
-            const groupAssignments = baseAssignments.filter(a => assignmentInMonths(a, group.months));
-            return (
-              <AccordionSection
-                key={idx}
-                group={group}
-                assignments={groupAssignments}
+            {/* ── Section 2 : formations ─────────────────────────────────────────── */}
+            {isLoading ? (
+              <Card variant="normal" className="p-10 text-center">
+                <Text variant="muted">Chargement des données…</Text>
+              </Card>
+            ) : period === "annee" || period === "custom" ? (
+              <FlatView
+                assignments={baseAssignments}
                 departments={departments}
                 trainingMap={trainingMap}
-                isExpanded={expandedSections.has(idx)}
-                onToggle={() => toggleSection(idx)}
+                fromMonth={period === "custom" ? fromMonth : undefined}
+                toMonth={period === "custom" ? toMonth : undefined}
               />
-            );
-          })}
+            ) : (
+              <Stack gap={12}>
+                {GROUPINGS[period].map((group, idx) => {
+                  const groupAssignments = baseAssignments.filter(a => assignmentInMonths(a, group.months));
+                  return (
+                    <AccordionSection
+                      key={idx}
+                      group={group}
+                      assignments={groupAssignments}
+                      departments={departments}
+                      trainingMap={trainingMap}
+                      isExpanded={expandedSections.has(idx)}
+                      onToggle={() => toggleSection(idx)}
+                    />
+                  );
+                })}
+              </Stack>
+            )}
+          </Stack>
         </div>
-      )}
-    </div>
+      </Stack>
+    </PageWrapper>
   );
 };
 

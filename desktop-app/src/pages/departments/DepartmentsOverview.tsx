@@ -6,24 +6,43 @@ import {
   LayoutGrid,
   List,
   ChevronRight,
-  X
+  X,
+  Users,
+  GraduationCap
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../lib/api";
-import { T, serif, sans, mono } from "../../lib/tokens";
 import { useCustomDepartments } from "../../lib/departments";
 import AddDepartmentDialog from "../../components/features/AddDepartmentDialog";
 import PlusRotateButton from "../../components/ui/PlusRotateButton";
 import { Card } from "../../components/ui/card";
 import { Row } from "../../components/ui/row";
+import { Heading, Text } from "../../components/ui/Typography";
+import { PageWrapper } from "../../components/layout/PageWrapper";
+import { Stack } from "../../components/layout/Stack";
+import { Input } from "../../components/ui/Input";
+import { Badge } from "../../components/ui/Badge";
 import DepartmentDetailPanel from "./DepartmentDetail";
 
 const fmt = (n: number) => new Intl.NumberFormat("en-US").format(n);
 
+// ─── Deterministic Color Logic ───────────────────────────────────────────────
+const getDeptColor = (name: string) => {
+  const hues = [345, 200, 160, 45, 280, 25, 120, 220]; // Crimson, Blue, Emerald, Amber, Purple, Orange, Green, Indigo
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
+  const hue = hues[Math.abs(hash) % hues.length];
+  return {
+    color: `oklch(65% 0.25 ${hue})`,
+    theme: { L: 0.98, C: 0.01, H: hue }
+  };
+};
+
+// ─── Cinematic Stat Tile ─────────────────────────────────────────────────────
 const StatTile: React.FC<{ label: string; value: number }> = ({ label, value }) => (
-  <div style={{ textAlign: "center", padding: "12px 20px", minWidth: 100 }}>
-    <div style={{ fontFamily: mono, fontSize: 9, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.15em", color: T.muted, marginBottom: 4 }}>{label}</div>
-    <div style={{ fontFamily: serif, fontSize: 32, color: T.ink, lineHeight: 1, fontWeight: 400 }}>{value}</div>
+  <div className="text-center px-6">
+    <Text variant="small" weight={700} className="mb-3 tracking-[0.2em] uppercase text-[var(--text-muted)] opacity-50">{label}</Text>
+    <div className="font-serif text-5xl text-[var(--text-main)] leading-none tracking-tighter">{value}</div>
   </div>
 );
 
@@ -98,224 +117,246 @@ const DepartmentsOverview: React.FC = () => {
 
   if (loadingDepts) {
     return (
-      <div style={{ height: "70vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16 }}>
-        <Activity className="animate-spin" size={32} style={{ color: T.primary }} />
-        <span style={{ fontFamily: mono, fontSize: 10, fontWeight: 700, letterSpacing: "0.2em", color: T.muted, textTransform: "uppercase" }}>Loading…</span>
+      <div className="h-[70vh] flex flex-col items-center justify-center gap-6">
+        <div className="relative">
+          <Activity className="animate-spin text-[var(--accent-crimson)]" size={48} strokeWidth={1.5} />
+          <div className="absolute inset-0 bg-[var(--accent-crimson)] opacity-20 blur-xl animate-pulse" />
+        </div>
+        <Text variant="small" weight={700} className="tracking-[0.3em] uppercase text-[var(--text-muted)]">Analyzing Structure…</Text>
       </div>
     );
   }
 
-
   return (
-    <div style={{ position: "relative", minHeight: "100vh", paddingBottom: 100 }}>
-      {/* Decorative Blobs */}
-      <div style={{ position: "absolute", top: 300, left: -250, width: 700, height: 700, borderRadius: "50%", background: "radial-gradient(circle, rgba(225,29,72,0.06) 0%, transparent 70%)", pointerEvents: "none", filter: "blur(60px)" }} />
-
-      <div style={{ position: "relative", zIndex: 1 }}>
-        {/* Header */}
-        <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", padding: "24px 0 56px", gap: 32 }}>
-          <div style={{ flex: 1 }}>
-            <h1 style={{ fontFamily: serif, fontSize: 84, lineHeight: 0.9, letterSpacing: "-0.03em", margin: 0, fontWeight: 400, color: T.ink }}>
-              Departments <span style={{ fontStyle: "italic", color: T.primary, position: "relative" }}>
-                overview
-                <div style={{ position: "absolute", bottom: 8, left: 0, right: 0, height: 4, background: "rgba(227,18,30,0.12)", borderRadius: 2, zIndex: -1 }} />
-              </span>
-            </h1>
-            <p style={{ color: T.ink2, fontSize: 18, marginTop: 24, maxWidth: 580, lineHeight: 1.6, fontWeight: 400 }}>
-              Consolidated view of all organizational units. Monitor resource allocation, budget execution, and training progress for {activeYear?.value}.
-            </p>
+    <PageWrapper locked={true}>
+      <Stack gap={40} className="flex-1 overflow-hidden">
+        {/* === Pinned Header === */}
+        <header className="flex-none pt-2 flex items-end justify-between">
+          <div className="flex-1">
+            <Heading level={1}>
+              Departments <span className="text-[var(--accent-crimson)]">overview</span>
+            </Heading>
           </div>
-          <div style={{ display: "flex", gap: 12, flexShrink: 0 }}>
-            <StatTile label="Departments" value={filteredDepts.length} />
+          <div className="flex gap-12 flex-shrink-0 mb-4 pr-6">
+            <StatTile label="Units" value={filteredDepts.length} />
             <StatTile label="Employees" value={employees.length} />
-            <StatTile label="Trainings" value={assignments.filter(a => a.year_id === activeYear?.id).length} />
+            <StatTile label="Realizations" value={assignments.filter(a => a.year_id === activeYear?.id && a.status === "completed").length} />
           </div>
-        </div>
+        </header>
 
-        {/* Floating toolbar */}
-        <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 0", marginBottom: 32 }}>
-          <div style={{ position: "relative", flex: 1, display: "flex", alignItems: "center" }}>
-            <Search size={18} style={{ position: "absolute", left: 14, color: T.muted, opacity: 0.6 }} />
-            <input 
-              value={searchTerm} 
-              onChange={e => setSearchTerm(e.target.value)} 
-              placeholder="Search for a department…" 
-              style={{ 
-                width: "100%", height: 48, padding: "0 16px 0 44px", border: "1px solid rgba(0,0,0,0.06)", 
-                background: "rgba(255,255,255,0.7)", backdropFilter: "blur(8px)", borderRadius: 16, 
-                fontFamily: sans, fontSize: 14, color: T.ink, outline: "none", transition: "all 200ms" 
-              }} 
-            />
-            {searchTerm && <button onClick={() => setSearchTerm("")} style={{ position: "absolute", right: 12, background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={16} /></button>}
-          </div>
+        {/* === Scrollable Content Area === */}
+        <div className="flex-1 overflow-y-auto pr-6 custom-scrollbar pb-20">
+          <Stack gap={48}>
+            {/* Global Controls Group */}
+            <Stack gap={16}>
+              {/* High-Energy Toolbar */}
+              <div className="flex items-center gap-4 py-3 sticky top-0 z-50 bg-white/70 backdrop-blur-xl rounded-[28px] border border-[var(--border)] p-3 pr-5 shadow-2xl shadow-black/5">
+                <div className="relative flex-1 group">
+                  <Search size={20} className="absolute left-5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] group-focus-within:text-[var(--accent-crimson)] transition-all duration-300" />
+                  <Input 
+                    value={searchTerm} 
+                    onChange={e => setSearchTerm(e.target.value)} 
+                    placeholder="Search for a specific department…" 
+                    className="pl-14 h-12 bg-transparent border-none focus:ring-0 text-base font-medium placeholder:text-[var(--text-muted)] placeholder:opacity-50"
+                  />
+                  {searchTerm && <button onClick={() => setSearchTerm("")} className="absolute right-5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors"><X size={18} /></button>}
+                </div>
 
-          <div style={{ width: 1, height: 32, background: "rgba(0,0,0,0.08)", margin: "0 4px" }} />
+                <div className="w-px h-8 bg-black/5 mx-1" />
 
-          <div style={{ display: "flex", background: "rgba(0,0,0,0.04)", padding: 4, borderRadius: 14, gap: 2 }}>
-            {(["row", "card"] as const).map(mode => (
-              <button 
-                key={mode} 
-                onClick={() => setViewMode(mode)} 
-                style={{ 
-                  width: 40, height: 40, borderRadius: 10, border: "none", cursor: "pointer", 
-                  display: "flex", alignItems: "center", justifyContent: "center", 
-                  background: viewMode === mode ? "#fff" : "transparent", 
-                  color: viewMode === mode ? T.primary : T.muted, 
-                  boxShadow: viewMode === mode ? "0 4px 10px rgba(0,0,0,0.08)" : "none", 
-                  transition: "all 300ms cubic-bezier(0.34,1.56,0.64,1)" 
-                }}
-              >
-                {mode === "row" ? <List size={18} /> : <LayoutGrid size={18} />}
-              </button>
-            ))}
-          </div>
+                <div className="flex p-1 bg-[rgba(0,0,0,0.05)] rounded-2xl gap-1">
+                  {(["row", "card"] as const).map(mode => (
+                    <button 
+                      key={mode} 
+                      onClick={() => setViewMode(mode)} 
+                      className={`w-12 h-12 rounded-xl flex items-center justify-center transition-all duration-300 ${viewMode === mode ? "bg-white text-[var(--accent-crimson)] shadow-lg shadow-black/5 scale-105" : "text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-black/5"}`}
+                    >
+                      {mode === "row" ? <List size={22} /> : <LayoutGrid size={22} />}
+                    </button>
+                  ))}
+                </div>
 
-          <PlusRotateButton primary="#E3121E" onClick={() => setAdding(true)} style={{ width: 48, height: 48, borderRadius: 18 }} />
-        </div>
+                <PlusRotateButton primary="var(--accent-crimson)" onClick={() => setAdding(true)} style={{ width: 52, height: 52, borderRadius: 20 }} />
+              </div>
+            </Stack>
 
-        {/* Row mode column headers */}
-        {viewMode === "row" && filteredDepts.length > 0 && (
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 100px 100px 180px 48px", padding: "6px 24px", fontFamily: mono, fontSize: 10, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.14em", color: T.muted, marginBottom: 4 }}>
-            <div>Department</div>
-            <div style={{ textAlign: "center" }}>Staff</div>
-            <div style={{ textAlign: "center" }}>Trainings</div>
-            <div>Budget Usage</div>
-            <div />
-          </div>
-        )}
-
-        {/* Department list */}
-        {viewMode === "row" ? (
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            {filteredDepts.map((d, idx) => {
-              const s = stats.get(String(d.id)) || { employees: 0, trainings: 0, totalBudget: 0, usedBudget: 0, realizedCount: 0 };
-              const progress = s.totalBudget > 0 ? (s.usedBudget / s.totalBudget) * 100 : 0;
-              const theme = { L: 0.97, C: 0.02, H: 15 }; // Crimson red theme
-              const color = "#e11d48"; // Brand crimson
-              
-              return (
-                <Row key={d.id} height={88} theme={theme} onClick={() => setSelectedDeptId(String(d.id))} config={{ iridescence: 0.05, specularOpacity: 0.1, glow: 0.8, tiltMaxX: 0, tiltMaxY: 0 }} style={{ boxShadow: `0 0 30px 0 ${color}08` }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 16, padding: "0 24px", height: "100%" }}>
-                    <div style={{ width: 42, height: 42, borderRadius: 12, flexShrink: 0, background: "rgba(0,0,0,0.03)", color: T.primary, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                      <Building2 size={20} />
-                    </div>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 2 }}>
-                        <span style={{ fontFamily: mono, fontSize: 8, fontWeight: 800, color: T.muted, textTransform: "uppercase" }}>Ref {String(idx + 1).padStart(3, '0')}</span>
-                        {d.isApi && <span style={{ fontSize: 7, fontWeight: 900, background: "rgba(227,18,30,0.08)", color: T.primary, padding: "1px 4px", borderRadius: 4, textTransform: "uppercase" }}>System</span>}
-                      </div>
-                      <h3 style={{ fontFamily: serif, fontSize: 18, fontWeight: 600, margin: 0, color: T.ink, lineHeight: 1.1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{d.name}</h3>
-                    </div>
-                    <div style={{ textAlign: "center", flexShrink: 0, minWidth: 100 }}>
-                      <div style={{ fontFamily: mono, fontSize: 15, fontWeight: 700, color: T.ink }}>{s.employees}</div>
-                      <div style={{ fontFamily: mono, fontSize: 8, color: T.muted, textTransform: "uppercase", letterSpacing: "0.1em" }}>Staff</div>
-                    </div>
-                    <div style={{ textAlign: "center", flexShrink: 0, minWidth: 100 }}>
-                      <div style={{ fontFamily: mono, fontSize: 15, fontWeight: 700, color: T.ink }}>{s.realizedCount}<span style={{ color: T.muted, fontSize: 12 }}>/{s.trainings}</span></div>
-                      <div style={{ fontFamily: mono, fontSize: 8, color: T.muted, textTransform: "uppercase", letterSpacing: "0.1em" }}>Trainings</div>
-                    </div>
-                    <div style={{ flexShrink: 0, minWidth: 180 }}>
-                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 5 }}>
-                        <div style={{ fontFamily: mono, fontSize: 11, fontWeight: 700, color: T.ink }}>{fmt(s.usedBudget)} <span style={{ fontSize: 9, color: T.muted }}>DA</span></div>
-                        <span style={{ fontFamily: mono, fontSize: 10, fontWeight: 800, color: progress >= 100 ? "#059669" : T.primary }}>{Math.round(progress)}%</span>
-                      </div>
-                      <div style={{ height: 4, borderRadius: 2, background: T.surface, overflow: "hidden" }}>
-                        <div style={{ height: "100%", width: `${progress}%`, background: progress >= 100 ? "#059669" : T.primary, borderRadius: 2, transition: "width 600ms cubic-bezier(0.34,1.56,0.64,1)", boxShadow: `0 0 6px ${T.primary}33` }} />
-                      </div>
-                    </div>
-                    <ChevronRight size={15} style={{ color: T.muted, flexShrink: 0 }} />
-                  </div>
-                </Row>
-              );
-            })}
-          </div>
-        ) : (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(256px, 1fr))", gap: 24 }}>
-            {filteredDepts.map((d, idx) => {
-              const s = stats.get(String(d.id)) || { employees: 0, trainings: 0, totalBudget: 0, usedBudget: 0, realizedCount: 0 };
-              const progress = s.totalBudget > 0 ? (s.usedBudget / s.totalBudget) * 100 : 0;
-              const theme = { L: 0.97, C: 0.02, H: 15 }; // Crimson red theme
-              const color = "#e11d48"; // Brand crimson
-              
-              return (
-                <Card key={d.id} width="100%" height={220} theme={theme} onClick={() => setSelectedDeptId(String(d.id))} config={{ contrast: 0.1, lift: 12, scale: 1.02, glow: 0.8, iridescence: 0.1 }} style={{ boxShadow: `0 20px 40px -12px ${color}15` }}>
-                  <div style={{ padding: "20px", height: "100%", display: "flex", flexDirection: "column", boxSizing: "border-box" }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}>
-                      <div style={{ width: 40, height: 40, borderRadius: 12, flexShrink: 0, background: "rgba(0,0,0,0.03)", color: T.primary, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                        <Building2 size={20} />
-                      </div>
-                      <div style={{ minWidth: 0 }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 2 }}>
-                          <span style={{ fontFamily: mono, fontSize: 8, fontWeight: 800, color: T.muted }}>Ref {String(idx + 1).padStart(3, '0')}</span>
-                          {d.isApi && <span style={{ fontSize: 7, fontWeight: 900, background: "rgba(227,18,30,0.08)", color: T.primary, padding: "1px 4px", borderRadius: 4 }}>System</span>}
-                        </div>
-                        <h3 style={{ fontFamily: serif, fontSize: 18, fontWeight: 600, margin: 0, color: T.ink, lineHeight: 1.1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{d.name}</h3>
-                      </div>
-                    </div>
-                    
-                    <div style={{ display: "flex", gap: 16, marginBottom: 16 }}>
-                      <div>
-                        <div style={{ fontFamily: mono, fontSize: 16, fontWeight: 700, color: T.ink }}>{s.employees}</div>
-                        <div style={{ fontFamily: mono, fontSize: 8, color: T.muted, textTransform: "uppercase" }}>Staff</div>
-                      </div>
-                      <div>
-                        <div style={{ fontFamily: mono, fontSize: 16, fontWeight: 700, color: T.ink }}>{s.realizedCount}<span style={{ color: T.muted, fontSize: 12 }}>/{s.trainings}</span></div>
-                        <div style={{ fontFamily: mono, fontSize: 8, color: T.muted, textTransform: "uppercase" }}>Trainings</div>
-                      </div>
-                    </div>
-
-                    <div style={{ flex: 1 }} />
-                    
-                    <div style={{ paddingTop: 12 }}>
-                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
-                        <span style={{ fontFamily: mono, fontSize: 10, color: T.muted }}>{fmt(s.usedBudget)} DA</span>
-                        <span style={{ fontFamily: mono, fontSize: 10, fontWeight: 800, color: progress >= 100 ? "#059669" : T.primary }}>{Math.round(progress)}%</span>
-                      </div>
-                      <div style={{ height: 4, borderRadius: 2, background: T.surface, overflow: "hidden" }}>
-                        <div style={{ height: "100%", width: `${progress}%`, background: progress >= 100 ? "#059669" : T.primary, borderRadius: 2, transition: "width 600ms cubic-bezier(0.34,1.56,0.64,1)" }} />
-                      </div>
-                    </div>
-                  </div>
-                </Card>
-              );
-            })}
-          </div>
-        )}
-
-        {filteredDepts.length === 0 && (
-          <div style={{ padding: "120px 20px", textAlign: "center" }}>
-            <div style={{ position: "relative", display: "inline-block", marginBottom: 24 }}>
-              <Building2 size={64} style={{ color: T.primary, opacity: 0.1 }} />
-              <div style={{ position: "absolute", inset: 0, background: "radial-gradient(circle, rgba(227,18,30,0.1) 0%, transparent 70%)", filter: "blur(20px)" }} />
+            {/* Cinematic Data View */}
+            <div className={viewMode === "row" ? "flex flex-col gap-4" : "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-8"}>
+              {filteredDepts.map((d, idx) => (
+                viewMode === "row" 
+                  ? <DeptRow key={d.id} index={idx} dept={d} stats={stats.get(String(d.id))} onClick={() => setSelectedDeptId(String(d.id))} />
+                  : <DeptCard key={d.id} index={idx} dept={d} stats={stats.get(String(d.id))} onClick={() => setSelectedDeptId(String(d.id))} />
+              ))}
             </div>
-            <h3 style={{ fontFamily: serif, fontSize: 32, color: T.ink, fontStyle: "italic", margin: "0 0 16px", fontWeight: 400 }}>
-              No results found
-            </h3>
-            <p style={{ color: T.muted, fontSize: 15, maxWidth: 400, margin: "0 auto 32px", lineHeight: 1.6 }}>
-              Adjust your search or add a new department to the organization.
-            </p>
-            <button 
-              onClick={() => setSearchTerm("")} 
-              style={{ background: T.primary, color: "#fff", border: "none", padding: "14px 32px", borderRadius: 14, cursor: "pointer", fontFamily: sans, fontSize: 14, fontWeight: 700, boxShadow: `0 10px 20px ${T.primary}33`, transition: "all 200ms" }}
-            >
-              Reset search
-            </button>
-          </div>
-        )}
+
+            {/* Empty State (Alive) */}
+            {filteredDepts.length === 0 && (
+              <div className="py-40 text-center animate-in fade-in zoom-in-95 duration-700">
+                <Stack gap={32}>
+                  <div className="relative inline-block mx-auto mb-4">
+                    <Building2 size={84} className="text-[var(--accent-crimson)] opacity-5" />
+                    <div className="absolute inset-0 bg-[radial-gradient(circle,var(--primary-soft)_0%,transparent_80%)] blur-3xl animate-pulse" />
+                  </div>
+                  <div>
+                    <Heading level={2} italic className="mb-4 opacity-80">No structural matches</Heading>
+                    <Text variant="muted" className="max-w-md mx-auto leading-relaxed">
+                      Adjust your search parameters or initialize a new organizational unit.
+                    </Text>
+                  </div>
+                  <button 
+                    onClick={() => setSearchTerm("")}
+                    className="mx-auto h-14 px-10 rounded-[20px] bg-black/5 hover:bg-black/10 text-[10px] font-black uppercase tracking-[0.2em] transition-all"
+                  >
+                    Reset Structural Filter
+                  </button>
+                </Stack>
+              </div>
+            )}
+          </Stack>
+        </div>
 
         {selectedDeptId && (
-        <DepartmentDetailPanel 
-          id={selectedDeptId} 
-          onClose={() => setSelectedDeptId(null)} 
-        />
-      )}
+          <DepartmentDetailPanel 
+            id={selectedDeptId} 
+            onClose={() => setSelectedDeptId(null)} 
+          />
+        )}
 
-      <AddDepartmentDialog 
-        open={adding} 
-        onClose={() => setAdding(false)} 
-      />
+        <AddDepartmentDialog 
+          open={adding} 
+          onClose={() => setAdding(false)} 
+        />
+      </Stack>
+    </PageWrapper>
+  );
+};
+
+// ─── Internal Micro-Components ───────────────────────────────────────────────
+
+interface DeptCompProps {
+  index: number;
+  dept: any;
+  stats: any;
+  onClick: () => void;
+}
+
+const DeptRow: React.FC<DeptCompProps> = ({ index, dept, stats: s, onClick }) => {
+  const progress = s.totalBudget > 0 ? (s.usedBudget / s.totalBudget) * 100 : 0;
+  const { color, theme } = getDeptColor(dept.name);
+  const barColor = progress >= 100 ? "var(--color-ok)" : color;
+  
+  return (
+    <Row 
+      height={100} 
+      onClick={onClick}
+      theme={theme}
+      config={{ iridescence: 0.1, glow: 0.6 }}
+    >
+      <div className="flex items-center gap-8 px-10 h-full">
+        <div className="w-12 h-12 rounded-[20px] shrink-0 bg-white shadow-xl flex items-center justify-center transition-transform hover:scale-110" style={{ color }}>
+          <Building2 size={24} strokeWidth={1.5} />
+        </div>
+        
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-3 mb-1">
+            <Text variant="small" weight={700} className="opacity-40">REF {String(index + 1).padStart(3, '0')}</Text>
+            {dept.isApi && <Badge variant="outline" className="h-5 px-3 text-[7px] font-black uppercase border-current" style={{ color }}>System</Badge>}
+          </div>
+          <Heading level={3} className="truncate">{dept.name}</Heading>
+        </div>
+
+        <div className="flex gap-16 items-center shrink-0">
+          <div className="text-center min-w-[80px]">
+            <Text weight={700} className="font-mono text-2xl leading-none mb-1">{s.employees}</Text>
+            <Text variant="small" weight={700} className="opacity-30">Staff</Text>
+          </div>
+          
+          <div className="text-center min-w-[80px]">
+            <div className="flex items-baseline justify-center gap-1 mb-1">
+              <Text weight={700} className="font-mono text-2xl leading-none">{s.realizedCount}</Text>
+              <Text weight={700} className="font-mono text-sm opacity-20">/{s.trainings}</Text>
+            </div>
+            <Text variant="small" weight={700} className="opacity-30">Realized</Text>
+          </div>
+
+          <div className="w-48">
+            <div className="flex justify-between mb-2">
+              <Text weight={700} className="font-mono text-[10px] opacity-40">{fmt(s.usedBudget)} DA</Text>
+              <Text weight={700} className="font-mono text-[10px]" style={{ color: barColor }}>{Math.round(progress)}%</Text>
+            </div>
+            <div className="h-1.5 rounded-full bg-black/5 overflow-hidden">
+              <div 
+                className="h-full rounded-full transition-all duration-1000 shadow-[0_0_10px_currentcolor]"
+                style={{ width: `${progress}%`, backgroundColor: barColor, color: barColor }} 
+              />
+            </div>
+          </div>
+        </div>
+
+        <ChevronRight size={18} className="opacity-20 ml-4" />
       </div>
-    </div>
+    </Row>
+  );
+};
+
+const DeptCard: React.FC<DeptCompProps> = ({ index, dept, stats: s, onClick }) => {
+  const progress = s.totalBudget > 0 ? (s.usedBudget / s.totalBudget) * 100 : 0;
+  const { color, theme } = getDeptColor(dept.name);
+  const barColor = progress >= 100 ? "oklch(65% 0.2 160)" : color;
+  
+  return (
+    <Card 
+      width="100%" 
+      height={260} 
+      theme={theme}
+      config={{ lift: 12, glow: 0.8, iridescence: 0.2 }} 
+      onClick={onClick}
+    >
+      <div className="flex flex-col h-full p-6 box-border">
+        <div className="flex items-center gap-4 mb-6">
+          <div className="w-10 h-10 rounded-2xl shrink-0 bg-white shadow-lg flex items-center justify-center" style={{ color }}>
+            <Building2 size={20} />
+          </div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 mb-0.5">
+              <Text variant="small" weight={700} className="opacity-40">REF {String(index + 1).padStart(3, '0')}</Text>
+              {dept.isApi && <Badge variant="outline" className="h-4 px-2 text-[6px] font-black uppercase border-current" style={{ color }}>System</Badge>}
+            </div>
+            <Heading level={4} className="line-clamp-2 leading-tight">{dept.name}</Heading>
+          </div>
+        </div>
+
+        <div className="flex gap-10 mb-8">
+          <div>
+            <div className="flex items-center gap-2 mb-1">
+              <Users size={14} className="opacity-30" />
+              <Text weight={700} className="font-mono text-xl">{s.employees}</Text>
+            </div>
+            <Text variant="small" weight={700} className="opacity-30">Staff</Text>
+          </div>
+          <div>
+            <div className="flex items-center gap-2 mb-1">
+              <GraduationCap size={14} className="opacity-30" />
+              <Text weight={700} className="font-mono text-xl">{s.realizedCount}</Text>
+            </div>
+            <Text variant="small" weight={700} className="opacity-30">Training</Text>
+          </div>
+        </div>
+
+        <div className="mt-auto">
+          <div className="flex justify-between mb-2">
+            <Text weight={700} className="font-mono text-[10px] opacity-40">{fmt(s.usedBudget)} DA</Text>
+            <Text weight={700} className="font-mono text-[10px]" style={{ color: barColor }}>{Math.round(progress)}%</Text>
+          </div>
+          <div className="h-2 rounded-full bg-black/5 overflow-hidden">
+            <div 
+              className="h-full rounded-full transition-all duration-1000 shadow-[0_0_10px_currentcolor]"
+              style={{ width: `${progress}%`, backgroundColor: barColor, color: barColor }} 
+            />
+          </div>
+        </div>
+      </div>
+    </Card>
   );
 };
 

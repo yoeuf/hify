@@ -13,6 +13,9 @@ import {
   Plus,
   FileSpreadsheet,
   FileText,
+  Calculator,
+  GraduationCap,
+  Clock,
 } from "lucide-react";
 import { type TreeNode } from "../../hooks/useSidebar";
 import { T, sans } from "../../lib/tokens";
@@ -42,23 +45,11 @@ const BASE_GROUP_MAIN: TreeNode[] = [
 ];
 
 const GROUP_TOOLS: TreeNode[] = [
-  {
-    id: "ate",
-    label: "ATE",
-    icon: Activity,
-    path: "/ate",
-    children: [
-      { id: "ate/budget",    label: "Budget",    path: "/ate/budget"    },
-      { id: "ate/teachers",  label: "Teachers",  path: "/ate/teachers"  },
-      { id: "ate/sessions",  label: "Sessions",  path: "/ate/sessions"  }
-    ],
-  },
-  {
-    id: "realisation",
-    label: "Realisation",
-    icon: CheckSquare,
-    path: "/realisation"
-  },
+  { id: "ate",          label: "ATE Dashboard", icon: Activity,      path: "/ate"          },
+  { id: "ate/budget",    label: "ATE Budget",    icon: Calculator,    path: "/ate/budget"    },
+  { id: "ate/teachers",  label: "ATE Teachers",  icon: GraduationCap, path: "/ate/teachers"  },
+  { id: "ate/sessions",  label: "ATE Sessions",  icon: Clock,         path: "/ate/sessions"  },
+  { id: "realisation",  label: "Realisation",   icon: CheckSquare,   path: "/realisation"   },
 ];
 
 const SETTINGS_TAB: TreeNode = { id: "settings", label: "Settings", icon: Settings, path: "/settings" };
@@ -109,7 +100,7 @@ const Layout: React.FC = () => {
 
   // Full tree for breadcrumb walking
   const fullNav = useMemo<TreeNode[]>(
-    () => [HOME, ...groupMain, ...GROUP_TOOLS, SETTINGS_TAB],
+    () => [HOME, ...(groupMain || []), ...GROUP_TOOLS, SETTINGS_TAB],
     [groupMain]
   );
 
@@ -133,8 +124,8 @@ const Layout: React.FC = () => {
       <StatusPill />
       <FloatingNav
         homeTab={HOME}
-        groupMain={groupMain}
-        groupTools={GROUP_TOOLS}
+        groupMain={groupMain || []}
+        groupTools={GROUP_TOOLS || []}
         settingsTab={SETTINGS_TAB}
         activePath={location.pathname}
         onNavigate={navigate}
@@ -145,13 +136,12 @@ const Layout: React.FC = () => {
       />
 
       <main style={{
-        paddingLeft: 48,
-        paddingRight: 48,
-        paddingTop: 80,
-        paddingBottom: 80,
-        minHeight: "100vh",
+        height: "100vh",
+        display: "flex",
+        flexDirection: "column",
+        overflow: "hidden",
+        position: "relative"
       }}>
-
         <Outlet />
       </main>
 
@@ -167,7 +157,7 @@ const Layout: React.FC = () => {
             background: T.surface,
             border: `1px solid ${T.border}`,
             borderRadius: 10,
-            boxShadow: "0 12px 32px rgba(0,0,0,0.14), 0 2px 6px rgba(0,0,0,0.06)",
+            boxShadow: "var(--shadow-xl)",
             padding: 4,
             zIndex: 200,
           }}

@@ -1,5 +1,5 @@
 /* stylelint-disable at-rule-no-unknown */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&display=swap');
 @import "tailwindcss";
 
 :root {
@@ -72,14 +72,24 @@
   --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
   --shadow-glow: 0 0 15px rgba(99, 102, 241, 0.1);
 
-  /* Radii */
+  /* ── Radii ── */
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
   --radius-xl: 20px;
+  --radius-main: var(--radius-xl);
+  --radius-button: 12px;
+
+  /* ── Semantic Design System Tokens (Phase 1) ── */
+  --bg-main: var(--bg-primary);
+  --bg-sidebar-main: var(--bg-sidebar);
+  --text-main: var(--text-primary);
+  --text-h: var(--text-heading);
+  --accent-crimson: var(--primary);
+  --h-unit: 40px; /* Standard height for inputs/buttons */
 
   /* Typography */
-  --font: 'Inter', system-ui, -apple-system, sans-serif;
+  --font: 'Manrope', 'Inter', system-ui, -apple-system, sans-serif;
 
   /* Transitions */
   --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
@@ -203,17 +213,12 @@ a:hover {
   --shadow-sm: 0 1px 2px rgba(0,0,0,0.5);
   --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.5);
   --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.5);
-  --success: #34d399;
-  --warning: #fbbf24;
-
-  /* Floating nav / glass */
-  --glass-bg: rgba(28, 25, 18, 0.94);
-  --glass-border: rgba(255, 255, 255, 0.12);
-  --glass-shadow: 0 1px 0 rgba(255,255,255,0.05) inset, 0 10px 30px rgba(0,0,0,0.5), 0 2px 8px rgba(0,0,0,0.35);
-  --nav-text: rgba(240, 236, 228, 0.90);
-  --nav-text-muted: rgba(240, 236, 228, 0.45);
-  --nav-hover-bg: rgba(240, 236, 228, 0.07);
-  --nav-sep: rgba(240, 236, 228, 0.08);
+  /* ── Semantic Design System Tokens (Phase 1) ── */
+  --bg-main: var(--bg-primary);
+  --bg-sidebar-main: var(--bg-sidebar);
+  --text-main: var(--text-primary);
+  --text-h: var(--text-heading);
+  --accent-crimson: var(--primary);
 
   background: var(--bg-primary);
   color: var(--text-primary);

@@ -2,45 +2,47 @@ import React, { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   Clock,
-  RefreshCw,
   Search,
   Users,
   X,
   CalendarDays,
   UserCheck,
-  Loader2,
+  RefreshCw,
+  Download,
+  Activity,
   ChevronRight,
+  TrendingUp
 } from "lucide-react";
 import { api } from "../../lib/api";
-import { T, serif, sans, mono } from "../../lib/tokens";
+import { PageWrapper } from "../../components/layout/PageWrapper";
+import { Stack } from "../../components/layout/Stack";
+import { Heading, Text } from "../../components/ui/Typography";
+import { Card } from "../../components/ui/card";
+import { Input } from "../../components/ui/Input";
+import { Badge } from "../../components/ui/Badge";
+import { Button } from "../../components/ui/Button";
+import { Select } from "../../components/ui/Select";
 import type { RecurringProgram, Session, Teacher, TeacherProgram } from "@hify/shared";
 
-// ─── helpers ────────────────────────────────────────────────────────────────
+// ─── Statics & Logic ─────────────────────────────────────────────────────────
 
-function fmtDate(iso: string) {
-  return new Date(iso).toLocaleDateString("fr-FR", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
-}
-
-function fmtDuration(minutes: number) {
+const fmtDuration = (minutes: number) => {
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
   return h > 0 ? `${h}h${m > 0 ? String(m).padStart(2, "0") : ""}` : `${m}min`;
-}
-
-const STATUS_CFG: Record<string, { label: string; color: string; bg: string }> = {
-  planned:   { label: "Planifiée",  color: "#f59e0b", bg: "#fffbeb" },
-  completed: { label: "Terminée",   color: "#22c55e", bg: "#f0fdf4" },
-  cancelled: { label: "Annulée",    color: "#ef4444", bg: "#fef2f2" },
 };
 
-// ─── main page ───────────────────────────────────────────────────────────────
+const STATUS_CFG: Record<string, { label: string; color: string }> = {
+  planned:   { label: "Planifiée",  color: "var(--color-warn)" },
+  completed: { label: "Terminée",   color: "var(--success)" },
+  cancelled: { label: "Annulée",    color: "var(--danger)" },
+};
+
+// ─── Main Page ───────────────────────────────────────────────────────────────
 
 export default function ATEBudget() {
   const [search, setSearch] = useState("");
+  const [groupFilter, setGroupFilter] = useState<string | number>("ALL");
   const [selected, setSelected] = useState<RecurringProgram | null>(null);
 
   const { data: programs = [], isLoading: loadingPrograms } = useQuery({
@@ -63,98 +65,115 @@ export default function ATEBudget() {
     queryFn: api.teacherPrograms.list,
   });
 
-  const filtered = useMemo(
-    () =>
-      programs.filter((p) =>
-        p.name.toLowerCase().includes(search.toLowerCase())
-      ),
-    [programs, search]
+  const filtered = useMemo(() =>
+    programs.filter((p) => {
+      const q = search.toLowerCase();
+      const matchesSearch = !q || p.name.toLowerCase().includes(q);
+      const matchesGroup = groupFilter === "ALL" || p.target_group === groupFilter;
+      return matchesSearch && matchesGroup;
+    }),
+    [programs, search, groupFilter]
   );
 
   const isLoading = loadingPrograms || loadingSessions || loadingTeachers;
+  const uniqueGroups = Array.from(new Set(programs.map(p => p.target_group).filter(Boolean))) as string[];
 
   if (isLoading) {
     return (
-      <div style={{ height: "70vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16 }}>
-        <Loader2 className="animate-spin" size={32} style={{ color: T.primary }} />
-        <span style={{ fontFamily: mono, fontSize: 10, fontWeight: 700, letterSpacing: "0.2em", color: T.muted, textTransform: "uppercase" }}>
-          Chargement…
-        </span>
+      <div className="h-[70vh] flex flex-col items-center justify-center gap-6">
+        <Activity className="animate-spin text-[var(--accent-crimson)]" size={48} strokeWidth={1.5} />
+        <Text weight={700} className="text-[10px] uppercase tracking-[0.3em] opacity-40">Analyzing Budget Modules…</Text>
       </div>
     );
   }
 
   return (
-    <div>
-      {/* Header */}
-      <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", marginBottom: 40, gap: 24 }}>
-        <div>
-          <div style={{ fontFamily: mono, fontSize: 10, fontWeight: 700, letterSpacing: "0.24em", textTransform: "uppercase", color: T.muted, marginBottom: 12 }}>
-            ATE · Formation
+    <PageWrapper locked={true}>
+      <Stack gap={40} className="flex-1 overflow-hidden">
+        {/* === Cinematic Header === */}
+        <header className="flex-none pt-2 flex items-end justify-between">
+          <div className="flex-1">
+            <Heading level={1}>
+              ATE <span className="text-[var(--accent-crimson)]">Budget</span>
+            </Heading>
           </div>
-          <h1 style={{ fontFamily: serif, fontSize: 56, fontWeight: 400, margin: 0, lineHeight: 1, color: T.ink }}>
-            Programmes Récurrents
-          </h1>
-          <p style={{ color: T.ink2, fontSize: 16, marginTop: 12, maxWidth: 520 }}>
-            Modules de formation périodiques du groupe ATE. Cliquez sur un programme pour consulter ses formateurs et ses dernières sessions.
-          </p>
-        </div>
-        <div style={{ display: "flex", gap: 16 }}>
-          <Stat label="Total" value={programs.length} />
-          <Stat label="Sessions" value={sessions.length} />
-          <Stat label="Formateurs" value={teachers.length} />
-        </div>
-      </div>
+          
+          <div className="flex gap-12 flex-shrink-0 mb-4 pr-6">
+            <StatTile label="Programs" value={programs.length} />
+            <StatTile label="Sessions" value={sessions.length} />
+            <StatTile label="Forecast" value={`${Math.round(programs.reduce((acc, p) => acc + (p.hours * 150), 0) / 1000)}k`} color="text-[var(--color-ok)]" />
+          </div>
+        </header>
 
-      {/* Search bar */}
-      <div style={{
-        display: "flex", alignItems: "center", gap: 12, marginBottom: 28,
-        padding: "10px 16px", background: T.surface,
-        border: `1px solid ${T.border}`, borderRadius: 14,
-        boxShadow: "0 2px 8px rgba(0,0,0,0.02)",
-      }}>
-        <Search size={16} style={{ color: T.muted, flexShrink: 0 }} />
-        <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Rechercher un programme…"
-          style={{
-            flex: 1, border: "none", background: "transparent",
-            fontFamily: sans, fontSize: 14, color: T.ink, outline: "none",
-          }}
-        />
-        {search && (
-          <button
-            onClick={() => setSearch("")}
-            style={{ background: "none", border: "none", cursor: "pointer", color: T.muted, display: "flex" }}
-          >
-            <X size={14} />
-          </button>
-        )}
-      </div>
+        {/* === Scrollable Content === */}
+        <div className="flex-1 overflow-hidden flex flex-col gap-8">
+          {/* Action Toolbar */}
+          <div className="flex items-center gap-4 py-3 sticky top-0 z-50 bg-white/70 backdrop-blur-xl rounded-[28px] border border-[var(--border)] p-3 pr-5 shadow-2xl shadow-black/5">
+            <div className="relative flex-1 group">
+              <Search size={20} className="absolute left-5 top-1/2 -translate-y-1/2 text-black/20 group-focus-within:text-[var(--accent-crimson)] transition-colors" />
+              <Input 
+                value={search} 
+                onChange={e => setSearch(e.target.value)} 
+                placeholder="Search training programs or budget codes…" 
+                className="pl-14 h-12 bg-transparent border-none focus:ring-0 text-base font-medium placeholder:text-black/20"
+              />
+              {search && <Button variant="ghost" size="sm" onClick={() => setSearch("")} className="absolute right-5 top-1/2 -translate-y-1/2"><X size={18} /></Button>}
+            </div>
 
-      {/* Grid */}
-      {filtered.length === 0 ? (
-        <div style={{ padding: "80px 0", textAlign: "center" }}>
-          <RefreshCw size={48} style={{ color: T.muted, opacity: 0.15, margin: "0 auto 16px" }} />
-          <p style={{ fontFamily: serif, fontSize: 22, color: T.muted, margin: 0 }}>Aucun programme trouvé</p>
-        </div>
-      ) : (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 20 }}>
-          {filtered.map((p) => (
-            <ProgramCard
-              key={p.id}
-              program={p}
-              sessionCount={sessions.filter((s) => s.program_id === p.id).length}
-              onClick={() => setSelected(p)}
-            />
-          ))}
-        </div>
-      )}
+            <div className="w-px h-8 bg-black/5 mx-1" />
 
-      {/* Detail panel */}
+            <div className="w-[180px]">
+              <Select 
+                value={groupFilter} 
+                onChange={setGroupFilter}
+                placeholder="Target Group"
+                options={[{value: "ALL", label: "All Groups"}, ...uniqueGroups.map(g => ({value: g, label: g}))]}
+              />
+            </div>
+
+            <div className="w-px h-8 bg-black/5 mx-1" />
+
+            <Button 
+              variant="ghost"
+              onClick={() => {/* Export Logic */}}
+              className="group flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all hover:bg-black/[0.02]"
+            >
+              <div className="w-8 h-8 rounded-lg bg-black/5 flex items-center justify-center text-black/40 group-hover:text-[var(--accent-crimson)] group-hover:bg-[var(--accent-crimson)]/5 transition-all">
+                <Download size={14} />
+              </div>
+              <Text weight={700} className="text-[9px] font-mono uppercase tracking-[0.2em] text-black/40 group-hover:text-black transition-colors">
+                Export Budget
+              </Text>
+            </Button>
+          </div>
+
+          {/* Program Grid */}
+          <div className="flex-1 overflow-y-auto pr-2 custom-scrollbar pb-20">
+            {filtered.length === 0 ? (
+              <div className="py-40 text-center">
+                <RefreshCw size={64} className="text-black/5 mx-auto mb-6" />
+                <Heading level={2} className="opacity-40 italic">No budget modules found</Heading>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-8">
+                {filtered.map((p, idx) => (
+                  <ProgramCard
+                    key={p.id}
+                    index={idx}
+                    program={p}
+                    sessionCount={sessions.filter((s) => s.program_id === p.id).length}
+                    onClick={() => setSelected(p)}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </Stack>
+
+      {/* Detail Modal Refactor */}
       {selected && (
-        <DetailPanel
+        <DetailModal
           program={selected}
           sessions={sessions.filter((s) => s.program_id === selected.id)}
           teachers={teachers}
@@ -162,93 +181,80 @@ export default function ATEBudget() {
           onClose={() => setSelected(null)}
         />
       )}
+    </PageWrapper>
+  );
+}
 
-      <style>{`
-        .prog-card { transition: box-shadow 220ms, transform 220ms; }
-        .prog-card:hover { box-shadow: 0 12px 32px rgba(0,0,0,0.10) !important; transform: translateY(-2px); }
-        .prog-card:hover .prog-cta { opacity: 1 !important; }
-      `}</style>
+// ─── Internal Components ───────────────────────────────────────────────────────
+
+function StatTile({ label, value, color = "text-[var(--text-main)]" }: { label: string; value: string | number; color?: string }) {
+  return (
+    <div className="text-center px-6">
+      <Text variant="small" weight={700} className="mb-3 tracking-[0.2em] uppercase text-[var(--text-muted)] opacity-50">{label}</Text>
+      <div className={`font-serif text-5xl leading-none tracking-tighter ${color}`}>{value}</div>
     </div>
   );
 }
 
-// ─── program card ────────────────────────────────────────────────────────────
-
-const ProgramCard: React.FC<{
-  program: RecurringProgram;
-  sessionCount: number;
-  onClick: () => void;
-}> = ({ program: p, sessionCount, onClick }) => (
-  <button
-    className="prog-card"
-    onClick={onClick}
-    style={{
-      textAlign: "left", cursor: "pointer",
-      background: T.surface, border: `1px solid ${T.border}`,
-      borderRadius: 20, padding: "24px 24px 20px",
-      boxShadow: "0 2px 8px rgba(0,0,0,0.04)",
-      display: "flex", flexDirection: "column", gap: 0,
-    }}
-  >
-    {/* Icon + name */}
-    <div style={{ display: "flex", alignItems: "flex-start", gap: 14, marginBottom: 18 }}>
-      <div style={{
-        width: 44, height: 44, borderRadius: 14, flexShrink: 0,
-        background: "rgba(228,36,28,0.07)", color: T.primary,
-        display: "flex", alignItems: "center", justifyContent: "center",
-      }}>
-        <RefreshCw size={20} />
-      </div>
-      <div style={{ minWidth: 0 }}>
-        <div style={{ fontFamily: serif, fontSize: 16, color: T.ink, lineHeight: 1.25, marginBottom: 4, fontWeight: 400 }}>
-          {p.name}
+function ProgramCard({ program: p, sessionCount, onClick, index }: { program: RecurringProgram; sessionCount: number; onClick: () => void; index: number }) {
+  return (
+    <Card 
+      width="100%" 
+      height={260} 
+      config={{ lift: 8, glow: 0.4, radius: 32 }}
+      onClick={onClick}
+      className="group cursor-pointer"
+    >
+      <div className="flex flex-col h-full p-8">
+        <div className="flex items-start gap-5 mb-8">
+          <div className="w-12 h-12 rounded-2xl bg-black/5 flex items-center justify-center text-[var(--accent-crimson)] group-hover:scale-110 transition-transform">
+            <TrendingUp size={24} strokeWidth={1.5} />
+          </div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 mb-1.5">
+              <Text weight={700} className="text-[10px] opacity-30 tracking-widest uppercase">ID-{String(p.id).padStart(3, "0")}</Text>
+              <Badge variant="outline" className="text-[8px] px-2 py-0.5 border-black/10 text-black/40">{p.target_group}</Badge>
+            </div>
+            <Heading level={3} className="truncate text-lg">{p.name}</Heading>
+          </div>
         </div>
-        <span style={{
-          display: "inline-block", padding: "2px 8px", borderRadius: 6,
-          background: "rgba(59,130,246,0.1)", color: "#3b82f6",
-          fontSize: 10, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.06em",
-        }}>
-          {p.target_group}
-        </span>
+
+        <div className="flex gap-10 mb-8 border-t border-black/[0.04] pt-6">
+          <div>
+            <div className="flex items-center gap-2 mb-1 text-black/60">
+              <Clock size={14} className="opacity-40" />
+              <Text weight={700} className="font-mono text-lg">{p.hours}h</Text>
+            </div>
+            <Text weight={700} className="text-[9px] uppercase tracking-widest opacity-30">Volume</Text>
+          </div>
+          <div>
+            <div className="flex items-center gap-2 mb-1 text-black/60">
+              <RefreshCw size={14} className="opacity-40" />
+              <Text weight={700} className="font-mono text-lg">{p.recurrence_months}m</Text>
+            </div>
+            <Text weight={700} className="text-[9px] uppercase tracking-widest opacity-30">Period</Text>
+          </div>
+          <div>
+            <div className="flex items-center gap-2 mb-1 text-black/60">
+              <CalendarDays size={14} className="opacity-40" />
+              <Text weight={700} className="font-mono text-lg">{sessionCount}</Text>
+            </div>
+            <Text weight={700} className="text-[9px] uppercase tracking-widest opacity-30">Sessions</Text>
+          </div>
+        </div>
+
+        <div className="mt-auto flex items-center justify-between opacity-0 group-hover:opacity-100 transition-opacity">
+          <Text weight={700} className="text-[10px] text-[var(--accent-crimson)] uppercase tracking-widest">Analysis Detail</Text>
+          <ChevronRight size={16} className="text-[var(--accent-crimson)]" />
+        </div>
       </div>
-    </div>
-
-    {/* Meta row */}
-    <div style={{ display: "flex", gap: 16, borderTop: `1px solid ${T.border}`, paddingTop: 16 }}>
-      <MetaChip icon={<Clock size={12} />} label={`${p.hours}h`} />
-      <MetaChip icon={<RefreshCw size={12} />} label={`/${p.recurrence_months} mois`} />
-      <MetaChip icon={<CalendarDays size={12} />} label={`${sessionCount} session${sessionCount !== 1 ? "s" : ""}`} />
-    </div>
-
-    {/* CTA */}
-    <div className="prog-cta" style={{ marginTop: 14, display: "flex", alignItems: "center", gap: 4, fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em", color: T.primary, opacity: 0, transition: "opacity 200ms" }}>
-      Voir le détail <ChevronRight size={13} />
-    </div>
-  </button>
-);
-
-const MetaChip: React.FC<{ icon: React.ReactNode; label: string }> = ({ icon, label }) => (
-  <div style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 12, color: T.ink2 }}>
-    <span style={{ color: T.muted }}>{icon}</span>
-    {label}
-  </div>
-);
-
-// ─── detail panel ────────────────────────────────────────────────────────────
-
-const DetailPanel: React.FC<{
-  program: RecurringProgram;
-  sessions: Session[];
-  teachers: Teacher[];
-  teacherPrograms: TeacherProgram[];
-  onClose: () => void;
-}> = ({ program, sessions, teachers, teacherPrograms, onClose }) => {
-  const teacherMap = useMemo(
-    () => new Map(teachers.map((t) => [t.id, t])),
-    [teachers]
+    </Card>
   );
+}
 
-  // Union of teachers assigned via junction table AND those who have held a session
+function DetailModal({ program, sessions, teachers, teacherPrograms, onClose }: { program: RecurringProgram; sessions: Session[]; teachers: Teacher[]; teacherPrograms: TeacherProgram[]; onClose: () => void }) {
+  const teacherMap = useMemo(() => new Map(teachers.map((t) => [t.id, t])), [teachers]);
+  
   const programTeachers = useMemo(() => {
     const ids = new Set<number>();
     teacherPrograms.forEach((tp) => ids.add(tp.teacher_id));
@@ -256,226 +262,98 @@ const DetailPanel: React.FC<{
     return [...ids].map((id) => teacherMap.get(id)).filter(Boolean) as Teacher[];
   }, [sessions, teacherPrograms, teacherMap]);
 
-  const recentSessions = useMemo(
-    () => [...sessions].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, 10),
+  const recentSessions = useMemo(() => 
+    [...sessions].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, 8),
     [sessions]
   );
 
   return (
-    <>
-      {/* Backdrop */}
-      <div
-        onClick={onClose}
-        style={{
-          position: "fixed", inset: 0, zIndex: 40,
-          background: "rgba(0,0,0,0.25)",
-          backdropFilter: "blur(2px)",
-          animation: "panelBackdropIn 200ms ease-out",
-        }}
-      />
-
-      {/* Panel */}
-      <div style={{
-        position: "fixed", top: 0, right: 0, bottom: 0, zIndex: 50,
-        width: "min(560px, 92vw)",
-        background: T.bg,
-        borderLeft: `1px solid ${T.border}`,
-        boxShadow: "-16px 0 64px rgba(0,0,0,0.12)",
-        overflowY: "auto",
-        animation: "panelSlideIn 280ms cubic-bezier(0.22,1,0.36,1)",
-        display: "flex", flexDirection: "column",
-      }}>
-        {/* Panel header */}
-        <div style={{
-          padding: "28px 32px 24px",
-          borderBottom: `1px solid ${T.border}`,
-          position: "sticky", top: 0, zIndex: 1,
-          background: T.bg,
-        }}>
-          <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16 }}>
-            <div style={{ display: "flex", alignItems: "flex-start", gap: 16 }}>
-              <div style={{
-                width: 52, height: 52, borderRadius: 16, flexShrink: 0,
-                background: "rgba(228,36,28,0.08)", color: T.primary,
-                display: "flex", alignItems: "center", justifyContent: "center",
-              }}>
-                <RefreshCw size={24} />
+    <div className="fixed inset-0 z-[3000] flex items-center justify-center p-8">
+      <div onClick={onClose} className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
+      
+      <div className="relative w-[560px] max-h-[85vh] bg-white rounded-[40px] shadow-2xl border border-black/5 flex flex-col overflow-hidden animate-in zoom-in-95 duration-300">
+        <div className="p-10 flex-1 overflow-y-auto custom-scrollbar">
+          <div className="flex justify-between items-start mb-10">
+            <div className="flex items-center gap-5">
+              <div className="w-14 h-14 rounded-2xl bg-[var(--accent-crimson)] flex items-center justify-center text-white shadow-lg">
+                <RefreshCw size={28} />
               </div>
               <div>
-                <h2 style={{ fontFamily: serif, fontSize: 26, fontWeight: 400, margin: "0 0 6px", lineHeight: 1.2, color: T.ink }}>
-                  {program.name}
-                </h2>
-                <span style={{
-                  display: "inline-block", padding: "3px 10px", borderRadius: 7,
-                  background: "rgba(59,130,246,0.1)", color: "#3b82f6",
-                  fontSize: 10, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.08em",
-                }}>
-                  {program.target_group}
-                </span>
+                <Text weight={700} className="text-black/30 tracking-[0.2em] mb-1 uppercase text-[10px]">Budget Analysis</Text>
+                <Heading level={2} className="text-2xl">{program.name}</Heading>
               </div>
             </div>
-            <button
-              onClick={onClose}
-              style={{
-                width: 36, height: 36, borderRadius: 10, border: `1px solid ${T.border}`,
-                background: T.surface, cursor: "pointer", flexShrink: 0,
-                display: "flex", alignItems: "center", justifyContent: "center",
-                color: T.muted,
-              }}
-            >
-              <X size={16} />
-            </button>
+            <Button variant="ghost" onClick={onClose} className="text-black/20 hover:text-black transition-colors"><X size={24} /></Button>
           </div>
-        </div>
 
-        <div style={{ padding: "28px 32px", display: "flex", flexDirection: "column", gap: 32 }}>
-          {/* Program data */}
-          <section>
-            <SectionLabel>Détails du programme</SectionLabel>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-              <DataTile icon={<Clock size={16} />} label="Volume horaire" value={`${program.hours} heures`} />
-              <DataTile icon={<RefreshCw size={16} />} label="Récurrence" value={`Tous les ${program.recurrence_months} mois`} />
-              <DataTile icon={<CalendarDays size={16} />} label="Sessions totales" value={String(sessions.length)} />
-              <DataTile icon={<Users size={16} />} label="Formateurs actifs" value={String(programTeachers.length)} />
+          <Stack gap={32}>
+            {/* Quick Stats Grid */}
+            <div className="grid grid-cols-2 gap-4">
+              <DataTile icon={<Clock size={16} />} label="Volume" value={`${program.hours}h`} />
+              <DataTile icon={<RefreshCw size={16} />} label="Recurrence" value={`/${program.recurrence_months}m`} />
             </div>
-          </section>
 
-          {/* Teachers */}
-          <section>
-            <SectionLabel>Formateurs</SectionLabel>
-            {programTeachers.length === 0 ? (
-              <EmptyMsg icon={<UserCheck size={20} />} msg="Aucun formateur associé pour ce programme." />
-            ) : (
-              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                {programTeachers.map((t) => (
-                  <div
-                    key={t.id}
-                    style={{
-                      display: "flex", alignItems: "center", gap: 14,
-                      padding: "12px 16px", borderRadius: 14,
-                      border: `1px solid ${T.border}`, background: T.surface,
-                    }}
-                  >
-                    <div style={{
-                      width: 38, height: 38, borderRadius: "50%", flexShrink: 0,
-                      background: t.is_external ? "#fffbeb" : "#eff6ff",
-                      color: t.is_external ? "#f59e0b" : "#3b82f6",
-                      display: "flex", alignItems: "center", justifyContent: "center",
-                      fontWeight: 700, fontSize: 14,
-                    }}>
+            {/* Formateurs Section */}
+            <section>
+              <Text weight={700} className="text-[10px] uppercase tracking-widest mb-6 opacity-40">Active Instructors</Text>
+              <Stack gap={10}>
+                {programTeachers.map(t => (
+                  <div key={t.id} className="flex items-center gap-4 p-4 rounded-2xl border border-black/5 bg-gray-50/50">
+                    <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm ${t.is_external ? "bg-amber-100 text-amber-600" : "bg-blue-100 text-blue-600"}`}>
                       {t.name.charAt(0)}
                     </div>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 14, fontWeight: 600, color: T.ink }}>{t.name}</div>
-                      {t.email && <div style={{ fontSize: 12, color: T.muted, marginTop: 1 }}>{t.email}</div>}
+                    <div className="flex-1 min-w-0">
+                      <Text weight={700} className="text-sm truncate">{t.name}</Text>
+                      <Text variant="small" className="opacity-40">{t.email || "No contact info"}</Text>
                     </div>
-                    <span style={{
-                      fontSize: 9, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.1em",
-                      padding: "3px 8px", borderRadius: 6,
-                      background: t.is_external ? "#fef3c7" : "#dbeafe",
-                      color: t.is_external ? "#f59e0b" : "#3b82f6",
-                    }}>
-                      {t.is_external ? "Externe" : "Interne"}
-                    </span>
+                    <Badge variant="outline" className={`text-[8px] uppercase font-black ${t.is_external ? "border-amber-200 text-amber-600" : "border-blue-200 text-blue-600"}`}>
+                      {t.is_external ? "Ext" : "Int"}
+                    </Badge>
                   </div>
                 ))}
-              </div>
-            )}
-          </section>
+              </Stack>
+            </section>
 
-          {/* Recent sessions */}
-          <section>
-            <SectionLabel>Sessions récentes</SectionLabel>
-            {recentSessions.length === 0 ? (
-              <EmptyMsg icon={<CalendarDays size={20} />} msg="Aucune session enregistrée pour ce programme." />
-            ) : (
-              <div style={{ border: `1px solid ${T.border}`, borderRadius: 14, overflow: "hidden" }}>
+            {/* Sessions History */}
+            <section>
+              <Text weight={700} className="text-[10px] uppercase tracking-widest mb-6 opacity-40">Session History</Text>
+              <div className="rounded-2xl border border-black/5 overflow-hidden">
                 {recentSessions.map((s, i) => {
                   const teacher = s.teacher_id != null ? teacherMap.get(s.teacher_id) : undefined;
-                  const cfg = STATUS_CFG[s.status] ?? STATUS_CFG["planned"];
+                  const cfg = STATUS_CFG[s.status] || STATUS_CFG.planned;
                   return (
-                    <div
-                      key={s.id}
-                      style={{
-                        display: "flex", alignItems: "center", gap: 14,
-                        padding: "14px 18px",
-                        borderBottom: i < recentSessions.length - 1 ? `1px solid ${T.border}` : "none",
-                        background: i % 2 === 0 ? "transparent" : "rgba(0,0,0,0.01)",
-                      }}
-                    >
-                      {/* date */}
-                      <div style={{ flexShrink: 0, textAlign: "center", minWidth: 48 }}>
-                        <div style={{ fontFamily: mono, fontSize: 11, fontWeight: 700, color: T.ink }}>
-                          {new Date(s.date).toLocaleDateString("fr-FR", { day: "2-digit", month: "short" })}
-                        </div>
-                        <div style={{ fontFamily: mono, fontSize: 10, color: T.muted }}>
-                          {new Date(s.date).getFullYear()}
-                        </div>
+                    <div key={s.id} className={`flex items-center gap-4 p-5 ${i < recentSessions.length - 1 ? "border-b border-black/5" : ""}`}>
+                      <div className="text-center min-w-[50px]">
+                        <Text weight={700} className="text-xs font-mono">{new Date(s.date).toLocaleDateString("fr-FR", { day: "2-digit", month: "short" })}</Text>
+                        <Text weight={700} className="text-[9px] opacity-30 uppercase">{new Date(s.date).getFullYear()}</Text>
                       </div>
-
-                      {/* info */}
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontSize: 13, fontWeight: 500, color: T.ink }}>
-                          {teacher?.name ?? <span style={{ color: T.muted, fontStyle: "italic" }}>Formateur inconnu</span>}
-                        </div>
-                        <div style={{ fontSize: 12, color: T.muted, marginTop: 2 }}>
-                          {fmtDuration(s.duration_minutes)} · Session #{s.session_order}
-                        </div>
+                      <div className="flex-1">
+                        <Text weight={700} className="text-sm">{teacher?.name || "Unknown"}</Text>
+                        <Text variant="small" className="opacity-40">{fmtDuration(s.duration_minutes)} · Order #{s.session_order}</Text>
                       </div>
-
-                      {/* status */}
-                      <span style={{
-                        fontSize: 10, fontWeight: 800, textTransform: "uppercase",
-                        letterSpacing: "0.06em", padding: "3px 9px", borderRadius: 6,
-                        background: cfg.bg, color: cfg.color,
-                      }}>
+                      <Badge variant={s.status === "completed" ? "success" : s.status === "cancelled" ? "destructive" : "outline"} className="text-[8px] font-black uppercase">
                         {cfg.label}
-                      </span>
+                      </Badge>
                     </div>
                   );
                 })}
               </div>
-            )}
-          </section>
+            </section>
+          </Stack>
         </div>
       </div>
-
-      <style>{`
-        @keyframes panelSlideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
-        @keyframes panelBackdropIn { from { opacity: 0; } to { opacity: 1; } }
-      `}</style>
-    </>
-  );
-};
-
-// ─── tiny helpers ─────────────────────────────────────────────────────────────
-
-const Stat: React.FC<{ label: string; value: number }> = ({ label, value }) => (
-  <div style={{ textAlign: "right" }}>
-    <div style={{ fontFamily: mono, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.15em", color: T.muted, marginBottom: 4 }}>{label}</div>
-    <div style={{ fontFamily: serif, fontSize: 32, color: T.ink, lineHeight: 1 }}>{value}</div>
-  </div>
-);
-
-const SectionLabel: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div style={{ fontFamily: mono, fontSize: 10, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.18em", color: T.muted, marginBottom: 14 }}>
-    {children}
-  </div>
-);
-
-const DataTile: React.FC<{ icon: React.ReactNode; label: string; value: string }> = ({ icon, label, value }) => (
-  <div style={{ padding: "14px 16px", borderRadius: 12, border: `1px solid ${T.border}`, background: T.surface }}>
-    <div style={{ display: "flex", alignItems: "center", gap: 7, color: T.muted, marginBottom: 8 }}>
-      {icon}
-      <span style={{ fontFamily: mono, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em" }}>{label}</span>
     </div>
-    <div style={{ fontSize: 18, fontWeight: 700, color: T.ink }}>{value}</div>
-  </div>
-);
+  );
+}
 
-const EmptyMsg: React.FC<{ icon: React.ReactNode; msg: string }> = ({ icon, msg }) => (
-  <div style={{ padding: "32px 0", textAlign: "center", color: T.muted, display: "flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
-    <span style={{ opacity: 0.3 }}>{icon}</span>
-    <span style={{ fontSize: 13 }}>{msg}</span>
-  </div>
-);
+function DataTile({ icon, label, value }: { icon: any; label: string; value: string }) {
+  return (
+    <div className="p-6 rounded-2xl border border-black/5 bg-gray-50/50">
+      <div className="flex items-center gap-2 mb-3 opacity-30">
+        {icon}
+        <Text weight={700} className="text-[9px] uppercase tracking-widest">{label}</Text>
+      </div>
+      <Text weight={700} className="text-xl font-mono">{value}</Text>
+    </div>
+  );
+}

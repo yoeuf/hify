@@ -76,16 +76,16 @@ export function RecurringSection() {
     <Section icon={<RefreshCw size={18} />} title="Programmes ATE" subtitle="Suivi des habilitations récurrentes" action={toggle}>
       {loading ? (
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          {[80, 50, 70].map((w, i) => <div key={i} style={{ height: 20, borderRadius: 8, width: `${w}%`, background: "rgba(0,0,0,0.06)" }} />)}
+          {[80, 50, 70].map((w, i) => <div key={i} style={{ height: 20, borderRadius: 8, width: `${w}%`, background: "var(--border)" }} />)}
         </div>
       ) : (
         <div style={{ display: "flex", gap: 24 }}>
           {/* Left: stats */}
           <div style={{ display: "flex", flexDirection: "column", gap: 12, minWidth: 200 }}>
             <StatRow icon={<RefreshCw size={14} />} color="#3b82f6" label="Programmes ATE" value={atePrograms.length} />
-            <StatRow icon={<ShieldCheck size={14} />} color="#22c55e" label="Habilitations valides" value={valid.length} />
-            <StatRow icon={<AlertCircle size={14} />} color="#f59e0b" label="Expirent < 6 mois" value={expiringSoon.length} />
-            <StatRow icon={<ShieldX size={14} />} color="#ef4444" label="Habilitations expirées" value={expired.length} />
+            <StatRow icon={<ShieldCheck size={14} />} color="var(--color-ok)" label="Habilitations valides" value={valid.length} />
+            <StatRow icon={<AlertCircle size={14} />} color="var(--color-warn)" label="Expirent < 6 mois" value={expiringSoon.length} />
+            <StatRow icon={<ShieldX size={14} />} color="var(--danger)" label="Habilitations expirées" value={expired.length} />
           </div>
 
           {/* Right: list */}
@@ -100,7 +100,7 @@ export function RecurringSection() {
               {grouped.slice(0, 80).map(([empId, items]) => {
                 const emp = empMap.get(empId);
                 const isExpired = mode === "expired";
-                const dotColor = isExpired ? "#ef4444" : "#f59e0b";
+                const dotColor = isExpired ? "var(--danger)" : "var(--color-warn)";
                 const tagBg    = isExpired ? "rgba(239,68,68,0.1)" : "rgba(245,158,11,0.1)";
 
                 // earliest expiry date among this employee's items
@@ -136,7 +136,7 @@ export function RecurringSection() {
               })}
               {grouped.length === 0 && (
                 <div style={{ textAlign: "center", padding: 32, color: T.muted, fontFamily: sans, fontSize: 13 }}>
-                  <ShieldCheck size={32} style={{ margin: "0 auto 8px", color: "#22c55e", display: "block" }} />
+                  <ShieldCheck size={32} style={{ margin: "0 auto 8px", color: "var(--color-ok)", display: "block" }} />
                   Aucun élément dans cette catégorie
                 </div>
               )}

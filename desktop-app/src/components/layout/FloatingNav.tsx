@@ -11,11 +11,11 @@ function Sep() {
 }
 
 export function FloatingNav({
-  homeTab, groupMain, groupTools, settingsTab, activePath, onNavigate, onContextMenu,
+  homeTab, groupMain = [], groupTools = [], settingsTab, activePath, onNavigate, onContextMenu,
 }: {
   homeTab: TreeNode;
-  groupMain: TreeNode[];
-  groupTools: TreeNode[];
+  groupMain?: TreeNode[];
+  groupTools?: TreeNode[];
   settingsTab: TreeNode;
   activePath: string;
   onNavigate: (path: string) => void;
@@ -65,8 +65,8 @@ export function FloatingNav({
         alignItems: "center",
         gap: 4,
         padding: "8px 10px",
-        borderRadius: 20,
-        boxShadow: "0 20px 60px rgba(0,0,0,0.12), 0 4px 16px rgba(0,0,0,0.06)",
+        borderRadius: "var(--radius-xl)",
+        boxShadow: "var(--glass-shadow)",
       }}
     >
       {/* Logo / Lock */}
@@ -78,7 +78,7 @@ export function FloatingNav({
           width: 36, height: 36, borderRadius: 10, display: "flex",
           alignItems: "center", justifyContent: "center", cursor: "pointer",
           border: "none", flexShrink: 0, marginRight: 2,
-          background: isLocked ? "linear-gradient(135deg, var(--primary), var(--primary-dark))" : "rgba(255,255,255,0.08)",
+          background: isLocked ? "linear-gradient(135deg, var(--primary), var(--primary-dark))" : "var(--glass-bg)",
           boxShadow: isLocked ? "0 4px 20px var(--primary-glow)" : "none",
           transition: "all 300ms",
         }}

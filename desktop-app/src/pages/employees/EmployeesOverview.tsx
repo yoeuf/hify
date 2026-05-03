@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useRef } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import {
@@ -12,24 +12,32 @@ import {
   List,
   Building2,
   ChevronDown,
-  Check
+  Check,
+  Briefcase
 } from "lucide-react";
 import { api } from "../../lib/api";
-import { T, serif, sans, mono } from "../../lib/tokens";
 import PlusRotateButton from "../../components/ui/PlusRotateButton";
 import { Card } from "../../components/ui/card";
 import { Row } from "../../components/ui/row";
+import { PageWrapper } from "../../components/layout/PageWrapper";
+import { Stack } from "../../components/layout/Stack";
+import { Heading, Text } from "../../components/ui/Typography";
+import { Input } from "../../components/ui/Input";
+import { Badge } from "../../components/ui/Badge";
+import { Button } from "../../components/ui/Button";
+import { Select } from "../../components/ui/Select";
+import { FormGroup } from "../../components/layout/FormGroup";
 import EmployeeDetailPanel from "./EmployeeDetail";
 import { useToast } from "../../components/ui/toast-tsx";
 import type { Department, Grade } from "@hify/shared";
 
-/* ── Per-grade accent palette ─────────────────────────────────────────── */
-const GRADE_CONFIG: Record<string, { color: string; bg: string; avatarBg: string; border: string; theme: any }> = {
-  cadre:      { color: "#3b82f6", bg: "rgba(59,130,246,0.03)", avatarBg: "#dbeafe", border: "rgba(59,130,246,0.2)", theme: { L: 0.98, C: 0.01, H: 220 } },
-  maitrise:   { color: "#10b981", bg: "rgba(16,185,129,0.03)", avatarBg: "#d1fae5", border: "rgba(16,185,129,0.2)", theme: { L: 0.98, C: 0.01, H: 160 } },
-  "maîtrise": { color: "#10b981", bg: "rgba(16,185,129,0.03)", avatarBg: "#d1fae5", border: "rgba(16,185,129,0.2)", theme: { L: 0.98, C: 0.01, H: 160 } },
-  execution:  { color: "#f59e0b", bg: "rgba(245,158,11,0.03)",  avatarBg: "#fef3c7", border: "rgba(245,158,11,0.2)",  theme: { L: 0.98, C: 0.01, H: 45  } },
-  "exécution":{ color: "#f59e0b", bg: "rgba(245,158,11,0.03)",  avatarBg: "#fef3c7", border: "rgba(245,158,11,0.2)",  theme: { L: 0.98, C: 0.01, H: 45  } },
+// ─── Per-grade accent palette ───────────────────────────────────────────
+const GRADE_CONFIG: Record<string, { color: string; theme: any; label: string }> = {
+  cadre:      { color: "#3b82f6", theme: { L: 0.98, C: 0.01, H: 220 }, label: "Cadre" },
+  maitrise:   { color: "var(--success)", theme: { L: 0.98, C: 0.01, H: 160 }, label: "Maîtrise" },
+  "maîtrise": { color: "var(--success)", theme: { L: 0.98, C: 0.01, H: 160 }, label: "Maîtrise" },
+  execution:  { color: "var(--color-warn)", theme: { L: 0.98, C: 0.01, H: 45  }, label: "Exécution" },
+  "exécution":{ color: "var(--color-warn)", theme: { L: 0.98, C: 0.01, H: 45  }, label: "Exécution" },
 };
 
 const fmt = (n: number) => new Intl.NumberFormat("en-US").format(n);
@@ -48,7 +56,6 @@ const EmployeesPage: React.FC = () => {
   const [selectedEmpId, setSelectedEmpId] = useState<number | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
 
-  // Sync state with URL params
   useEffect(() => {
     const dId = searchParams.get("deptId");
     if (dId) setDeptFilter([Number(dId)]);
@@ -89,627 +96,424 @@ const EmployeesPage: React.FC = () => {
 
   if (loadingEmployees || loadingDepts) {
     return (
-      <div style={{ height: "80vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16 }}>
-        <Loader2 className="animate-spin" size={32} style={{ color: T.primary }} />
-        <span style={{ fontFamily: mono, fontSize: 10, fontWeight: 700, letterSpacing: "0.2em", color: T.muted, textTransform: "uppercase" }}>Loading workforce…</span>
+      <div className="h-[80vh] flex flex-col items-center justify-center gap-6">
+        <div className="relative">
+          <Loader2 className="animate-spin text-[var(--accent-crimson)]" size={48} strokeWidth={1.5} />
+          <div className="absolute inset-0 bg-[var(--accent-crimson)] opacity-20 blur-xl animate-pulse" />
+        </div>
+        <Text variant="small" weight={700} className="tracking-[0.3em] uppercase text-[var(--text-muted)]">Scanning Workforce…</Text>
       </div>
     );
   }
 
   return (
-    <div style={{ position: "relative", minHeight: "100vh", paddingBottom: 100 }}>
-      {/* Background Ambience */}
-      <div style={{ position: "absolute", top: 200, right: -200, width: 600, height: 600, background: "radial-gradient(circle, rgba(227,18,30,0.04) 0%, transparent 70%)", pointerEvents: "none", filter: "blur(60px)" }} />
-
-      <div style={{ position: "relative", zIndex: 1 }}>
-        {/* Header */}
-        <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", padding: "24px 0 56px", gap: 32 }}>
-          <div>
-            <h1 style={{ fontFamily: serif, fontSize: 84, lineHeight: 0.9, letterSpacing: "-0.03em", margin: 0, fontWeight: 400, color: T.ink }}>
+    <PageWrapper locked={true}>
+      <Stack gap={40} className="flex-1 overflow-hidden">
+        {/* === Pinned Header === */}
+        <header className="flex-none pt-2 flex items-end justify-between">
+          <div className="flex-1">
+            <Heading level={1}>
               {deptFilter.length === 1 ? "Direction " : "Personnel "}
-              <span style={{ fontStyle: "italic", color: T.primary }}>Overview</span>
-            </h1>
+              <span className="text-[var(--accent-crimson)]">Overview</span>
+            </Heading>
             {deptFilter.length > 0 && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 16, padding: "6px 12px", background: "rgba(227,18,30,0.06)", borderRadius: 8, width: "fit-content" }}>
-                <span style={{ fontFamily: mono, fontSize: 11, color: T.primary, fontWeight: 700, textTransform: "uppercase" }}>
+              <div className="flex items-center gap-3 mt-4 px-4 py-2 bg-[rgba(227,18,30,0.06)] rounded-xl w-fit group transition-all hover:bg-[rgba(227,18,30,0.1)]">
+                <Text variant="small" weight={700} className="text-[var(--accent-crimson)]">
                   {deptFilter.length === 1 ? (deptMap.get(deptFilter[0]) || "Unknown") : `${deptFilter.length} Directions Selected`}
-                </span>
-                <button onClick={clearDeptFilter} style={{ background: 'none', border: 'none', color: T.primary, cursor: 'pointer', display: 'flex', alignItems: 'center', padding: 0 }}><X size={14} /></button>
+                </Text>
+                <button onClick={clearDeptFilter} className="text-[var(--accent-crimson)] opacity-50 hover:opacity-100 transition-opacity"><X size={14} /></button>
               </div>
             )}
           </div>
-          
-          <div style={{ display: "flex", gap: 32 }}>
-            <HeaderStat label="Total Staff" value={fmt(employees.length)} />
-            <HeaderStat label="Current Filter" value={fmt(filteredEmployees.length)} />
+          <div className="flex gap-12 flex-shrink-0 mb-4 pr-6">
+            <HeaderStat label="Total Agents" value={fmt(employees.length)} />
+            <HeaderStat label="Active Match" value={fmt(filteredEmployees.length)} />
           </div>
-        </div>
+        </header>
 
-        {/* Floating toolbar */}
-        <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 0", marginBottom: 32 }}>
-          <div style={{ position: "relative", flex: 1, display: "flex", alignItems: "center" }}>
-            <Search size={18} style={{ position: "absolute", left: 14, color: T.muted, opacity: 0.6 }} />
-            <input 
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search for an agent…"
-              style={{
-                width: "100%", height: 48, padding: "0 16px 0 44px", border: "1px solid rgba(0,0,0,0.06)",
-                background: "rgba(255,255,255,0.7)", backdropFilter: "blur(8px)", borderRadius: 16,
-                fontFamily: sans, fontSize: 14, color: T.ink, outline: "none", transition: "all 200ms"
-              }}
-            />
-            {searchTerm && <button onClick={() => setSearchTerm("")} style={{ position: "absolute", right: 12, background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={16} /></button>}
-          </div>
-          
-          <div style={{ width: 1, height: 32, background: "rgba(0,0,0,0.08)", margin: "0 4px" }} />
+        {/* === Scrollable Content Area === */}
+        <div className="flex-1 overflow-y-auto pr-6 custom-scrollbar pb-20">
+          <Stack gap={48}>
+            {/* Global Controls Group */}
+            <Stack gap={16}>
+              {/* High-Energy Toolbar */}
+              <div className="flex items-center gap-4 py-3 sticky top-0 z-50 bg-white/70 backdrop-blur-xl rounded-[28px] border border-[var(--border)] p-3 pr-5 shadow-2xl shadow-black/5">
+                <div className="relative flex-1 group">
+                  <Search size={20} className="absolute left-5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] group-focus-within:text-[var(--accent-crimson)] transition-all duration-300" />
+                  <Input 
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    placeholder="Search for an agent or speciality…"
+                    className="pl-14 h-12 bg-transparent border-none focus:ring-0 text-base font-medium placeholder:text-[var(--text-muted)] placeholder:opacity-50"
+                  />
+                  {searchTerm && <button onClick={() => setSearchTerm("")} className="absolute right-5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors"><X size={18} /></button>}
+                </div>
 
-          <FPills 
-            options={[
-              { v: "ALL", l: "All" },
-              { v: "CADRE", l: "Cdr." },
-              { v: "MAITRISE", l: "Mtr." },
-              { v: "EXECUTION", l: "Exe." }
-            ]} 
-            value={gradeFilter} 
-            onChange={v => setGradeFilter(v)} 
-          />
+                <div className="w-px h-8 bg-black/5 mx-1" />
 
-          <div style={{ width: 1, height: 32, background: "rgba(0,0,0,0.08)", margin: "0 4px" }} />
+                <div className="flex p-1 bg-[rgba(0,0,0,0.05)] rounded-2xl gap-1">
+                  {(["ALL", "CADRE", "MAITRISE", "EXECUTION"] as const).map(o => (
+                    <button 
+                      key={o} 
+                      onClick={() => setGradeFilter(o)}
+                      className={`px-5 py-2 rounded-xl text-[10px] font-black uppercase tracking-[0.15em] transition-all duration-300 ${gradeFilter === o ? "bg-white text-[var(--text-main)] shadow-lg shadow-black/5" : "text-[var(--text-muted)] hover:text-[var(--text-main)]"}`}
+                    >
+                      {o === "ALL" ? "All" : o.charAt(0) + o.slice(1).toLowerCase().replace('i', 'î')}
+                    </button>
+                  ))}
+                </div>
 
-          <button
-            onClick={() => setAteFilter(a => !a)}
-            style={{
-              height: 44, padding: "0 18px", borderRadius: 14, cursor: "pointer", fontSize: 10, fontWeight: 800, letterSpacing: "0.05em", textTransform: "uppercase", fontFamily: mono,
-              background: ateFilter ? "rgba(34,197,94,0.08)" : "rgba(255,255,255,0.4)", 
-              backdropFilter: "blur(4px)", 
-              color: ateFilter ? "#22c55e" : T.muted, 
-              border: `1px solid ${ateFilter ? "#22c55e" : "rgba(0,0,0,0.08)"}`, 
-              boxShadow: ateFilter ? "0 0 12px rgba(34,197,94,0.25)" : "none",
-              transition: "all 300ms cubic-bezier(0.4, 0, 0.2, 1)",
-              display: "flex", alignItems: "center", gap: 8
-            }}
-          >
-            <ShieldCheck size={14} /> ATE
-          </button>
+                <div className="w-px h-8 bg-black/5 mx-1" />
 
-          <div style={{ width: 1, height: 32, background: "rgba(0,0,0,0.08)", margin: "0 4px" }} />
-
-          <DeptMultiSelect departments={departments} value={deptFilter} onChange={setDeptFilter} />
-
-          <div style={{ width: 1, height: 32, background: "rgba(0,0,0,0.08)", margin: "0 4px" }} />
-
-          <div style={{ display: "flex", background: "rgba(0,0,0,0.04)", padding: 4, borderRadius: 14, gap: 2 }}>
-            {(["row", "card"] as const).map(mode => (
-              <button
-                key={mode}
-                onClick={() => setViewMode(mode)}
-                style={{
-                  width: 40, height: 40, borderRadius: 10, border: "none", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center",
-                  background: viewMode === mode ? "#fff" : "transparent",
-                  color: viewMode === mode ? T.primary : T.muted,
-                  boxShadow: viewMode === mode ? "0 4px 10px rgba(0,0,0,0.08)" : "none", transition: "all 300ms cubic-bezier(0.34,1.56,0.64,1)"
-                }}
-              >
-                {mode === "row" ? <List size={18} /> : <LayoutGrid size={18} />}
-              </button>
-            ))}
-          </div>
-
-          <PlusRotateButton primary={T.primary} style={{ width: 48, height: 48, borderRadius: 18 }} onClick={() => setCreateOpen(true)} />
-        </div>
-
-        {/* Content */}
-        {viewMode === "row" ? (
-          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            {filteredEmployees.map((e) => {
-              const cfg = GRADE_CONFIG[e.grade?.toLowerCase() || ""] || GRADE_CONFIG.execution;
-              return (
-                <Row key={e.id} height={80} theme={cfg.theme} onClick={() => setSelectedEmpId(e.id || null)} config={{ iridescence: 0.05, specularOpacity: 0.1, glow: 0.8, tiltMaxX: 0, tiltMaxY: 0 }} style={{ boxShadow: `0 4px 20px -5px ${cfg.color}10` }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 20, padding: "0 24px", height: "100%" }}>
-                    <div style={{ width: 44, height: 44, borderRadius: 14, background: cfg.avatarBg, color: cfg.color, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 18, fontFamily: serif, border: `1px solid ${cfg.border}` }}>
-                      {e.name.charAt(0)}
-                    </div>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 2 }}>
-                        <span style={{ fontFamily: mono, fontSize: 9, fontWeight: 800, color: T.muted, textTransform: "uppercase" }}>ID-{String(e.id).padStart(4,'0')}</span>
-                        {e.ate_status === "active" && <span style={{ fontSize: 7, fontWeight: 900, background: "rgba(34,197,94,0.1)", color: "#22c55e", padding: "1px 5px", borderRadius: 4, textTransform: "uppercase" }}>ATE</span>}
-                      </div>
-                      <h3 style={{ fontFamily: serif, fontSize: 20, fontWeight: 600, margin: 0, color: T.ink, lineHeight: 1.1 }}>{e.name}</h3>
-                    </div>
-                    <div style={{ flexShrink: 0, minWidth: 140 }}>
-                      <div style={{ fontSize: 10, fontWeight: 800, color: T.muted, textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 4 }}>Grade</div>
-                      <div style={{ fontSize: 13, fontWeight: 700, color: cfg.color, display: "flex", alignItems: "center", gap: 6 }}>
-                        <div style={{ width: 6, height: 6, borderRadius: 3, background: cfg.color }} />
-                        {e.grade}
-                      </div>
-                    </div>
-                    <div style={{ flexShrink: 0, minWidth: 200 }}>
-                      <div style={{ fontSize: 10, fontWeight: 800, color: T.muted, textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 4 }}>Department</div>
-                      <div style={{ fontSize: 14, fontWeight: 600, color: T.ink2, display: "flex", alignItems: "center", gap: 8 }}>
-                        <Building2 size={14} style={{ opacity: 0.4 }} />
-                        {e.department_id ? (deptMap.get(Number(e.department_id)) || "Unknown") : "Unassigned"}
-                      </div>
-                    </div>
-                    <div style={{ flexShrink: 0, minWidth: 160 }}>
-                      <div style={{ fontSize: 10, fontWeight: 800, color: T.muted, textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 4 }}>Speciality</div>
-                      <div style={{ fontSize: 14, fontWeight: 600, color: T.ink2 }}>{e.speciality || "—"}</div>
-                    </div>
-                    <ChevronRight size={18} style={{ color: T.muted, opacity: 0.3 }} />
-                  </div>
-                </Row>
-              );
-            })}
-          </div>
-        ) : (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 24 }}>
-            {filteredEmployees.map(e => {
-              const cfg = GRADE_CONFIG[e.grade?.toLowerCase() || ""] || GRADE_CONFIG.execution;
-              return (
-                <Card 
-                  key={e.id} width="100%" height={260} theme={cfg.theme} onClick={() => setSelectedEmpId(e.id || null)} 
-                  config={{ contrast: 0.05, lift: 8, scale: 1.01, glow: 1.0, iridescence: 0.1 }}
-                  style={{ boxShadow: `0 20px 40px -15px ${cfg.color}20` }}
+                <button
+                  onClick={() => setAteFilter(a => !a)}
+                  className={`h-11 px-6 rounded-xl text-[10px] font-black uppercase tracking-[0.1em] transition-all duration-500 flex items-center gap-3 ${ateFilter ? "bg-[var(--color-ok)]/10 text-[var(--color-ok)] border-[var(--color-ok)]/30 shadow-[0_0_20px_rgba(34,197,94,0.2)]" : "bg-black/5 text-[var(--text-muted)] border-transparent"}`}
+                  style={{ border: '1px solid' }}
                 >
-                  <div style={{ padding: "24px", height: "100%", display: "flex", flexDirection: "column", boxSizing: "border-box" }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 20 }}>
-                      <div style={{ width: 56, height: 56, borderRadius: 18, background: cfg.avatarBg, color: cfg.color, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 24, fontFamily: serif, border: `1px solid ${cfg.border}` }}>
-                        {e.name.charAt(0)}
-                      </div>
-                      {e.ate_status === "active" && (
-                        <div style={{ padding: "5px 10px", background: "rgba(34,197,94,0.1)", color: "#22c55e", borderRadius: 8, display: "flex", alignItems: "center", gap: 6 }}>
-                           <ShieldCheck size={14} />
-                          <span style={{ fontSize: 10, fontWeight: 900, textTransform: "uppercase", letterSpacing: "0.05em" }}>ATE</span>
-                        </div>
-                      )}
-                    </div>
-                    <div style={{ flex: 1 }}>
-                      <div style={{ fontFamily: mono, fontSize: 10, fontWeight: 800, color: T.muted, textTransform: "uppercase", marginBottom: 4 }}>{e.grade} · ID-{e.id}</div>
-                      <h3 style={{ fontFamily: serif, fontSize: 24, fontWeight: 600, margin: 0, color: T.ink, lineHeight: 1.1, marginBottom: 8 }}>{e.name}</h3>
-                      <div style={{ display: "flex", alignItems: "center", gap: 8, color: T.muted, fontSize: 13, fontWeight: 600 }}>
-                        <Building2 size={14} />
-                        {e.department_id ? (deptMap.get(Number(e.department_id)) || "Unknown") : "Unassigned"}
-                      </div>
-                    </div>
-                    <div style={{ marginTop: "auto", paddingTop: 16, borderTop: "1px solid rgba(0,0,0,0.04)", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                      <span style={{ fontSize: 12, fontWeight: 700, color: T.ink2 }}>{e.speciality || "Generalist"}</span>
-                      <div style={{ color: cfg.color, display: "flex", alignItems: "center", gap: 4, fontSize: 10, fontWeight: 900, textTransform: "uppercase" }}>
-                        View Profile <ChevronRight size={12} />
-                      </div>
-                    </div>
+                  <ShieldCheck size={16} className={ateFilter ? "animate-pulse" : ""} /> ATE
+                </button>
+
+                <div className="w-px h-8 bg-black/5 mx-1" />
+
+                <DeptMultiSelect departments={departments} value={deptFilter} onChange={setDeptFilter} />
+
+                <div className="w-px h-8 bg-black/5 mx-1" />
+
+                <div className="flex p-1 bg-[rgba(0,0,0,0.05)] rounded-2xl gap-1">
+                  {(["row", "card"] as const).map(mode => (
+                    <button 
+                      key={mode} 
+                      onClick={() => setViewMode(mode)} 
+                      className={`w-12 h-12 rounded-xl flex items-center justify-center transition-all duration-300 ${viewMode === mode ? "bg-white text-[var(--accent-crimson)] shadow-lg shadow-black/5 scale-105" : "text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-black/5"}`}
+                    >
+                      {mode === "row" ? <List size={22} /> : <LayoutGrid size={22} />}
+                    </button>
+                  ))}
+                </div>
+
+                <PlusRotateButton primary="var(--accent-crimson)" style={{ width: 52, height: 52, borderRadius: 20 }} onClick={() => setCreateOpen(true)} />
+              </div>
+            </Stack>
+
+            {/* Cinematic Workforce View */}
+            <div className={viewMode === "row" ? "flex flex-col gap-3" : "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-8"}>
+              {filteredEmployees.map((e) => (
+                viewMode === "row" 
+                  ? <EmpRow key={e.id} employee={e} deptName={deptMap.get(Number(e.department_id))} onClick={() => setSelectedEmpId(e.id || null)} />
+                  : <EmpCard key={e.id} employee={e} deptName={deptMap.get(Number(e.department_id))} onClick={() => setSelectedEmpId(e.id || null)} />
+              ))}
+            </div>
+
+            {/* Empty State (Cinematic Centering) */}
+            {filteredEmployees.length === 0 && (
+              <div className="flex-1 flex flex-col items-center justify-center min-h-[400px] animate-in fade-in zoom-in-95 duration-700">
+                <Stack gap={32} className="text-center">
+                  <div className="relative inline-block mx-auto mb-4">
+                    <Users size={84} className="text-[var(--accent-crimson)] opacity-5" />
+                    <div className="absolute inset-0 bg-[radial-gradient(circle,var(--primary-soft)_0%,transparent_80%)] blur-3xl animate-pulse" />
                   </div>
-                </Card>
-              );
-            })}
-          </div>
+                  <div>
+                    <Heading level={2} italic className="mb-4 opacity-80">Agent not found</Heading>
+                    <Text variant="muted" className="max-w-md mx-auto leading-relaxed">
+                      No matching records in the directory. Refine your filters or initialize a new personnel record.
+                    </Text>
+                  </div>
+                  <button 
+                    onClick={() => { setSearchTerm(""); setGradeFilter("ALL"); setDeptFilter([]); setAteFilter(false); }}
+                    className="mx-auto h-14 px-10 rounded-[20px] bg-black/5 hover:bg-black/10 text-[10px] font-black uppercase tracking-[0.2em] transition-all"
+                  >
+                    Clear All Filters
+                  </button>
+                </Stack>
+              </div>
+            )}
+          </Stack>
+        </div>
+
+        {selectedEmpId && (
+          <EmployeeDetailPanel
+            id={selectedEmpId}
+            onClose={() => setSelectedEmpId(null)}
+          />
         )}
 
-        {filteredEmployees.length === 0 && (
-          <div style={{ padding: "100px 0", textAlign: "center" }}>
-            <Users size={64} style={{ color: T.muted, opacity: 0.1, margin: "0 auto 24px" }} />
-            <h3 style={{ fontFamily: serif, fontSize: 32, color: T.muted, fontWeight: 400 }}>No agents found</h3>
-            <p style={{ color: T.muted, fontSize: 16 }}>Try adjusting your search or filters.</p>
-          </div>
+        {createOpen && (
+          <CreateEmployeeDialog
+            departments={departments}
+            onClose={() => setCreateOpen(false)}
+            onSaved={async (data) => {
+              await api.employees.create(data);
+              qc.invalidateQueries({ queryKey: ["employees"] });
+              toast.success("Personnel Created", { description: `"${data.name}" has been successfully added to the directory.` });
+              setCreateOpen(false);
+            }}
+          />
         )}
-      </div>
-
-      {selectedEmpId && (
-        <EmployeeDetailPanel
-          id={selectedEmpId}
-          onClose={() => setSelectedEmpId(null)}
-        />
-      )}
-
-      {createOpen && (
-        <CreateEmployeeDialog
-          departments={departments}
-          onClose={() => setCreateOpen(false)}
-          onSaved={async (data) => {
-            await api.employees.create(data);
-            qc.invalidateQueries({ queryKey: ["employees"] });
-            toast.success("Agent créé", { description: `"${data.name}" a été ajouté.` });
-            setCreateOpen(false);
-          }}
-        />
-      )}
-    </div>
+      </Stack>
+    </PageWrapper>
   );
 };
 
-/* ── Micro Components (MIRRORING BUDGET.TSX) ─────────────────────────── */
+// ─── Internal Micro-Components ───────────────────────────────────────────────
 
 const HeaderStat: React.FC<{ label: string; value: string }> = ({ label, value }) => (
-  <div style={{ textAlign: "right" }}>
-    <div style={{ fontSize: 10, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.15em", color: T.muted, marginBottom: 6 }}>{label}</div>
-    <div style={{ fontFamily: serif, fontSize: 40, color: T.ink, lineHeight: 1, fontWeight: 400 }}>{value}</div>
+  <div className="text-center px-6">
+    <Text variant="small" weight={700} className="mb-3 tracking-[0.2em] uppercase text-[var(--text-muted)] opacity-50">{label}</Text>
+    <div className="font-serif text-5xl text-[var(--text-main)] leading-none tracking-tighter">{value}</div>
   </div>
 );
 
-const FPills: React.FC<{ options: { v: string; l: string }[]; value: string; onChange: (v: string) => void }> = ({ options, value, onChange }) => (
-  <div style={{ display: "flex", background: "rgba(0,0,0,0.04)", padding: 4, borderRadius: 14, gap: 2 }}>
-    {options.map(o => (
-      <button key={o.v} onClick={() => onChange(o.v)} style={{ padding: "8px 14px", borderRadius: 10, border: "none", cursor: "pointer", fontFamily: mono, fontSize: 10, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.05em", background: value === o.v ? "#fff" : "transparent", color: value === o.v ? T.primary : T.muted, boxShadow: value === o.v ? "0 4px 10px rgba(0,0,0,0.08)" : "none", transition: "all 300ms cubic-bezier(0.34,1.56,0.64,1)" }}>{o.l}</button>
-    ))}
-  </div>
-);
+const EmpRow: React.FC<{ employee: any; deptName?: string; onClick: () => void }> = ({ employee: e, deptName, onClick }) => {
+  const cfg = GRADE_CONFIG[e.grade?.toLowerCase() || ""] || GRADE_CONFIG.execution;
+  
+  return (
+    <Row height={84} theme={cfg.theme} onClick={onClick} config={{ iridescence: 0.1, glow: 0.4 }}>
+      <div className="flex items-center gap-6 px-10 h-full">
+        <div className="w-11 h-11 rounded-[16px] shrink-0 bg-white shadow-xl flex items-center justify-center font-serif text-xl border border-black/5" style={{ color: cfg.color }}>
+          {e.name.charAt(0)}
+        </div>
+        
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-3 mb-1">
+            <Text variant="small" weight={700} className="opacity-40">ID-{String(e.id).padStart(4,'0')}</Text>
+            {e.ate_status === "active" && <Badge variant="success" className="h-5 px-3 text-[7px] font-black uppercase">ATE</Badge>}
+          </div>
+          <Heading level={3} className="truncate">{e.name}</Heading>
+        </div>
+
+        <div className="flex gap-12 items-center shrink-0">
+          <div className="min-w-[120px]">
+            <Text variant="small" weight={700} className="opacity-30 mb-2">Grade</Text>
+            <div className="flex items-center gap-2">
+              <div className="w-2 h-2 rounded-full shadow-[0_0_8px_currentcolor]" style={{ color: cfg.color, backgroundColor: cfg.color }} />
+              <Text weight={700} className="text-sm" style={{ color: cfg.color }}>{cfg.label}</Text>
+            </div>
+          </div>
+          
+          <div className="min-w-[200px]">
+            <Text variant="small" weight={700} className="opacity-30 mb-2">Unit</Text>
+            <div className="flex items-center gap-2">
+              <Building2 size={14} className="opacity-30" />
+              <Text weight={700} className="text-sm truncate">{deptName || "Unassigned"}</Text>
+            </div>
+          </div>
+
+          <div className="min-w-[140px]">
+            <Text variant="small" weight={700} className="opacity-30 mb-2">Speciality</Text>
+            <div className="flex items-center gap-2">
+              <Briefcase size={14} className="opacity-30" />
+              <Text weight={700} className="text-sm truncate">{e.speciality || "Generalist"}</Text>
+            </div>
+          </div>
+        </div>
+
+        <ChevronRight size={18} className="opacity-20 ml-4" />
+      </div>
+    </Row>
+  );
+};
+
+const EmpCard: React.FC<{ employee: any; deptName?: string; onClick: () => void }> = ({ employee: e, deptName, onClick }) => {
+  const cfg = GRADE_CONFIG[e.grade?.toLowerCase() || ""] || GRADE_CONFIG.execution;
+  
+  return (
+    <Card width="100%" height={260} theme={cfg.theme} onClick={onClick} config={{ lift: 12, glow: 0.8, iridescence: 0.2 }}>
+      <div className="flex flex-col h-full p-6 box-border">
+        <div className="flex justify-between items-start mb-6">
+          <div className="w-14 h-14 rounded-2xl bg-white shadow-xl flex items-center justify-center font-serif text-3xl border border-black/5" style={{ color: cfg.color }}>
+            {e.name.charAt(0)}
+          </div>
+          {e.ate_status === "active" && (
+            <div className="px-3 py-1.5 bg-[var(--color-ok)]/10 text-[var(--color-ok)] rounded-xl flex items-center gap-2 shadow-[0_0_15px_rgba(34,197,94,0.1)]">
+              <ShieldCheck size={14} />
+              <Text weight={700} className="text-[10px] tracking-widest uppercase">ATE</Text>
+            </div>
+          )}
+        </div>
+
+        <div className="flex-1 min-w-0 mb-4">
+          <div className="flex items-center gap-2 mb-1">
+            <Text variant="small" weight={700} className="opacity-30">ID-{e.id}</Text>
+            <div className="w-1 h-1 rounded-full bg-black/10" />
+            <Text variant="small" weight={700} style={{ color: cfg.color }}>{cfg.label}</Text>
+          </div>
+          <Heading level={4} className="line-clamp-2 leading-tight mb-2">{e.name}</Heading>
+          <div className="flex items-center gap-2 text-[var(--text-muted)]">
+            <Building2 size={13} className="opacity-30" />
+            <Text weight={600} className="text-xs truncate">{deptName || "Unassigned"}</Text>
+          </div>
+        </div>
+
+        <div className="mt-auto pt-4 border-t border-black/5 flex items-center justify-between">
+          <Text weight={700} className="text-xs opacity-60 italic">{e.speciality || "Generalist"}</Text>
+          <div className="flex items-center gap-1 group" style={{ color: cfg.color }}>
+            <Text variant="small" weight={700} className="text-[10px]">Profile</Text>
+            <ChevronRight size={14} className="transition-transform group-hover:translate-x-1" />
+          </div>
+        </div>
+      </div>
+    </Card>
+  );
+};
+
+// ─── Custom Modal & Controls ──────────────────────────────────────────────────
 
 const DeptMultiSelect: React.FC<{ departments: Department[]; value: number[]; onChange: (v:number[])=>void }> = ({ departments, value, onChange }) => {
   const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const h = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
-    document.addEventListener("mousedown", h);
-    return () => document.removeEventListener("mousedown", h);
-  }, [open]);
-
   return (
-    <div ref={ref} style={{ position: "relative", flexShrink: 0 }}>
-      <button onClick={() => setOpen(o => !o)} style={{ display: "flex", alignItems: "center", gap: 6, padding: "8px 14px", borderRadius: 12, border: `1px solid ${value.length > 0 ? T.primary + "44" : "rgba(0,0,0,0.08)"}`, background: value.length > 0 ? "rgba(227,18,30,0.04)" : "rgba(255,255,255,0.4)", backdropFilter: "blur(4px)", cursor: "pointer", fontFamily: mono, fontSize: 10, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.1em", color: value.length > 0 ? T.primary : T.muted, transition: "all 200ms" }}>
-        <Building2 size={12} />
-        {value.length === 0 ? "Directions" : `${value.length} direction${value.length > 1 ? "s" : ""}`}
-        <ChevronDown size={11} style={{ transform: open ? "rotate(180deg)" : "none", transition: "transform 250ms cubic-bezier(0.34,1.56,0.64,1)" }} />
-      </button>
-      {open && (
-        <div style={{ position:"absolute", top:"calc(100% + 6px)", right:0, zIndex:100, background:T.bg, border:`1px solid ${T.border}`, borderRadius:14, padding:8, minWidth:220, maxHeight:280, overflowY:"auto", boxShadow:"0 12px 32px rgba(0,0,0,0.12)", animation:"legendFadeIn 160ms ease-out" }}>
-          {value.length > 0 && <button onClick={()=>onChange([])} style={{ width:"100%", padding:"6px 10px", marginBottom:4, borderRadius:8, border:"none", background:"rgba(227,18,30,0.06)", color:T.primary, cursor:"pointer", fontFamily:mono, fontSize:9, fontWeight:800, textTransform:"uppercase", textAlign:"left" }}>Clear all</button>}
-          {departments.map(d=>{
-            const checked = value.includes(d.id as number);
-            return (
-              <label key={d.id} style={{ display:"flex", alignItems:"center", gap:10, padding:"8px 10px", borderRadius:8, cursor:"pointer", background:checked?"rgba(227,18,30,0.05)":"transparent", transition:"background 140ms" }}
-                onClick={()=>onChange(checked?value.filter(v=>v!==d.id):[...value,d.id as number])}>
-                <div style={{ width:16, height:16, borderRadius:4, flexShrink:0, border:`1.5px solid ${checked?T.primary:T.border}`, background:checked?T.primary:"transparent", display:"flex", alignItems:"center", justifyContent:"center", transition:"all 140ms" }}>
-                  {checked && <Check size={10} color="#fff"/>}
-                </div>
-                <span style={{ fontFamily:sans, fontSize:13, color:T.ink }}>{d.name}</span>
-              </label>
-            );
-          })}
-        </div>
-      )}
-      <style>{`
-        @keyframes legendFadeIn { from{opacity:0;transform:translateY(-4px)} to{opacity:1;transform:translateY(0)} }
-      `}</style>
-    </div>
-  );
-};
-
-// ─── CustomSelect ────────────────────────────────────────────────────────────
-
-const CustomSelect: React.FC<{
-  label?: string;
-  value: string | number | undefined;
-  options: { value: string | number; label: string }[];
-  onChange: (v: any) => void;
-  placeholder?: string;
-}> = ({ label, value, options, onChange, placeholder }) => {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const h = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
-    document.addEventListener("mousedown", h);
-    return () => document.removeEventListener("mousedown", h);
-  }, [open]);
-
-  const selected = options.find(o => String(o.value) === String(value));
-  const FL = ({ children }: { children: React.ReactNode }) => <label style={{ fontFamily: mono, fontSize: 9, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.12em", color: T.muted, marginBottom: 8, display: "block" }}>{children}</label>;
-
-  return (
-    <div ref={ref} style={{ position: "relative", width: "100%" }}>
-      {label && <FL>{label}</FL>}
-      <button
-        type="button"
+    <div className="relative">
+      <button 
         onClick={() => setOpen(!open)}
-        style={{
-          width: "100%", height: 44, padding: "0 16px", borderRadius: 12,
-          border: "1px solid rgba(0,0,0,0.06)", background: "rgba(255,255,255,0.6)",
-          backdropFilter: "blur(4px)", display: "flex", alignItems: "center",
-          justifyContent: "space-between", cursor: "pointer", fontFamily: sans,
-          fontSize: 14, color: value ? T.ink : T.muted, transition: "all 200ms",
-          outline: "none"
-        }}
+        className={`h-11 px-5 rounded-xl text-[10px] font-black uppercase tracking-[0.1em] transition-all flex items-center gap-3 border ${value.length > 0 ? "bg-[rgba(227,18,30,0.06)] text-[var(--accent-crimson)] border-[var(--accent-crimson)]/30" : "bg-black/5 text-[var(--text-muted)] border-transparent"}`}
       >
-        <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-          {selected ? selected.label : (placeholder || "Select…")}
-        </span>
-        <ChevronDown size={14} style={{ transform: open ? "rotate(180deg)" : "none", transition: "transform 250ms cubic-bezier(0.34,1.56,0.64,1)", opacity: 0.5 }} />
+        <Building2 size={14} /> {value.length === 0 ? "Directions" : `${value.length} Units`}
+        <ChevronDown size={12} className={`transition-transform duration-500 ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
-        <div style={{
-          position: "absolute", top: "calc(100% + 6px)", left: 0, right: 0,
-          zIndex: 1000, background: "rgba(255,255,255,0.95)", backdropFilter: "blur(16px)",
-          border: `1px solid ${T.border}`, borderRadius: 14, padding: 6,
-          maxHeight: 220, overflowY: "auto", boxShadow: "0 12px 32px rgba(0,0,0,0.12)",
-          animation: "legendFadeIn 160ms ease-out"
-        }}>
-          {options.map(o => (
-            <div
-              key={o.value}
-              onClick={() => { onChange(o.value); setOpen(false); }}
-              style={{
-                padding: "10px 12px", borderRadius: 8, cursor: "pointer",
-                background: String(o.value) === String(value) ? "rgba(227,18,30,0.05)":"transparent",
-                color: String(o.value) === String(value) ? T.primary : T.ink,
-                fontFamily: sans, fontSize: 13, fontWeight: String(o.value) === String(value) ? 600 : 400,
-                transition: "all 120ms", display: "flex", alignItems: "center", justifyContent: "space-between"
-              }}
-            >
-              {o.label}
-              {String(o.value) === String(value) && <Check size={14} />}
-            </div>
-          ))}
-        </div>
+        <>
+          <div className="fixed inset-0 z-[100]" onClick={() => setOpen(false)} />
+          <div className="absolute top-[calc(100%+8px)] right-0 z-[110] bg-white border border-[rgba(0,0,0,0.08)] rounded-[24px] p-3 min-w-[280px] max-h-[320px] overflow-y-auto shadow-2xl animate-in fade-in slide-in-from-top-2">
+            {value.length > 0 && (
+              <button 
+                onClick={() => onChange([])} 
+                className="w-full p-3 mb-2 rounded-xl bg-[rgba(227,18,30,0.06)] text-[var(--accent-crimson)] font-black text-[9px] uppercase tracking-[0.15em] text-left"
+              >
+                Clear Selection
+              </button>
+            )}
+            {departments.map(d => {
+              const checked = value.includes(d.id as number);
+              return (
+                <label 
+                  key={d.id} 
+                  className={`flex items-center gap-3 p-3 rounded-xl cursor-pointer transition-all ${checked ? "bg-[rgba(227,18,30,0.04)]" : "hover:bg-black/5"}`}
+                  onClick={() => onChange(checked ? value.filter(v => v !== d.id) : [...value, d.id as number])}
+                >
+                  <div className={`w-4 h-4 rounded-md flex items-center justify-center border-2 transition-all ${checked ? "bg-[var(--accent-crimson)] border-[var(--accent-crimson)]" : "border-black/10"}`}>
+                    {checked && <Check size={10} color="#fff" />}
+                  </div>
+                  <Text weight={checked ? 700 : 500} className="text-sm truncate">{d.name}</Text>
+                </label>
+              );
+            })}
+          </div>
+        </>
       )}
     </div>
   );
 };
-
-// ─── CustomDateInput ─────────────────────────────────────────────────────────
-
-const CustomDateInput: React.FC<{
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  placeholder?: string;
-}> = ({ label, value, onChange, placeholder }) => {
-  const [displayValue, setDisplayValue] = useState("");
-
-  useEffect(() => {
-    if (value && value.includes("-")) {
-      const [y, m, d] = value.split("-");
-      if (y && m && d) setDisplayValue(`${m}/${d}/${y}`);
-    } else if (!value) {
-      setDisplayValue("");
-    }
-  }, [value]);
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const input = e.target.value;
-    const raw = input.replace(/\D/g, "").slice(0, 8);
-    
-    let formatted = "";
-    if (raw.length > 0) formatted += raw.slice(0, 2);
-    if (raw.length > 2) formatted += "/" + raw.slice(2, 4);
-    if (raw.length > 4) formatted += "/" + raw.slice(4, 8);
-    
-    setDisplayValue(formatted);
-
-    if (raw.length === 8) {
-      const m = raw.slice(0, 2);
-      const d = raw.slice(2, 4);
-      const y = raw.slice(4, 8);
-      onChange(`${y}-${m}-${d}`);
-    } else {
-      onChange("");
-    }
-  };
-
-  const FL = ({ children }: { children: React.ReactNode }) => <label style={{ fontFamily: mono, fontSize: 9, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.12em", color: T.muted, marginBottom: 8, display: "block" }}>{children}</label>;
-  const IS = (): React.CSSProperties => ({ width: "100%", height: 44, padding: "0 16px", borderRadius: 12, border: "1px solid rgba(0,0,0,0.06)", background: "rgba(255,255,255,0.8)", fontFamily: sans, fontSize: 14, color: T.ink, outline: "none", transition: "all 200ms", boxSizing: "border-box" });
-
-  return (
-    <div style={{ width: "100%" }}>
-      <FL>{label}</FL>
-      <input
-        type="text"
-        inputMode="numeric"
-        value={displayValue}
-        onChange={handleChange}
-        placeholder={placeholder || "MM/DD/YYYY"}
-        style={{ ...IS(), background: "rgba(0,0,0,0.02)" }}
-      />
-    </div>
-  );
-};
-
-// ─── CreateEmployeeDialog ────────────────────────────────────────────────────
-
-interface CreateEmployeeForm {
-  id?: number;
-  name: string; grade: Grade; department_id?: number;
-  speciality: string; ate_status: "none" | "active" | "inactive";
-  start_date: string; is_active: boolean;
-}
 
 const CreateEmployeeDialog: React.FC<{
   departments: Department[];
   onClose: () => void;
-  onSaved: (data: CreateEmployeeForm) => Promise<void>;
+  onSaved: (data: any) => Promise<void>;
 }> = ({ departments, onClose, onSaved }) => {
-  const [form, setForm] = useState<CreateEmployeeForm>({
+  const [form, setForm] = useState({
     name: "", grade: "execution", department_id: undefined,
     speciality: "", ate_status: "none", start_date: "", is_active: true,
   });
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    const h = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", h);
-    document.documentElement.style.overflow = "hidden";
-    document.body.style.overflow = "hidden";
-    return () => {
-      window.removeEventListener("keydown", h);
-      document.documentElement.style.overflow = "auto";
-      document.body.style.overflow = "auto";
-    };
-  }, [onClose]);
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!form.name.trim()) { setError("Le nom est requis."); return; }
-    setSaving(true); setError(null);
-    try { await onSaved(form); }
-    catch (err) { setError(err instanceof Error ? err.message : "Erreur lors de la création."); setSaving(false); }
-  }
-
-  const IS = (): React.CSSProperties => ({ width: "100%", height: 44, padding: "0 16px", borderRadius: 12, border: "1px solid rgba(0,0,0,0.06)", background: "rgba(255,255,255,0.8)", fontFamily: sans, fontSize: 14, color: T.ink, outline: "none", transition: "all 200ms", boxSizing: "border-box" });
-  const FL = ({ children }: { children: React.ReactNode }) => <label style={{ fontFamily: mono, fontSize: 9, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.12em", color: T.muted, marginBottom: 8, display: "block" }}>{children}</label>;
 
   return (
-    <div style={{ position: "fixed", inset: 0, zIndex: 90, display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
-      <div onClick={onClose} style={{ position: "absolute", inset: 0, background: "rgba(16,14,12,0.12)", backdropFilter: "blur(4px)" }} />
-      <div
-        className="hify-glass"
-        style={{
-          position: "relative",
-          width: "100%",
-          maxWidth: 600,
-          borderRadius: 32,
-          boxShadow: "0 32px 80px -16px rgba(0,0,0,0.2)",
-          animation: "modalFadeIn 250ms cubic-bezier(0.22,1,0.36,1)",
-          overflow: "hidden",
-          display: "flex",
-          flexDirection: "column"
-        }}
+    <div className="fixed inset-0 z-[3000] flex items-center justify-center p-8">
+      <div onClick={onClose} className="absolute inset-0 bg-black/30 backdrop-blur-md" />
+      <Card 
+        width={600} 
+        theme={{ L: 0.98, C: 0.01, H: 0 }} 
+        config={{ lift: 0, glow: 1, radius: 40 }}
+        className="relative shadow-2xl animate-in zoom-in-95 duration-500 overflow-hidden"
       >
-        {/* Header */}
-        <div style={{ padding: "24px 32px", borderBottom: "1px solid rgba(0,0,0,0.06)", display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-            <div style={{ width: 44, height: 44, borderRadius: 12, background: "rgba(227,18,30,0.08)", color: T.primary, display: "flex", alignItems: "center", justifyContent: "center" }}><Users size={20} /></div>
-            <div>
-              <div style={{ fontFamily: mono, fontSize: 9, fontWeight: 800, color: T.muted, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 2 }}>Workforce Directory</div>
-              <h2 style={{ fontFamily: serif, fontSize: 24, fontWeight: 400, margin: 0, color: T.ink }}>New Employee</h2>
+        <div className="p-10">
+          <div className="flex justify-between items-start mb-10">
+            <div className="flex items-center gap-6">
+              <div className="w-14 h-14 rounded-2xl bg-[rgba(227,18,30,0.08)] text-[var(--accent-crimson)] flex items-center justify-center shadow-lg shadow-[var(--accent-crimson)]/5">
+                <Users size={28} />
+              </div>
+              <div>
+                <Text variant="small" weight={700} className="opacity-30 tracking-[0.2em] mb-1">Workforce Registry</Text>
+                <Heading level={2}>New Employee</Heading>
+              </div>
             </div>
+            <Button variant="ghost" size="icon" onClick={onClose} className=""><X size={20} className="opacity-30" /></Button>
           </div>
-          <button onClick={onClose} style={{ width: 34, height: 34, borderRadius: 10, border: `1px solid ${T.border}`, background: T.surface, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", color: T.muted }}><X size={16} /></button>
+
+          <form onSubmit={async (e) => { e.preventDefault(); setSaving(true); await onSaved(form); }} className="space-y-8">
+            <Stack gap={24}>
+              <FormGroup label="Agent Identity">
+                <Input 
+                  autoFocus 
+                  value={form.name} 
+                  onChange={e => setForm({...form, name: e.target.value})} 
+                  placeholder="Enter full name (e.g. John Doe)" 
+                  className="h-14 text-lg font-serif"
+                />
+              </FormGroup>
+
+              <div className="grid grid-cols-2 gap-6">
+                <FormGroup label="Hierarchical Grade">
+                  <Select 
+                    value={form.grade} 
+                    onChange={v => setForm({...form, grade: v})} 
+                    options={[
+                      { value: "cadre", label: "Cadre" },
+                      { value: "maitrise", label: "Maîtrise" },
+                      { value: "execution", label: "Exécution" }
+                    ]}
+                  />
+                </FormGroup>
+                <FormGroup label="ATE Qualification">
+                  <Select 
+                    value={form.ate_status} 
+                    onChange={v => setForm({...form, ate_status: v})} 
+                    options={[
+                      { value: "none", label: "None" },
+                      { value: "active", label: "Active ATE" },
+                      { value: "inactive", label: "Inactive" }
+                    ]}
+                  />
+                </FormGroup>
+              </div>
+
+              <FormGroup label="Primary Assignment">
+                <Select 
+                  value={form.department_id} 
+                  onChange={v => setForm({...form, department_id: v})} 
+                  placeholder="Select Department / Direction"
+                  options={departments.map(d => ({ value: d.id!, label: d.name }))}
+                />
+              </FormGroup>
+
+              <div className="grid grid-cols-2 gap-6">
+                <FormGroup label="Speciality / Role">
+                  <Input 
+                    value={form.speciality} 
+                    onChange={e => setForm({...form, speciality: e.target.value})} 
+                    placeholder="e.g. Navigation" 
+                  />
+                </FormGroup>
+                <FormGroup label="Start Date">
+                  <Input 
+                    type="date" 
+                    value={form.start_date} 
+                    onChange={e => setForm({...form, start_date: e.target.value})} 
+                  />
+                </FormGroup>
+              </div>
+            </Stack>
+
+            <div className="flex gap-4 pt-8 border-t border-black/5">
+              <Button type="button" variant="outline" onClick={onClose} className="flex-1 h-14 text-[10px] font-black uppercase tracking-widest">Cancel</Button>
+              <Button 
+                type="submit" 
+                disabled={saving || !form.name.trim()} 
+                className="flex-[2] h-14 rounded-2xl bg-[var(--accent-crimson)] text-white shadow-xl shadow-[var(--accent-crimson)]/30 text-[10px] font-black uppercase tracking-widest"
+              >
+                {saving ? "Registering…" : "Commit to Workforce"}
+              </Button>
+            </div>
+          </form>
         </div>
-
-        {/* Form Content */}
-        <form onSubmit={submit} style={{ padding: "32px", display: "flex", flexDirection: "column", gap: 24 }}>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 2fr", gap: 16 }}>
-            <div>
-              <FL>Employee ID</FL>
-              <input
-                type="text"
-                value={form.id || ""}
-                onChange={e => setForm(f => ({ ...f, id: e.target.value ? Number(e.target.value.replace(/\D/g, "")) : undefined }))}
-                placeholder="0000"
-                style={IS()}
-              />
-            </div>
-            <div>
-              <FL>Full Name</FL>
-              <input
-                autoFocus
-                value={form.name}
-                onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
-                placeholder="e.g. John Doe"
-                style={{ ...IS(), fontSize: 18, background: "rgba(0,0,0,0.02)" }}
-              />
-            </div>
-          </div>
-
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
-            <div>
-              <FL>Grade</FL>
-              <div style={{ display: "flex", gap: 4, background: "rgba(0,0,0,0.03)", padding: 4, borderRadius: 14, height: 44, boxSizing: "border-box", border: "1px solid rgba(0,0,0,0.05)" }}>
-                {[
-                  { v: "cadre", l: "Cadre", c: "#3b82f6", bg: "rgba(59,130,246,0.12)" },
-                  { v: "maitrise", l: "Maîtrise", c: "#10b981", bg: "rgba(16,185,129,0.12)" },
-                  { v: "execution", l: "Exécution", c: "#f59e0b", bg: "rgba(245,158,11,0.12)" }
-                ].map(o => {
-                  const active = form.grade === o.v;
-                  return (
-                    <button
-                      key={o.v}
-                      type="button"
-                      onClick={() => setForm(f => ({ ...f, grade: o.v as any }))}
-                      style={{
-                        flex: 1, height: "100%", borderRadius: 10, cursor: "pointer",
-                        fontFamily: mono, fontSize: 9, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.05em",
-                        transition: "all 300ms cubic-bezier(0.4, 0, 0.2, 1)",
-                        background: active ? o.bg : "transparent",
-                        color: active ? o.c : T.muted,
-                        border: active ? `1px solid ${o.c}44` : "none",
-                        boxShadow: active ? `0 0 15px ${o.c}22` : "none"
-                      }}
-                    >
-                      {o.l}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-            <div>
-              <FL>ATE Status</FL>
-              <div style={{ display: "flex", gap: 4, background: "rgba(0,0,0,0.03)", padding: 4, borderRadius: 14, height: 44, boxSizing: "border-box", border: "1px solid rgba(0,0,0,0.05)" }}>
-                {[
-                  { v: "none", l: "None" },
-                  { v: "active", l: "ATE" },
-                  { v: "inactive", l: "Inactive" }
-                ].map(o => {
-                  const active = form.ate_status === o.v;
-                  const isAte = o.v === "active";
-                  return (
-                    <button
-                      key={o.v}
-                      type="button"
-                      onClick={() => setForm(f => ({ ...f, ate_status: o.v as any }))}
-                      style={{
-                        flex: 1, height: "100%", borderRadius: 10, cursor: "pointer",
-                        fontFamily: mono, fontSize: 9, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.05em",
-                        transition: "all 300ms cubic-bezier(0.4, 0, 0.2, 1)",
-                        background: active ? (isAte ? "rgba(34,197,94,0.12)" : "#fff") : "transparent",
-                        color: active ? (isAte ? "#22c55e" : T.primary) : T.muted,
-                        border: active && isAte ? "1px solid rgba(34,197,94,0.4)" : "none",
-                        boxShadow: active ? (isAte ? "0 0 15px rgba(34,197,94,0.2)" : "0 4px 12px rgba(0,0,0,0.08)") : "none"
-                      }}
-                    >
-                      {o.l}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-
-          <CustomSelect
-            label="Department / Unit"
-            value={form.department_id}
-            onChange={v => setForm(f => ({ ...f, department_id: v }))}
-            placeholder="— Unassigned —"
-            options={departments.map(d => ({ value: d.id!, label: d.name }))}
-          />
-
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
-            <div>
-              <FL>Speciality</FL>
-              <input style={IS()} value={form.speciality} onChange={e => setForm(f => ({ ...f, speciality: e.target.value }))} placeholder="e.g. Navigation" />
-            </div>
-            <CustomDateInput
-              label="Start Date"
-              value={form.start_date}
-              onChange={v => setForm(f => ({ ...f, start_date: v }))}
-            />
-          </div>
-
-          {error && (
-            <div style={{ fontFamily: mono, fontSize: 11, color: T.primary, background: "rgba(227,18,30,0.06)", padding: "12px 16px", borderRadius: 12, border: "1px solid rgba(227,18,30,0.1)" }}>
-              {error}
-            </div>
-          )}
-
-          <div style={{ display: "flex", gap: 12, marginTop: 12, borderTop: "1px solid rgba(0,0,0,0.06)", paddingTop: 24 }}>
-            <button type="button" onClick={onClose} style={{ flex: 1, height: 48, borderRadius: 12, border: `1px solid ${T.border}`, background: "rgba(255,255,255,0.5)", cursor: "pointer", fontFamily: sans, fontSize: 14, fontWeight: 600, color: T.muted }}>Cancel</button>
-            <button
-              type="submit"
-              disabled={saving || !form.name.trim()}
-              style={{
-                flex: 2, height: 48, borderRadius: 12, border: "none",
-                background: saving ? T.muted : T.primary, color: "#fff",
-                fontFamily: mono, fontSize: 13, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.08em",
-                cursor: saving ? "not-allowed" : "pointer",
-                boxShadow: saving ? "none" : `0 8px 20px ${T.primary}33`,
-                transition: "all 200ms"
-              }}
-            >
-              {saving ? "Creating…" : "Add to Workforce"}
-            </button>
-          </div>
-        </form>
-      </div>
+      </Card>
     </div>
   );
 };

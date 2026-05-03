@@ -139,7 +139,7 @@ export function PeopleSection({ yearValue }: { yearValue: number }) {
                       {wu.username}
                     </span>
                     {wu.is_active && (
-                      <ShieldCheck size={12} style={{ color: "#22c55e" }} />
+                      <ShieldCheck size={12} style={{ color: "var(--color-ok)" }} />
                     )}
                   </div>
                   <div style={{ fontFamily: sans, fontSize: 10, color: T.muted, marginTop: 4, paddingLeft: 21 }}>

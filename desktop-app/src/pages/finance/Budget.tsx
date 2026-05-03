@@ -11,38 +11,50 @@ import type {
   Training, TrainingAssignment, TrainingHistory,
   Employee, Department, Year, AssignmentStatus, Grade,
 } from "@hify/shared";
-import DeleteConfirmDialog from "../../components/ui/DeleteConfirmDialog";
-import PlusRotateButton from "../../components/ui/PlusRotateButton";
+
+// Design System Components (Structural)
+import { PageWrapper } from "../../components/layout/PageWrapper";
+import { Stack } from "../../components/layout/Stack";
+import { Heading, Text } from "../../components/ui/Typography";
+import { Button } from "../../components/ui/Button";
+import { Input } from "../../components/ui/Input";
+import { Badge } from "../../components/ui/Badge";
+import { Select } from "../../components/ui/Select";
+
+// Cinematic Components (Visual Soul)
 import { Card } from "../../components/ui/card";
 import { Row } from "../../components/ui/row";
+
+import DeleteConfirmDialog from "../../components/ui/DeleteConfirmDialog";
+import PlusRotateButton from "../../components/ui/PlusRotateButton";
 import TrashShakeButton from "../../components/ui/TrashShakeButton";
 
-// ─── constants ────────────────────────────────────────────────────────────────
+// ─── Constants ────────────────────────────────────────────────────────────────
 
 const STATUS_CFG: Record<AssignmentStatus, { label: string; color: string; bg: string }> = {
-  pending: { label: "Pending", color: "#92400e", bg: "#fef3c7" },
-  approved: { label: "Approved", color: "#1d4ed8", bg: "#dbeafe" },
-  completed: { label: "Completed", color: "#166534", bg: "#dcfce7" },
-  rejected: { label: "Rejected", color: "#991b1b", bg: "#fee2e2" },
-  urgent: { label: "Urgent", color: "#9a3412", bg: "#ffedd5" },
-  cancelled: { label: "Cancelled", color: "#374151", bg: "#f3f4f6" },
+  pending:   { label: "Pending",   color: "var(--color-warn)",    bg: "var(--color-warn-soft)" },
+  approved:  { label: "Approved",  color: "#1d4ed8",              bg: "#dbeafe" },
+  completed: { label: "Completed", color: "var(--color-ok)",      bg: "var(--color-ok-soft)" },
+  rejected:  { label: "Rejected",  color: "var(--danger)",        bg: "var(--danger-bg)" },
+  urgent:    { label: "Urgent",    color: "#9a3412",              bg: "#ffedd5" },
+  cancelled: { label: "Cancelled", color: "var(--text-secondary)", bg: "var(--bg-secondary)" },
 };
 const ALL_STATUSES = Object.keys(STATUS_CFG) as AssignmentStatus[];
 
 const GRADE_CFG: Record<Grade, { label: string; short: string; color: string; bg: string }> = {
-  cadre: { label: "Executive", short: "E", color: "#3b82f6", bg: "#eff6ff" },
-  maitrise: { label: "Mastery", short: "M", color: "#8b5cf6", bg: "#f5f3ff" },
-  execution: { label: "Staff", short: "S", color: "#10b981", bg: "#f0fdf4" },
+  cadre: { label: "Executive", short: "E", color: "var(--accent-crimson)", bg: "rgba(228,36,28,0.06)" },
+  maitrise: { label: "Mastery", short: "M", color: "#8b5cf6", bg: "rgba(139,92,246,0.06)" },
+  execution: { label: "Staff", short: "S", color: "var(--success)", bg: "rgba(16,185,129,0.06)" },
 };
 const GRADES: Grade[] = ["cadre", "maitrise", "execution"];
 const fmt = (n: number) => new Intl.NumberFormat("en-US").format(n);
 
 const CAT_CFG = {
-  common: { color: "#d97706", bg: "#fffbeb", border: "#fde68a", theme: { L: 0.98, C: 0.015, H: 85 } },
-  specific: { color: "#e11d48", bg: "#fff1f2", border: "#fecdd3", theme: { L: 0.97, C: 0.02, H: 15 } },
+  common: { color: "var(--accent-crimson)", bg: "var(--primary-soft)", border: "var(--primary-soft)", theme: { L: 0.98, C: 0.02, H: 15 } },
+  specific: { color: "#7c3aed", bg: "rgba(124,58,237,0.05)", border: "rgba(124,58,237,0.1)", theme: { L: 0.97, C: 0.04, H: 280 } },
 };
 
-// ─── quota helpers ────────────────────────────────────────────────────────────
+// ─── Quota Helpers ────────────────────────────────────────────────────────────
 
 interface Quota { cadre: number; maitrise: number; execution: number }
 function parseQuota(notes?: string | null): Quota {
@@ -52,7 +64,7 @@ function parseQuota(notes?: string | null): Quota {
 function encodeQuota(q: Quota) { return JSON.stringify({ quota: q }); }
 function qTotal(q: Quota) { return q.cadre + q.maitrise + q.execution; }
 
-// ─── form types ───────────────────────────────────────────────────────────────
+// ─── Form Types ───────────────────────────────────────────────────────────────
 
 interface CatalogForm { title: string; location: string; category: "common" | "specific"; is_internal: boolean }
 interface DeptEntry { department_id: string; cadre: string; maitrise: string; execution: string; budget: string }
@@ -65,7 +77,7 @@ const instanceValid = (f: InstanceForm) =>
   f.training_id !== "" && f.year_id !== "" && parseInt(f.duration_days) > 0 &&
   f.depts.some(d => d.department_id !== "" && (parseInt(d.cadre) + parseInt(d.maitrise) + parseInt(d.execution)) > 0);
 
-// ─── aggregate types ──────────────────────────────────────────────────────────
+// ─── Aggregate Types ──────────────────────────────────────────────────────────
 
 interface Instance {
   key: string; training: Training; year: Year;
@@ -78,9 +90,9 @@ interface BarSegment {
 }
 
 const SEG: Record<string, { gradient: string; glowColor: string; dotColor: string }> = {
-  common: { gradient: "linear-gradient(90deg,#E3121E,#7F0D14)", glowColor: "rgba(227,18,30,0.6)", dotColor: "#E3121E" },
-  specific: { gradient: "linear-gradient(90deg,#7c3aed,#3b0764)", glowColor: "rgba(124,58,237,0.6)", dotColor: "#7c3aed" },
-  neutral: { gradient: "linear-gradient(90deg,#E3121E,#7F0D14)", glowColor: "rgba(227,18,30,0.5)", dotColor: "#E3121E" },
+  common: { gradient: "linear-gradient(90deg,var(--accent-crimson),var(--primary-ink))", glowColor: "var(--primary-glow)", dotColor: "var(--accent-crimson)" },
+  specific: { gradient: "linear-gradient(90deg,#7c3aed,#3b0764)", glowColor: "rgba(124,58,237,0.3)", dotColor: "#7c3aed" },
+  neutral: { gradient: "linear-gradient(90deg,var(--accent-crimson),var(--primary-ink))", glowColor: "var(--primary-glow)", dotColor: "var(--accent-crimson)" },
 };
 
 function computeBarSegments(
@@ -128,42 +140,57 @@ function computeBarSegments(
 const BudgetBar: React.FC<{ segments: BarSegment[]; totalBudget: number; totalAssigned: number; totalQuota: number }> = ({ segments, totalBudget, totalAssigned, totalQuota }) => {
   const [hovered, setHovered] = useState(false);
   return (
-    <div style={{ marginBottom: 48, position: "relative" }} onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <div style={{ width: 8, height: 8, borderRadius: "50%", background: T.primary, boxShadow: `0 0 10px ${T.primary}66` }} />
-          <span style={{ fontFamily: mono, fontSize: 10, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.15em", color: T.ink }}>Budget Distribution</span>
+    <div className="mb-12 relative" onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}>
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center gap-2.5">
+          <div className="w-2 h-2 rounded-full bg-[var(--accent-crimson)] shadow-[0_0_10px_rgba(228,36,28,0.4)]" />
+          <Text variant="small" weight={700} className="tracking-[0.15em] text-[var(--text-main)] uppercase">Budget Distribution</Text>
         </div>
-        <div style={{ display: "flex", gap: 20 }}>
-          {totalBudget > 0 && <span style={{ fontFamily: mono, fontSize: 12, color: T.ink2 }}><span style={{ fontWeight: 800, color: T.ink }}>{fmt(totalBudget)}</span><span style={{ color: T.muted }}> DA</span></span>}
-          <span style={{ fontFamily: mono, fontSize: 12, color: T.ink2 }}><span style={{ fontWeight: 800, color: T.ink }}>{totalAssigned}</span><span style={{ color: T.muted }}>/{totalQuota} assigned</span></span>
+        <div className="flex gap-6">
+          {totalBudget > 0 && (
+            <span className="font-mono text-[13px] text-[var(--text-muted)]">
+              <span className="font-extrabold text-[var(--text-main)]">{fmt(totalBudget)}</span> DA
+            </span>
+          )}
+          <span className="font-mono text-[13px] text-[var(--text-muted)]">
+            <span className="font-extrabold text-[var(--text-main)]">{totalAssigned}</span>/{totalQuota} assigned
+          </span>
         </div>
       </div>
 
-      <div style={{ height: 28, borderRadius: 14, display: "flex", gap: 4, padding: 4, background: "rgba(0,0,0,0.04)", border: "1px solid rgba(0,0,0,0.05)", boxShadow: "inset 0 2px 4px rgba(0,0,0,0.05)", position: "relative", overflow: "hidden" }}>
+      <div className="h-8 rounded-full flex gap-1 p-1 bg-[rgba(0,0,0,0.04)] border border-[rgba(0,0,0,0.05)] shadow-inner relative overflow-hidden">
         {segments.map(s => (
-          <div key={s.key} style={{ flex: s.fraction, borderRadius: 10, position: "relative", overflow: "hidden", background: "rgba(255,255,255,0.2)", transition: "flex 700ms cubic-bezier(0.34,1.56,0.64,1)" }}>
-            <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${s.fill * 100}%`, background: s.active ? s.gradient : "rgba(0,0,0,0.1)", borderRadius: 8, boxShadow: s.active ? `0 0 12px ${s.glowColor}` : "none", transition: "width 900ms cubic-bezier(0.34,1.56,0.64,1)" }} />
+          <div key={s.key} className="relative overflow-hidden bg-[rgba(255,255,255,0.2)] rounded-lg transition-all duration-700 ease-out" style={{ flex: s.fraction }}>
+            <div 
+              className="absolute inset-y-0 left-0 rounded-md transition-all duration-1000 ease-out"
+              style={{ 
+                width: `${s.fill * 100}%`, 
+                background: s.active ? s.gradient : "rgba(0,0,0,0.1)",
+                boxShadow: s.active ? `0 0 12px ${s.glowColor}` : "none"
+              }} 
+            />
           </div>
         ))}
       </div>
 
-      <div style={{ display: "flex", justifyContent: "space-between", marginTop: 8, padding: "0 4px" }}>
+      <div className="flex justify-between mt-3 px-1">
         {segments.map(s => (
-          <div key={s.key} style={{ display: "flex", alignItems: "center", gap: 6, opacity: s.active ? 1 : 0.4, transition: "opacity 300ms" }}>
-            <span style={{ width: 6, height: 6, borderRadius: "50%", background: s.dotColor }} />
-            <span style={{ fontFamily: mono, fontSize: 9, fontWeight: 700, color: T.muted, textTransform: "uppercase" }}>{s.label}</span>
+          <div key={s.key} className={`flex items-center gap-2 transition-opacity duration-300 ${s.active ? "opacity-100" : "opacity-40"}`}>
+            <span className="w-1.5 h-1.5 rounded-full" style={{ background: s.dotColor }} />
+            <Text variant="muted" weight={700} className="uppercase tracking-widest">{s.label}</Text>
           </div>
         ))}
       </div>
 
       {hovered && segments.length > 1 && (
-        <div style={{ position: "absolute", top: -10, right: 24, background: "rgba(255,255,255,0.95)", backdropFilter: "blur(16px)", border: `1px solid ${T.border}`, borderRadius: 16, padding: "12px 16px", boxShadow: "0 20px 50px rgba(0,0,0,0.1)", display: "flex", flexDirection: "column", gap: 8, zIndex: 20, animation: "legendFadeIn 200ms ease-out" }}>
+        <div className="absolute -top-2.5 right-6 bg-[rgba(255,255,255,0.95)] backdrop-blur-xl border border-[var(--border)] rounded-2xl p-4 shadow-xl flex flex-col gap-2 z-20 animate-in fade-in slide-in-from-top-1">
           {segments.map(s => (
-            <div key={s.key} style={{ display: "flex", alignItems: "center", gap: 12 }}>
-              <div style={{ width: 32, height: 6, borderRadius: 3, background: s.gradient, flexShrink: 0 }} />
-              <span style={{ fontFamily: mono, fontSize: 10, fontWeight: 700, color: s.active ? T.ink : T.muted }}>{s.label}</span>
-              <span style={{ fontFamily: mono, fontSize: 11, fontWeight: 900, color: s.active ? s.dotColor : T.muted, marginLeft: "auto", paddingLeft: 20 }}>{(s.fill * 100).toFixed(0)}%</span>
+            <div key={s.key} className="flex items-center gap-4">
+              <div className="w-8 h-2 rounded-full" style={{ background: s.gradient }} />
+              <Text weight={700} className={s.active ? "text-[var(--text-main)]" : "text-[var(--text-muted)]"}>{s.label}</Text>
+              <Text weight={700} className={`ml-auto pl-5 ${s.active ? "" : "text-[var(--text-muted)]"}`} style={{ color: s.active ? s.dotColor : undefined }}>
+                {(s.fill * 100).toFixed(0)}%
+              </Text>
             </div>
           ))}
         </div>
@@ -185,24 +212,43 @@ const DeptMultiSelect: React.FC<{ departments: Department[]; value: number[]; on
   }, [open]);
 
   return (
-    <div ref={ref} style={{ position: "relative", flexShrink: 0 }}>
-      <button onClick={() => setOpen(o => !o)} style={{ display: "flex", alignItems: "center", gap: 6, padding: "8px 14px", borderRadius: 12, border: `1px solid ${value.length > 0 ? T.primary + "44" : "rgba(0,0,0,0.08)"}`, background: value.length > 0 ? "rgba(227,18,30,0.04)" : "rgba(255,255,255,0.4)", backdropFilter: "blur(4px)", cursor: "pointer", fontFamily: mono, fontSize: 10, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.1em", color: value.length > 0 ? T.primary : T.muted, transition: "all 200ms" }}>
-        <Building2 size={12} />
-        {value.length === 0 ? "Directions" : `${value.length} direction${value.length > 1 ? "s" : ""}`}
-        <ChevronDown size={11} style={{ transform: open ? "rotate(180deg)" : "none", transition: "transform 250ms cubic-bezier(0.34,1.56,0.64,1)" }} />
+    <div ref={ref} className="relative shrink-0">
+      <button 
+        onClick={() => setOpen(o => !o)} 
+        className={`
+          flex items-center gap-2 px-4 h-12 rounded-2xl border backdrop-blur-sm transition-all duration-200
+          ${value.length > 0 ? "border-[rgba(228,36,28,0.2)] bg-[rgba(228,36,28,0.04)] text-[var(--accent-crimson)]" : "border-[var(--border)] bg-white/60 text-[var(--text-muted)]"}
+        `}
+      >
+        <Building2 size={14} />
+        <Text variant="small" weight={700} className="text-current uppercase tracking-wider">
+          {value.length === 0 ? "Directions" : `${value.length} direction${value.length > 1 ? "s" : ""}`}
+        </Text>
+        <ChevronDown size={12} className={`transition-transform duration-300 ${open ? "rotate-180" : ""}`} />
       </button>
+
       {open && (
-        <div style={{ position: "absolute", top: "calc(100% + 6px)", left: 0, zIndex: 100, background: T.bg, border: `1px solid ${T.border}`, borderRadius: 14, padding: 8, minWidth: 220, maxHeight: 280, overflowY: "auto", boxShadow: "0 12px 32px rgba(0,0,0,0.12)", animation: "legendFadeIn 160ms ease-out" }}>
-          {value.length > 0 && <button onClick={() => onChange([])} style={{ width: "100%", padding: "6px 10px", marginBottom: 4, borderRadius: 8, border: "none", background: "rgba(227,18,30,0.06)", color: T.primary, cursor: "pointer", fontFamily: mono, fontSize: 9, fontWeight: 800, textTransform: "uppercase", textAlign: "left" }}>Tout déselectionner</button>}
+        <div className="absolute top-[calc(100%+6px)] left-0 z-[100] bg-white border border-[var(--border)] rounded-2xl p-2 min-w-[260px] max-h-72 overflow-y-auto shadow-2xl animate-in fade-in slide-in-from-top-2">
+          {value.length > 0 && (
+            <button 
+              onClick={() => onChange([])} 
+              className="w-full p-2.5 mb-1 rounded-xl bg-[rgba(228,36,28,0.06)] text-[var(--accent-crimson)] font-extrabold text-[10px] uppercase text-left tracking-[0.1em]"
+            >
+              Tout déselectionner
+            </button>
+          )}
           {departments.map(d => {
             const checked = value.includes(d.id as number);
             return (
-              <label key={d.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 10px", borderRadius: 8, cursor: "pointer", background: checked ? "rgba(227,18,30,0.05)" : "transparent", transition: "background 140ms" }}
-                onClick={() => onChange(checked ? value.filter(v => v !== d.id) : [...value, d.id as number])}>
-                <div style={{ width: 16, height: 16, borderRadius: 4, flexShrink: 0, border: `1.5px solid ${checked ? T.primary : T.border}`, background: checked ? T.primary : "transparent", display: "flex", alignItems: "center", justifyContent: "center", transition: "all 140ms" }}>
+              <label 
+                key={d.id} 
+                className={`flex items-center gap-3 p-2.5 rounded-xl cursor-pointer transition-colors ${checked ? "bg-[rgba(228,36,28,0.04)]" : "hover:bg-[rgba(0,0,0,0.02)]"}`}
+                onClick={() => onChange(checked ? value.filter(v => v !== d.id) : [...value, d.id as number])}
+              >
+                <div className={`w-4 h-4 rounded-md flex items-center justify-center border-2 transition-all ${checked ? "bg-[var(--accent-crimson)] border-[var(--accent-crimson)]" : "border-[rgba(0,0,0,0.1)] bg-transparent"}`}>
                   {checked && <Check size={10} color="#fff" />}
                 </div>
-                <span style={{ fontFamily: sans, fontSize: 13, color: T.ink }}>{d.name}</span>
+                <Text weight={checked ? 700 : 500}>{d.name}</Text>
               </label>
             );
           })}
@@ -212,44 +258,48 @@ const DeptMultiSelect: React.FC<{ departments: Department[]; value: number[]; on
   );
 };
 
-// ─── dark badge (for dark card/row content) ───────────────────────────────────
-
-const Bdg: React.FC<{ label: string; color: string; icon?: React.ReactNode }> = ({ label, color, icon }) => (
-  <span style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 8, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.07em", padding: "2px 6px", borderRadius: 4, background: color + "08", color, border: `1px solid ${color}22` }}>
-    {icon}{label}
-  </span>
-);
-
-// ─── InstanceCard (card grid view) ───────────────────────────────────────────
+// ─── Instance Components (Cinematic) ─────────────────────────────────────────
 
 const InstCard: React.FC<{ instance: Instance; onClick: () => void }> = ({ instance: inst, onClick }) => {
   const t = inst.training;
   const pct = inst.totalQuota > 0 ? Math.round((inst.totalAssigned / inst.totalQuota) * 100) : 0;
   const cfg = CAT_CFG[t.category as keyof typeof CAT_CFG] || CAT_CFG.common;
+  
   return (
-    <Card width={256} height={210} theme={cfg.theme} config={{ contrast: 0.05, lift: 8, scale: 1.01, glow: 1.0, iridescence: 0.1 }} onClick={onClick} style={{ boxShadow: `0 0 40px 0 ${cfg.color}15` }}>
-      <div style={{ padding: "16px 18px", height: "100%", display: "flex", flexDirection: "column", boxSizing: "border-box" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
-          <div style={{ width: 32, height: 32, borderRadius: 9, flexShrink: 0, background: cfg.bg, color: cfg.color, display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <GraduationCap size={16} />
+    <Card 
+      width="100%" 
+      height={260} 
+      theme={cfg.theme} 
+      config={{ lift: 12, glow: 0.8, iridescence: 0.2 }} 
+      onClick={onClick}
+    >
+      <div className="flex flex-col h-full p-6 box-border">
+        <div className="flex items-center gap-4 mb-4">
+          <div className="w-10 h-10 rounded-2xl shrink-0 flex items-center justify-center" style={{ backgroundColor: cfg.bg, color: cfg.color }}>
+            <GraduationCap size={20} />
           </div>
-          <div style={{ minWidth: 0 }}>
-            <h3 style={{ fontFamily: serif, fontSize: 17, fontWeight: 600, margin: 0, color: T.ink, lineHeight: 1.2 }}>{t.title}</h3>
-            <span style={{ fontFamily: mono, fontSize: 10, fontWeight: 700, color: T.muted }}>{inst.year.value}</span>
+          <div className="min-w-0">
+            <Heading level={4} className="line-clamp-2 leading-tight mb-1">{t.title}</Heading>
+            <Text variant="muted" weight={700} className="font-mono tracking-widest">{inst.year.value}</Text>
           </div>
         </div>
-        <div style={{ display: "flex", gap: 3, flexWrap: "wrap", marginBottom: 12 }}>
-          <Bdg label={t.category === "common" ? "Common" : "Specific"} color={t.category === "common" ? "#d97706" : "#e11d48"} />
-          <Bdg label={t.is_internal ? "Internal" : "External"} color={t.is_internal ? "#059669" : "#ea580c"} />
+
+        <div className="flex gap-2 flex-wrap mb-4">
+          <Badge variant="outline" className="text-[9px] uppercase tracking-widest border-current opacity-60" style={{ color: cfg.color }}>{t.category}</Badge>
+          <Badge variant="outline" className="text-[9px] uppercase tracking-widest border-current opacity-60" style={{ color: t.is_internal ? "var(--success)" : "var(--color-warn)" }}>{t.is_internal ? "Internal" : "External"}</Badge>
         </div>
-        <div style={{ flex: 1 }} />
-        <div style={{ paddingTop: 10 }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 5 }}>
-            <span style={{ fontFamily: mono, fontSize: 10, color: T.muted }}>{inst.totalAssigned}<span style={{ color: T.border }}>/{inst.totalQuota}</span></span>
-            <span style={{ fontFamily: mono, fontSize: 11, fontWeight: 700, color: T.ink }}>{inst.totalBudget > 0 ? fmt(inst.totalBudget) : inst.assignments.length + " depts"}</span>
+
+        <div className="mt-auto">
+          <div className="flex items-center justify-between mb-2">
+            <Text weight={700} variant="muted" className="font-mono">
+              {inst.totalAssigned}<span className="opacity-30">/{inst.totalQuota}</span>
+            </Text>
+            <Text weight={700} className="font-mono">
+              {inst.totalBudget > 0 ? `${fmt(inst.totalBudget)} DA` : `${inst.assignments.length} depts`}
+            </Text>
           </div>
-          <div style={{ height: 3, borderRadius: 1.5, background: T.surface, overflow: "hidden" }}>
-            <div style={{ height: "100%", width: `${pct}%`, background: cfg.color, borderRadius: 1.5, transition: "width 600ms cubic-bezier(0.34,1.56,0.64,1)", opacity: 0.85 }} />
+          <div className="h-1.5 rounded-full bg-[var(--border)] overflow-hidden">
+            <div className="h-full transition-all duration-1000 ease-out" style={{ width: `${pct}%`, backgroundColor: cfg.color }} />
           </div>
         </div>
       </div>
@@ -257,47 +307,68 @@ const InstCard: React.FC<{ instance: Instance; onClick: () => void }> = ({ insta
   );
 };
 
-// ─── InstanceRowItem (row list view) ─────────────────────────────────────────
-
 const InstRow: React.FC<{ instance: Instance; onClick: () => void }> = ({ instance: inst, onClick }) => {
   const t = inst.training;
   const pct = inst.totalQuota > 0 ? Math.round((inst.totalAssigned / inst.totalQuota) * 100) : 0;
   const cfg = CAT_CFG[t.category as keyof typeof CAT_CFG] || CAT_CFG.common;
+  
   return (
-    <Row height={96} theme={cfg.theme} onClick={onClick} config={{ iridescence: 0.05, specularOpacity: 0.1, glow: 0.8, tiltMaxX: 0, tiltMaxY: 0 }} style={{ boxShadow: `0 0 30px 0 ${cfg.color}10` }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 16, padding: "0 24px", height: "100%" }}>
-        <div style={{ width: 42, height: 42, borderRadius: 12, flexShrink: 0, background: cfg.bg, color: cfg.color, display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <GraduationCap size={20} />
+    <Row 
+      height={100} 
+      theme={cfg.theme} 
+      onClick={onClick} 
+      config={{ glow: 0.6, iridescence: 0.1, lift: 8 }}
+    >
+      <div className="flex items-center gap-8 h-full px-8">
+        <div className="w-12 h-12 rounded-2xl shrink-0 flex items-center justify-center shadow-sm" style={{ backgroundColor: cfg.bg, color: cfg.color }}>
+          <GraduationCap size={24} />
         </div>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <h3 style={{ fontFamily: serif, fontSize: 17, fontWeight: 600, margin: "0 0 5px", color: T.ink, lineHeight: 1.1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.title}</h3>
-          <div style={{ display: "flex", gap: 4 }}>
-            <Bdg label={t.category === "common" ? "Common" : "Specific"} color={t.category === "common" ? "#d97706" : "#e11d48"} />
-            <Bdg label={t.is_internal ? "Internal" : "External"} color={t.is_internal ? "#059669" : "#ea580c"} />
-            {t.location && <Bdg label={t.location} color={T.muted} icon={<MapPin size={8} />} />}
+        
+        <div className="flex-[14] min-w-0">
+          <Heading level={3} className="truncate mb-1.5">{t.title}</Heading>
+          <div className="flex items-center gap-3">
+            <Badge variant="outline" className="text-[9px] uppercase font-black tracking-widest px-2" style={{ color: cfg.color, borderColor: cfg.color + "44" }}>{t.category}</Badge>
+            <Badge variant="outline" className="text-[9px] uppercase font-black tracking-widest px-2" style={{ color: t.is_internal ? "var(--success)" : "var(--color-warn)", borderColor: t.is_internal ? "rgba(16,185,129,0.27)" : "rgba(245,158,11,0.27)" }}>{t.is_internal ? "Internal" : "External"}</Badge>
+            {t.location && (
+              <span className="flex items-center gap-1.5 text-[10px] text-[var(--text-muted)] font-extrabold uppercase tracking-widest">
+                <MapPin size={11} className="opacity-50" /> {t.location}
+              </span>
+            )}
           </div>
         </div>
-        <div style={{ textAlign: "center", flexShrink: 0 }}>
-          <div style={{ fontFamily: mono, fontSize: 15, fontWeight: 700, color: T.ink }}>{inst.year.value}</div>
-          <div style={{ fontFamily: mono, fontSize: 8, color: T.muted, textTransform: "uppercase", letterSpacing: "0.1em" }}>Année</div>
+
+        <div className="text-center shrink-0 flex-[2]">
+          <Text weight={700} className="font-mono text-xl block leading-none mb-1">{inst.year.value}</Text>
+          <Text variant="muted" weight={700} className="uppercase tracking-widest">Année</Text>
         </div>
-        <div style={{ textAlign: "center", flexShrink: 0, minWidth: 44 }}>
-          <div style={{ fontFamily: mono, fontSize: 17, fontWeight: 700, color: T.ink }}>{inst.assignments.length}</div>
-          <div style={{ fontFamily: mono, fontSize: 8, color: T.muted, textTransform: "uppercase", letterSpacing: "0.1em" }}>Depts</div>
+
+        <div className="text-center shrink-0 flex-[2]">
+          <Text weight={700} className="font-mono text-xl block leading-none mb-1">{inst.assignments.length}</Text>
+          <Text variant="muted" weight={700} className="uppercase tracking-widest">Depts</Text>
         </div>
+
         {inst.totalBudget > 0 && (
-          <div style={{ flexShrink: 0, minWidth: 100 }}>
-            <div style={{ fontFamily: mono, fontSize: 13, fontWeight: 700, color: T.ink }}>{fmt(inst.totalBudget)}</div>
-            <div style={{ fontFamily: mono, fontSize: 9, color: T.muted }}>DA</div>
+          <div className="shrink-0 flex-[4] text-right">
+            <Text weight={700} className="font-mono text-base block leading-none mb-1 text-[var(--text-main)]">{fmt(inst.totalBudget)}</Text>
+            <Text variant="muted" weight={700} className="uppercase tracking-widest">Budget (DA)</Text>
           </div>
         )}
-        <div style={{ flexShrink: 0, minWidth: 88 }}>
-          <div style={{ fontFamily: mono, fontSize: 12, fontWeight: 700, color: T.ink, marginBottom: 5 }}>{inst.totalAssigned}<span style={{ color: T.muted, fontSize: 10 }}>/{inst.totalQuota}</span></div>
-          <div style={{ height: 4, borderRadius: 2, background: T.surface, overflow: "hidden" }}>
-            <div style={{ height: "100%", width: `${pct}%`, background: cfg.color, borderRadius: 2, transition: "width 600ms cubic-bezier(0.34,1.56,0.64,1)", boxShadow: `0 0 6px ${cfg.color}33` }} />
+
+        <div className="shrink-0 flex-[3] ml-4">
+          <div className="flex justify-between items-end mb-2">
+            <Text weight={700} className="font-mono text-sm leading-none">
+              {inst.totalAssigned}<span className="text-[11px] opacity-30">/{inst.totalQuota}</span>
+            </Text>
+            <Text weight={700} className="font-mono" style={{ color: cfg.color }}>{pct}%</Text>
+          </div>
+          <div className="h-1.5 rounded-full bg-[var(--border)] overflow-hidden">
+            <div className="h-full transition-all duration-1000 ease-out shadow-[0_0_8px_rgba(0,0,0,0.1)]" style={{ width: `${pct}%`, backgroundColor: cfg.color }} />
           </div>
         </div>
-        <ChevronRight size={15} style={{ color: T.muted, flexShrink: 0 }} />
+
+        <div className="flex-[1] flex justify-end">
+          <ChevronRight size={18} className="text-[var(--text-muted)] opacity-30" />
+        </div>
       </div>
     </Row>
   );
@@ -317,10 +388,8 @@ const AssignSection: React.FC<{
   const [realBudgets, setRealBudgets] = useState({ cout_stage: "", frais_mission: "", frais_hebt_rest: "", frais_formation: "" });
   const quota = parseQuota(a.notes);
   const assignedIds = useMemo(() => new Set(histories.map(h => h.employee_id)), [histories]);
-  const BORDER = "rgba(0,0,0,0.06)", M = T.muted, W = T.ink;
   const isDirty = status !== a.status;
 
-  // Parse a French-formatted number string → number | null (never undefined, which JSON.stringify would drop)
   const parseBudget = (s: string): number | null => {
     const v = parseFloat(s.trim().replace(/\s/g, "").replace(",", "."));
     return isNaN(v) || v < 0 ? null : v;
@@ -333,21 +402,19 @@ const AssignSection: React.FC<{
     realized_frais_formation: number | null;
   }) => {
     setUpdSt(true);
-    const { id: _id, ...fields } = a;
-    // Always send explicit null for each optional field — never undefined (JSON.stringify drops it → serde errors)
     const rb = realized ?? {
-      realized_cout_stage: fields.realized_cout_stage ?? null,
-      realized_frais_mission: fields.realized_frais_mission ?? null,
-      realized_frais_hebt_rest: fields.realized_frais_hebt_rest ?? null,
-      realized_frais_formation: fields.realized_frais_formation ?? null,
+      realized_cout_stage: a.realized_cout_stage ?? null,
+      realized_frais_mission: a.realized_frais_mission ?? null,
+      realized_frais_hebt_rest: a.realized_frais_hebt_rest ?? null,
+      realized_frais_formation: a.realized_frais_formation ?? null,
     };
     const total = (rb.realized_cout_stage ?? 0) + (rb.realized_frais_mission ?? 0) + (rb.realized_frais_hebt_rest ?? 0) + (rb.realized_frais_formation ?? 0);
     try {
       await api.trainingAssignments.update(a.id!, {
-        ...fields,
+        ...a,
         status,
         ...rb,
-        realized_budget: total > 0 ? total : (fields.realized_budget ?? null),
+        realized_budget: total > 0 ? total : (a.realized_budget ?? null),
       });
       await qc.invalidateQueries({ queryKey: ["trainingAssignments"] });
     } finally { setUpdSt(false); }
@@ -376,6 +443,7 @@ const AssignSection: React.FC<{
       realized_frais_formation: parseBudget(realBudgets.frais_formation),
     });
   };
+
   const toggleEmp = async (emp: Employee) => {
     const existing = histories.find(h => h.employee_id === emp.id);
     if (existing?.id) { await api.trainingHistories.delete(existing.id); }
@@ -386,582 +454,196 @@ const AssignSection: React.FC<{
     }
     await qc.invalidateQueries({ queryKey: ["trainingHistories"] });
   };
+
   const cfg = STATUS_CFG[status];
   const visibleGrades = gradeFilter === "all" ? GRADES : [gradeFilter];
 
   return (
     <>
     {showRealModal && (
-      <div style={{ position: "fixed", inset: 0, zIndex: 3200, display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <div onClick={() => setShowRealModal(false)} style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.35)", backdropFilter: "blur(4px)" }} />
-        <div className="hify-glass" style={{ position: "relative", width: 480, borderRadius: 24, padding: "32px 36px", boxShadow: "0 32px 64px -16px rgba(0,0,0,0.2)", animation: "detailPanelIn 260ms cubic-bezier(0.22,1,0.36,1)" }}>
-          <div style={{ fontFamily: mono, fontSize: 9, fontWeight: 800, color: M, textTransform: "uppercase", letterSpacing: "0.18em", marginBottom: 8 }}>Budget Réalisé</div>
-          <div style={{ fontFamily: serif, fontSize: 22, fontWeight: 400, color: W, marginBottom: 16, lineHeight: 1.2 }}>{dept?.name ?? "Sous-direction"}</div>
+      <div className="fixed inset-0 z-[3200] flex items-center justify-center p-4">
+        <div onClick={() => setShowRealModal(false)} className="absolute inset-0 bg-black/30 backdrop-blur-md" />
+        <Card theme="bone" width={480} height={560} className="relative shadow-2xl animate-in zoom-in-95 duration-300">
+          <div className="p-10 flex flex-col h-full">
+            <div className="mb-8">
+              <Text variant="small" weight={700} className="mb-2 uppercase tracking-widest opacity-60">Budget Réalisé</Text>
+              <Heading level={2} className="leading-tight">{dept?.name ?? "Sous-direction"}</Heading>
+            </div>
 
-          {/* 4 budget type inputs */}
-          <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 20 }}>
-            {([
-              { key: "cout_stage",    label: "Frais de stage" },
-              { key: "frais_mission", label: "Frais de mission" },
-              { key: "frais_hebt_rest", label: "Hébergement & restauration" },
-              { key: "frais_formation", label: "Frais de formation" },
-            ] as const).map(({ key, label }, i) => (
-              <div key={key}>
-                <label style={{ fontFamily: mono, fontSize: 9, fontWeight: 800, color: M, textTransform: "uppercase", letterSpacing: "0.12em", display: "block", marginBottom: 5 }}>{label}</label>
-                <div style={{ display: "flex", alignItems: "center", border: `1px solid ${T.border}`, borderRadius: 10, overflow: "hidden", background: T.surface }}>
-                  <input
-                    type="number"
-                    min="0"
-                    value={realBudgets[key]}
-                    onChange={e => setRealBudgets(prev => ({ ...prev, [key]: e.target.value }))}
-                    onKeyDown={e => e.key === "Enter" && confirmReal()}
-                    placeholder="0"
-                    autoFocus={i === 0}
-                    style={{ flex: 1, padding: "10px 14px", border: "none", outline: "none", background: "transparent", fontFamily: mono, fontSize: 14, fontWeight: 700, color: W }}
-                  />
-                  <span style={{ padding: "0 12px", fontFamily: mono, fontSize: 10, fontWeight: 800, color: M }}>DA</span>
+            <Stack gap={16} className="flex-1 overflow-y-auto pr-2 custom-scrollbar">
+              {([
+                { key: "cout_stage",    label: "Frais de stage" },
+                { key: "frais_mission", label: "Frais de mission" },
+                { key: "frais_hebt_rest", label: "Hébergement & restauration" },
+                { key: "frais_formation", label: "Frais de formation" },
+              ] as const).map(({ key, label }) => (
+                <div key={key}>
+                  <Text variant="small" weight={700} className="mb-2 block opacity-80">{label}</Text>
+                  <div className="relative">
+                    <Input 
+                      type="number"
+                      min="0"
+                      value={realBudgets[key]}
+                      onChange={e => setRealBudgets(prev => ({ ...prev, [key]: e.target.value }))}
+                      placeholder="0.00"
+                      className="h-12 bg-white/50 border-[var(--border)] focus:border-[var(--accent-crimson)] text-lg font-bold pr-14"
+                    />
+                    <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[11px] font-bold uppercase tracking-wider opacity-30">DA</span>
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </Stack>
 
-          {/* Running total */}
-          {(() => {
-            const total = [realBudgets.cout_stage, realBudgets.frais_mission, realBudgets.frais_hebt_rest, realBudgets.frais_formation]
-              .reduce((s, v) => s + (parseFloat(v) || 0), 0);
-            return total > 0 ? (
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 14px", background: T.elevated, borderRadius: 10, marginBottom: 20, border: `1px solid ${T.border}` }}>
-                <span style={{ fontFamily: mono, fontSize: 10, fontWeight: 800, color: M, textTransform: "uppercase", letterSpacing: "0.1em" }}>Total réalisé</span>
-                <span style={{ fontFamily: mono, fontSize: 14, fontWeight: 800, color: W }}>{fmt(total)} DA</span>
-              </div>
-            ) : null;
-          })()}
+            <div className="mt-8">
+              {(() => {
+                const total = [realBudgets.cout_stage, realBudgets.frais_mission, realBudgets.frais_hebt_rest, realBudgets.frais_formation]
+                  .reduce((s, v) => s + (parseFloat(v) || 0), 0);
+                return total > 0 ? (
+                  <div className="flex justify-between items-center p-5 rounded-2xl bg-black/[0.03] border border-black/[0.05] mb-6 shadow-inner">
+                    <Text variant="small" weight={700} className="uppercase tracking-widest opacity-60">Total cumulé</Text>
+                    <Text weight={700} className="font-mono text-2xl text-[var(--accent-crimson)]">{fmt(total)} DA</Text>
+                  </div>
+                ) : null;
+              })()}
 
-          <div style={{ display: "flex", gap: 10 }}>
-            <button onClick={() => { setShowRealModal(false); doSave(); }}
-              style={{ flex: 1, padding: "10px 0", borderRadius: 10, border: `1px solid ${T.border}`, background: T.elevated, color: M, fontFamily: mono, fontSize: 10, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.1em", cursor: "pointer" }}>
-              Passer
-            </button>
-            <button onClick={confirmReal}
-              style={{ flex: 2, padding: "10px 0", borderRadius: 10, border: "none", background: "#166534", color: "#fff", fontFamily: mono, fontSize: 10, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.1em", cursor: "pointer" }}>
-              Confirmer
-            </button>
+              <div className="flex gap-4">
+                <Button variant="ghost" className="flex-1 h-14 uppercase font-black text-[10px] tracking-widest" onClick={() => { setShowRealModal(false); doSave(); }}>
+                  Passer
+                </Button>
+                <Button variant="primary" className="flex-[2] h-14 shadow-lg shadow-[var(--accent-crimson)]/20" onClick={confirmReal}>
+                  Confirmer le budget
+                </Button>
+              </div>
+            </div>
           </div>
-        </div>
+        </Card>
       </div>
     )}
-    <div style={{ marginTop: 20, borderTop: `1px solid ${BORDER}`, paddingTop: 20, animation: "assignSectionIn 240ms cubic-bezier(0.22,1,0.36,1)" }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14, flexWrap: "wrap", gap: 8 }}>
-        <span style={{ fontFamily: mono, fontSize: 9, fontWeight: 800, color: M, textTransform: "uppercase", letterSpacing: "0.18em" }}>
-          Assignment · {dept?.name ?? `#${a.department_id}`}
-        </span>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <select value={status} onChange={e => setStatus(e.target.value as AssignmentStatus)} disabled={updSt}
-            style={{ height: 28, padding: "0 22px 0 8px", borderRadius: 7, border: `1px solid ${cfg.color}44`, background: cfg.bg, color: cfg.color, fontFamily: mono, fontSize: 9, fontWeight: 800, textTransform: "uppercase", cursor: "pointer", appearance: "none", backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")`, backgroundRepeat: "no-repeat", backgroundPosition: "right 6px center" }}>
-            {ALL_STATUSES.map(s => <option key={s} value={s}>{STATUS_CFG[s].label}</option>)}
-          </select>
+
+    <div className="mt-12 pt-12 border-t border-[rgba(0,0,0,0.08)] animate-in fade-in slide-in-from-bottom-4 duration-700">
+      <div className="flex items-center justify-between mb-8 flex-wrap gap-6">
+        <div className="flex items-center gap-3">
+          <div className="w-1.5 h-6 rounded-full bg-[var(--accent-crimson)] opacity-20" />
+          <Text variant="small" weight={700} className="tracking-[0.2em] uppercase text-[var(--text-muted)]">
+            Assignments · <span className="text-[var(--text-main)]">{dept?.name ?? `#${a.department_id}`}</span>
+          </Text>
+        </div>
+        <div className="flex items-center gap-4">
+          <div className="min-w-[160px]">
+            <Select 
+              value={status} 
+              onChange={val => setStatus(val as AssignmentStatus)} 
+              disabled={updSt}
+              options={ALL_STATUSES.map(s => ({ value: s, label: STATUS_CFG[s].label }))}
+              className={`h-10 text-[11px] font-black uppercase tracking-widest border-current transition-all ${isDirty ? "animate-pulse" : ""}`}
+              style={{ color: STATUS_CFG[status].color, backgroundColor: STATUS_CFG[status].bg }}
+            />
+          </div>
           {isDirty && !updSt && (
-            <button onClick={handleSaveClick}
-              style={{ display: "flex", alignItems: "center", gap: 5, height: 28, padding: "0 12px", borderRadius: 7, border: "none", cursor: "pointer", background: "#166534", color: "#fff", fontFamily: mono, fontSize: 9, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.1em", transition: "opacity 150ms" }}>
-              <Check size={11} /> Save
-            </button>
+            <Button variant="primary" className="h-10 px-6 animate-in zoom-in-95" onClick={handleSaveClick} leftIcon={<Check size={16} />}>
+              Save State
+            </Button>
           )}
-          {updSt && <Loader2 size={12} className="animate-spin" style={{ color: M }} />}
+          {updSt && <Loader2 size={16} className="animate-spin text-[var(--accent-crimson)]" />}
         </div>
       </div>
 
-      <div style={{ display: "flex", gap: 5, flexWrap: "wrap", marginBottom: 14 }}>
+      <div className="flex gap-3 flex-wrap mb-8">
         {GRADES.map(g => {
           const cap = quota[g]; if (!cap) return null;
           const gc = GRADE_CFG[g];
           const cnt = histories.filter(h => employees.find(e => e.id === h.employee_id)?.grade === g).length;
-          return <span key={g} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontFamily: mono, fontSize: 10, fontWeight: 800, padding: "3px 9px", borderRadius: 6, background: cnt >= cap ? gc.bg + "22" : "rgba(255,255,255,0.06)", color: cnt >= cap ? gc.color : "rgba(255,255,255,0.5)", border: `1px solid ${cnt >= cap ? gc.color + "44" : "transparent"}` }}>{cnt >= cap && <Check size={10} />}{gc.label} {cnt}/{cap}</span>;
+          const full = cnt >= cap;
+          return (
+            <div 
+              key={g} 
+              className={`flex items-center gap-3 px-4 py-2 rounded-2xl border transition-all ${full ? "shadow-sm" : "opacity-60"}`}
+              style={{ backgroundColor: full ? gc.bg : "rgba(0,0,0,0.02)", borderColor: full ? gc.color + "33" : "transparent" }}
+            >
+              {full ? <Check size={12} style={{ color: gc.color }} /> : <div className="w-1 h-1 rounded-full bg-[var(--text-muted)]" />}
+              <Text weight={full ? 700 : 500} className="uppercase tracking-widest" style={{ color: full ? gc.color : undefined }}>
+                {gc.label} {cnt}/{cap}
+              </Text>
+            </div>
+          );
         })}
       </div>
 
-      <div style={{ display: "flex", gap: 4, marginBottom: 14 }}>
+      <div className="flex gap-2 mb-8 p-1.5 bg-[rgba(0,0,0,0.04)] rounded-2xl w-fit border border-[rgba(0,0,0,0.04)]">
         {(["all", ...GRADES] as const).map(g => (
-          <button key={g} onClick={() => onGradeFilter(g)} style={{ padding: "6px 12px", borderRadius: 9, border: "none", cursor: "pointer", fontFamily: mono, fontSize: 10, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.08em", background: gradeFilter === g ? "rgba(0,0,0,0.06)" : "transparent", color: gradeFilter === g ? W : M, transition: "all 120ms" }}>
-            {g === "all" ? "All" : GRADE_CFG[g as Grade].short}
+          <button 
+            key={g} 
+            onClick={() => onGradeFilter(g)} 
+            className={`
+              px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-[0.15em] transition-all duration-300
+              ${gradeFilter === g ? "bg-white text-[var(--text-main)] shadow-xl shadow-black/5" : "text-[var(--text-muted)] hover:text-[var(--text-main)]"}
+            `}
+          >
+            {g === "all" ? "All Grades" : GRADE_CFG[g as Grade].label}
           </button>
         ))}
       </div>
 
-      {visibleGrades.map(grade => {
-        const cap = quota[grade]; if (!cap) return null;
-        const gc = GRADE_CFG[grade];
-        const emps = employees.filter(e => e.grade === grade);
-        const cnt = histories.filter(h => emps.some(e => e.id === h.employee_id)).length;
-        const full = cnt >= cap;
-        return (
-          <div key={grade} style={{ marginBottom: 16 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
-              <div style={{ width: 6, height: 6, borderRadius: "50%", background: gc.color }} />
-              <span style={{ fontFamily: serif, fontSize: 16, fontWeight: 400, color: W }}>{gc.label}</span>
-              <span style={{ fontFamily: mono, fontSize: 11, fontWeight: 800, color: full ? gc.color : M }}>{cnt}/{cap}</span>
-              {full && <span style={{ fontFamily: mono, fontSize: 9, fontWeight: 800, textTransform: "uppercase", color: gc.color, background: gc.bg + "22", padding: "2px 7px", borderRadius: 5, display: "flex", alignItems: "center", gap: 3 }}><Check size={9} />Complete</span>}
-              <div style={{ flex: 1, height: 1, background: BORDER }} />
-            </div>
-            {emps.length === 0
-              ? <p style={{ fontFamily: sans, fontSize: 12, color: M, margin: 0, fontStyle: "italic" }}>No active employees for this grade.</p>
-              : <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                {emps.map(emp => {
-                  const isA = assignedIds.has(emp.id!), isDis = !isA && full;
-                  return (
-                    <button key={emp.id} onClick={() => !isDis && toggleEmp(emp)} disabled={isDis} title={emp.speciality ?? undefined}
-                      style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 16px", borderRadius: 10, cursor: isDis ? "not-allowed" : "pointer", border: `1.5px solid ${isA ? gc.color : "rgba(0,0,0,0.08)"}`, background: isA ? gc.bg : "rgba(0,0,0,0.02)", color: isA ? gc.color : isDis ? M : T.ink, fontFamily: sans, fontSize: 13, fontWeight: isA ? 700 : 400, opacity: isDis ? 0.4 : 1, transition: "all 140ms", boxShadow: isA ? `0 4px 12px ${gc.color}15` : "none" }}>
-                      {isA ? <Check size={14} /> : <div style={{ width: 14, height: 14, borderRadius: "50%", border: "1.5px solid rgba(0,0,0,0.15)" }} />}
-                      {emp.name}
-                    </button>
-                  );
-                })}
+      <Stack gap={32}>
+        {visibleGrades.map(grade => {
+          const cap = quota[grade]; if (!cap) return null;
+          const gc = GRADE_CFG[grade];
+          const emps = employees.filter(e => e.grade === grade);
+          const cnt = histories.filter(h => emps.some(e => e.id === h.employee_id)).length;
+          const full = cnt >= cap;
+          return (
+            <div key={grade}>
+              <div className="flex items-center gap-6 mb-6">
+                <div className="flex items-center gap-3">
+                  <div className="w-2 h-2 rounded-full shadow-[0_0_8px_currentcolor]" style={{ backgroundColor: gc.color, color: gc.color }} />
+                  <Heading level={3}>{gc.label}</Heading>
+                </div>
+                <div className="flex-1 h-px bg-[rgba(0,0,0,0.08)]" />
+                <Text weight={700} className="font-mono tracking-widest" style={{ color: full ? gc.color : "var(--text-muted)" }}>
+                  {cnt}<span className="opacity-30"> / {cap}</span>
+                </Text>
               </div>
-            }
-          </div>
-        );
-      })}
+              
+              {emps.length === 0 ? (
+                <Text variant="muted" className="italic py-4 text-center border-2 border-dashed border-[rgba(0,0,0,0.04)] rounded-2xl">No active employees found for this grade.</Text>
+              ) : (
+                <div className="flex flex-wrap gap-3">
+                  {emps.map(emp => {
+                    const isA = assignedIds.has(emp.id!), isDis = !isA && full;
+                    return (
+                      <button 
+                        key={emp.id} 
+                        onClick={() => !isDis && toggleEmp(emp)} 
+                        disabled={isDis}
+                        title={emp.speciality ?? undefined}
+                        className={`
+                          flex items-center gap-4 px-6 py-3.5 rounded-[20px] border-2 transition-all duration-300 group
+                          ${isA 
+                            ? "bg-white shadow-xl scale-105 border-current" 
+                            : "bg-white/40 border-[var(--border)] hover:border-[rgba(0,0,0,0.15)] text-[var(--text-main)]"}
+                          ${isDis ? "opacity-20 cursor-not-allowed grayscale" : "cursor-pointer"}
+                        `}
+                        style={isA ? { color: gc.color, borderColor: gc.color } : {}}
+                      >
+                        <div className={`w-5 h-5 rounded-lg flex items-center justify-center border-2 transition-all ${isA ? "bg-current border-current" : "border-[rgba(0,0,0,0.1)] group-hover:border-[rgba(0,0,0,0.2)]"}`}>
+                          {isA && <Check size={12} color="#fff" />}
+                        </div>
+                        <Text weight={isA ? 700 : 600} className="text-current tracking-tight">{emp.name}</Text>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </Stack>
     </div>
     </>
   );
 };
 
-// ─── DetailPanel ──────────────────────────────────────────────────────────────
-
-interface DetailPanelProps {
-  instance: Instance; employees: Employee[]; histories: TrainingHistory[];
-  deptMap: Map<number | undefined, Department>;
-  onClose: () => void; qc: ReturnType<typeof useQueryClient>;
-  onDeleteInstance: () => void; onDeleteAssign: (a: TrainingAssignment) => void;
-}
-
-const DetailPanel: React.FC<DetailPanelProps> = ({ instance: inst, employees, histories, deptMap, onClose, qc, onDeleteInstance, onDeleteAssign }) => {
-  const [selAssign, setSelAssign] = useState<TrainingAssignment | null>(null);
-  const [empGradeFilter, setEmpGradeFilter] = useState<Grade | "all">("all");
-  useEffect(() => {
-    const h = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", h);
-    document.body.style.overflow = "hidden";
-    return () => {
-      window.removeEventListener("keydown", h);
-      document.body.style.overflow = "auto";
-    };
-  }, [onClose]);
-
-  const t = inst.training, W = T.ink, M = T.muted, BORDER = "rgba(0,0,0,0.06)";
-  const pct = inst.totalQuota > 0 ? Math.round((inst.totalAssigned / inst.totalQuota) * 100) : 0;
-
-  return (
-    <div style={{ position: "fixed", inset: 0, zIndex: 3000, display: "flex", alignItems: "center", justifyContent: "center", padding: "24px 16px" }}>
-      <div onClick={onClose} style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.25)", backdropFilter: "blur(4px)" }} />
-      <div
-        className="hify-glass"
-        style={{
-          position: "relative",
-          width: "100%",
-          maxWidth: 1100,
-          maxHeight: "94vh",
-          borderRadius: 32,
-          boxShadow: "0 40px 80px -20px rgba(0,0,0,0.15)",
-          overflow: "hidden",
-          display: "flex",
-          flexDirection: "column",
-          animation: "detailPanelIn 300ms cubic-bezier(0.22,1,0.36,1)"
-        }}
-      >
-        <div style={{ overflowY: "auto", flex: 1 }}>
-          {/* header */}
-          <div style={{ padding: "28px 28px 24px", borderBottom: `1px solid ${BORDER}` }}>
-            <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16, marginBottom: 18 }}>
-              <div style={{ display: "flex", alignItems: "flex-start", gap: 14 }}>
-                <div style={{ width: 48, height: 48, borderRadius: 14, flexShrink: 0, background: "rgba(227,18,30,0.08)", color: T.primary, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                  <GraduationCap size={22} />
-                </div>
-                <div>
-                  <div style={{ fontFamily: mono, fontSize: 9, fontWeight: 800, color: M, textTransform: "uppercase", letterSpacing: "0.18em", marginBottom: 5 }}>Training Plan</div>
-                  <h2 style={{ fontFamily: serif, fontSize: 24, fontWeight: 400, margin: "0 0 8px", color: W, lineHeight: 1.1 }}>{t.title}</h2>
-                  <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>
-                    <Bdg label={t.category === "common" ? "Common" : "Specific"} color={t.category === "common" ? "#d97706" : "#e11d48"} />
-                    <Bdg label={t.is_internal ? "Internal" : "External"} color={t.is_internal ? "#059669" : "#ea580c"} icon={t.is_internal ? <Building2 size={8} /> : <Globe size={8} />} />
-                    {t.location && <Bdg label={t.location} color={T.muted} icon={<MapPin size={8} />} />}
-                  </div>
-                </div>
-              </div>
-              <button onClick={onClose} style={{ width: 34, height: 34, borderRadius: 10, border: `1px solid ${T.border}`, background: T.surface, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", color: T.muted, flexShrink: 0 }}>
-                <X size={14} />
-              </button>
-            </div>
-            {/* stats */}
-            <div style={{ display: "flex", gap: 24, alignItems: "center" }}>
-              <div><div style={{ fontFamily: mono, fontSize: 8, fontWeight: 800, color: M, textTransform: "uppercase", letterSpacing: "0.14em", marginBottom: 3 }}>Fiscal Year</div><div style={{ fontFamily: mono, fontSize: 18, fontWeight: 700, color: W }}>{inst.year.value}</div></div>
-              {inst.totalBudget > 0 && <div><div style={{ fontFamily: mono, fontSize: 8, fontWeight: 800, color: M, textTransform: "uppercase", letterSpacing: "0.14em", marginBottom: 3 }}>Budget</div><div style={{ fontFamily: mono, fontSize: 16, fontWeight: 700, color: W }}>{fmt(inst.totalBudget)}<span style={{ fontSize: 10, color: M }}> DA</span></div></div>}
-              <div><div style={{ fontFamily: mono, fontSize: 8, fontWeight: 800, color: M, textTransform: "uppercase", letterSpacing: "0.14em", marginBottom: 3 }}>Assigned</div><div style={{ fontFamily: mono, fontSize: 16, fontWeight: 700, color: W }}>{inst.totalAssigned}<span style={{ color: M, fontSize: 11 }}>/{inst.totalQuota}</span></div></div>
-              <div style={{ flex: 1 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 5 }}>
-                  <span style={{ fontFamily: mono, fontSize: 8, fontWeight: 800, color: M, textTransform: "uppercase" }}>Rate</span>
-                  <span style={{ fontFamily: mono, fontSize: 10, fontWeight: 900, color: pct >= 100 ? "#059669" : T.primary }}>{pct}%</span>
-                </div>
-                <div style={{ height: 5, borderRadius: 3, background: "rgba(0,0,0,0.04)", overflow: "hidden" }}>
-                  <div style={{ height: "100%", width: `${pct}%`, background: pct >= 100 ? "linear-gradient(90deg,#059669,#10b981)" : "linear-gradient(90deg,#E3121E,#f43f5e)", borderRadius: 3, transition: "width 700ms cubic-bezier(0.34,1.56,0.64,1)", boxShadow: `0 0 10px ${pct >= 100 ? "rgba(5,150,105,0.2)" : "rgba(227,18,30,0.2)"}` }} />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* dept cards */}
-          <div style={{ padding: "24px 28px" }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 18 }}>
-              <span style={{ fontFamily: mono, fontSize: 9, fontWeight: 800, color: M, textTransform: "uppercase", letterSpacing: "0.18em" }}>Departments</span>
-              <TrashShakeButton
-                label="Delete Instance"
-                compact
-                onClick={e => { e.stopPropagation(); onDeleteInstance(); }}
-                style={{ height: 28, textTransform: "uppercase", fontFamily: mono, fontSize: 9, fontWeight: 800, letterSpacing: "0.1em", padding: "0 10px", borderRadius: 8 }}
-              />
-            </div>
-
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
-              {inst.assignments.map(a => {
-                const dept = deptMap.get(a.department_id);
-                const aH = histories.filter(h => h.assignment_id === a.id);
-                const quota = parseQuota(a.notes);
-                const total = qTotal(quota), assigned = aH.length;
-                const dpct = total > 0 ? Math.round((assigned / total) * 100) : 0;
-                const isSel = selAssign?.id === a.id;
-                return (
-                  <div key={a.id} style={{ flexShrink: 0 }}>
-                    <Card width={220} height={240} theme={isSel ? { L: 0.98, C: 0.02, H: 15 } : { L: 1, C: 0, H: 0 }} config={isSel ? { glow: 0.6, edgeSheen: 0.4 } : {}} onClick={() => { setSelAssign(isSel ? null : a); setEmpGradeFilter("all"); }}>
-                      <div style={{ padding: "20px", height: "100%", display: "flex", flexDirection: "column", boxSizing: "border-box" }}>
-                        <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 12 }}>
-                          <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
-                            <div style={{ width: 32, height: 32, borderRadius: 10, background: "rgba(0,0,0,0.03)", color: T.muted, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><Building2 size={14} /></div>
-                            <div style={{ fontFamily: sans, fontSize: 13, fontWeight: 700, color: T.ink, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{dept?.name ?? `#${a.department_id}`}</div>
-                          </div>
-                          <button onClick={e => { e.stopPropagation(); onDeleteAssign(a); }} style={{ width: 24, height: 24, borderRadius: 7, border: "1px solid rgba(239,68,68,0.15)", background: "rgba(239,68,68,0.04)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", color: "#ef4444", opacity: 0.65, flexShrink: 0 }} onMouseEnter={e => e.currentTarget.style.opacity = "1"} onMouseLeave={e => e.currentTarget.style.opacity = "0.65"}><Trash2 size={11} /></button>
-                        </div>
-                        <div style={{ fontFamily: mono, fontSize: 10, color: T.muted, marginBottom: 12 }}>{a.duration_days} day{a.duration_days !== 1 ? "s" : ""}{a.budget_override ? ` · ${fmt(a.budget_override)} DA` : ""}</div>
-                        <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginBottom: 12 }}>
-                          {GRADES.map(g => {
-                            const cap = quota[g]; if (!cap) return null;
-                            const gc = GRADE_CFG[g];
-                            const cnt = aH.filter(h => employees.find(e => e.id === h.employee_id)?.grade === g).length;
-                            return <span key={g} style={{ fontFamily: mono, fontSize: 10, fontWeight: 800, padding: "3px 8px", borderRadius: 6, background: cnt >= cap ? gc.bg : "rgba(0,0,0,0.03)", color: cnt >= cap ? gc.color : T.muted, border: `1px solid ${cnt >= cap ? gc.color + "33" : "transparent"}` }}>{gc.short} {cnt}/{cap}</span>;
-                          })}
-                        </div>
-                        <div style={{ flex: 1 }} />
-                        <div>
-                          <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
-                            <span style={{ fontFamily: mono, fontSize: 10, color: T.muted }}>{assigned}/{total}</span>
-                            <span style={{ fontFamily: mono, fontSize: 10, fontWeight: 800, color: dpct >= 100 ? "#059669" : T.muted }}>{dpct}%</span>
-                          </div>
-                          <div style={{ height: 4, borderRadius: 2, background: "rgba(0,0,0,0.04)", overflow: "hidden" }}>
-                            <div style={{ height: "100%", width: `${dpct}%`, background: dpct >= 100 ? "#059669" : T.primary, borderRadius: 2, transition: "width 500ms cubic-bezier(0.34,1.56,0.64,1)" }} />
-                          </div>
-                        </div>
-                      </div>
-                    </Card>
-                  </div>
-                );
-              })}
-            </div>
-
-            {selAssign && (() => {
-              const liveAssign = inst.assignments.find(a => a.id === selAssign.id) ?? selAssign;
-              return (
-                <AssignSection key={liveAssign.id} assignment={liveAssign} dept={deptMap.get(liveAssign.department_id)} employees={employees.filter(e => e.department_id === liveAssign.department_id && e.is_active)} histories={histories.filter(h => h.assignment_id === liveAssign.id)} gradeFilter={empGradeFilter} onGradeFilter={setEmpGradeFilter} qc={qc} />
-              );
-            })()}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-// ─── CreateModal + sub-cards (unchanged logic, renamed) ───────────────────────
-
-interface CreateModalProps {
-  card: "catalog" | "instance"; onCardChange: (c: "catalog" | "instance") => void;
-  catalogForm: CatalogForm; setCatalogForm: React.Dispatch<React.SetStateAction<CatalogForm>>;
-  instanceForm: InstanceForm; setInstanceForm: React.Dispatch<React.SetStateAction<InstanceForm>>;
-  trainings: Training[]; departments: Department[]; years: Year[];
-  savingC: boolean; savingI: boolean;
-  onSaveCatalog: () => void; onSaveInstance: () => void; onClose: () => void;
-}
-
-const CreateModal: React.FC<CreateModalProps> = (p) => {
-  useEffect(() => {
-    document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = "unset"; };
-  }, []);
-
-  return (
-    <div style={{ position: "fixed", inset: 0, zIndex: 9000, display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }} onKeyDown={e => e.key === "Escape" && p.onClose()}>
-      <div onClick={p.onClose} style={{ position: "absolute", inset: 0, background: "rgba(16,14,12,0.25)", backdropFilter: "blur(4px)" }} />
-      <div
-        className="hify-glass"
-        style={{
-          position: "relative",
-          width: "100%",
-          maxWidth: 825,
-          height: "75vh",
-          borderRadius: 32,
-          boxShadow: "0 32px 80px -16px rgba(0,0,0,0.2)",
-          animation: "modalFadeIn 250ms cubic-bezier(0.22,1,0.36,1)",
-          overflow: "hidden",
-          display: "flex",
-          flexDirection: "column"
-        }}
-      >
-        <div style={{ padding: "24px 32px", borderBottom: "1px solid rgba(0,0,0,0.06)", display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 32 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-              <div style={{ width: 44, height: 44, borderRadius: 12, background: "rgba(227,18,30,0.08)", color: T.primary, display: "flex", alignItems: "center", justifyContent: "center" }}><GraduationCap size={20} /></div>
-              <h2 style={{ fontFamily: serif, fontSize: 24, fontWeight: 400, margin: 0, color: T.ink }}>Management</h2>
-            </div>
-
-            <div style={{ width: 1, height: 32, background: "rgba(0,0,0,0.08)" }} />
-
-            <div style={{ display: "flex", background: "rgba(0,0,0,0.04)", padding: 4, borderRadius: 14, gap: 2 }}>
-              {(["instance", "catalog"] as const).map(mode => (
-                <button
-                  key={mode}
-                  onClick={() => p.onCardChange(mode)}
-                  style={{
-                    padding: "10px 24px", borderRadius: 10, border: "none", cursor: "pointer",
-                    fontFamily: mono, fontSize: 10, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.08em",
-                    background: p.card === mode ? "#fff" : "transparent",
-                    color: p.card === mode ? T.primary : T.muted,
-                    boxShadow: p.card === mode ? "0 4px 10px rgba(0,0,0,0.08)" : "none",
-                    transition: "all 300ms cubic-bezier(0.34,1.56,0.64,1)"
-                  }}
-                >
-                  {mode === "catalog" ? "Catalog Reference" : "Active Instance"}
-                </button>
-              ))}
-            </div>
-          </div>
-          <button onClick={p.onClose} style={{ width: 34, height: 34, borderRadius: 10, border: `1px solid ${T.border}`, background: T.surface, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", color: T.muted }}><X size={16} /></button>
-        </div>
-
-        <div style={{ padding: "32px", overflowY: "auto", flex: 1 }} className="custom-scrollbar">
-          {p.card === "catalog"
-            ? <CatalogFormCard form={p.catalogForm} setForm={p.setCatalogForm} saving={p.savingC} onSave={p.onSaveCatalog} onClose={p.onClose} />
-            : <InstanceFormCard form={p.instanceForm} setForm={p.setInstanceForm} trainings={p.trainings} departments={p.departments} years={p.years} saving={p.savingI} onSave={p.onSaveInstance} onClose={p.onClose} />
-          }
-        </div>
-      </div>
-    </div>
-  );
-};
-
-const CatalogFormCard: React.FC<{ form: CatalogForm; setForm: React.Dispatch<React.SetStateAction<CatalogForm>>; saving: boolean; onSave: () => void; onClose: () => void }> = ({ form, setForm, saving, onSave, onClose }) => {
-  const set = <K extends keyof CatalogForm>(k: K, v: CatalogForm[K]) => setForm(f => ({ ...f, [k]: v }));
-
-  return (
-    <div style={{ maxWidth: 720, margin: "0 auto", padding: "40px 0", display: "flex", flexDirection: "column", gap: 32 }}>
-      <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-        <div>
-          <FL>Training Title</FL>
-          <input
-            autoFocus
-            value={form.title}
-            onChange={e => set("title", e.target.value)}
-            placeholder="e.g. Advanced Leadership Strategy"
-            style={{ ...IS(), fontSize: 22, padding: "18px 24px", borderRadius: 16, background: "rgba(0,0,0,0.02)" }}
-          />
-        </div>
-
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
-          <div>
-            <FL>Primary Category</FL>
-            <div style={{ display: "flex", background: "rgba(0,0,0,0.04)", padding: 4, borderRadius: 14, gap: 2 }}>
-              {(["common", "specific"] as const).map(cat => (
-                <button
-                  key={cat}
-                  onClick={() => set("category", cat)}
-                  style={{
-                    flex: 1, padding: "10px 0", borderRadius: 10, border: "none",
-                    background: form.category === cat ? "#fff" : "transparent",
-                    color: form.category === cat ? T.primary : T.muted,
-                    boxShadow: form.category === cat ? "0 4px 12px rgba(0,0,0,0.08)" : "none",
-                    cursor: "pointer", fontFamily: mono, fontSize: 10, fontWeight: 800, textTransform: "uppercase", transition: "all 250ms"
-                  }}
-                >
-                  {cat}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div>
-            <FL>Delivery Format</FL>
-            <div style={{ display: "flex", background: "rgba(0,0,0,0.04)", padding: 4, borderRadius: 14, gap: 2 }}>
-              {([true, false] as const).map(internal => (
-                <button
-                  key={String(internal)}
-                  onClick={() => set("is_internal", internal)}
-                  style={{
-                    flex: 1, padding: "10px 0", borderRadius: 10, border: "none",
-                    background: form.is_internal === internal ? "#fff" : "transparent",
-                    color: form.is_internal === internal ? T.primary : T.muted,
-                    boxShadow: form.is_internal === internal ? "0 4px 12px rgba(0,0,0,0.08)" : "none",
-                    cursor: "pointer", fontFamily: mono, fontSize: 10, fontWeight: 800, textTransform: "uppercase", transition: "all 250ms"
-                  }}
-                >
-                  {internal ? "Internal" : "External"}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <div>
-          <FL>Location / Organization</FL>
-          <div style={{ position: "relative" }}>
-            <MapPin size={18} style={{ position: "absolute", left: 16, top: "50%", transform: "translateY(-50%)", color: T.muted }} />
-            <input
-              value={form.location}
-              onChange={e => set("location", e.target.value)}
-              placeholder="e.g. Training Center Algiers or Provider Name"
-              style={{ ...IS(), paddingLeft: 48, background: "rgba(0,0,0,0.02)" }}
-            />
-          </div>
-        </div>
-      </div>
-
-      <div style={{ display: "flex", gap: 12, marginTop: 24, borderTop: `1px solid rgba(0,0,0,0.06)`, paddingTop: 32 }}>
-        <Gbtn onClick={onClose} disabled={saving} style={{ height: 48, borderRadius: 12 }}>Cancel</Gbtn>
-        <Pbtn
-          onClick={onSave}
-          disabled={saving || !catalogValid(form)}
-          loading={saving}
-          style={{ height: 48, flex: 2, borderRadius: 12, fontSize: 14 }}
-        >
-          Add to Training Catalog
-        </Pbtn>
-      </div>
-    </div>
-  );
-};
-
-const InstanceFormCard: React.FC<{ form: InstanceForm; setForm: React.Dispatch<React.SetStateAction<InstanceForm>>; trainings: Training[]; departments: Department[]; years: Year[]; saving: boolean; onSave: () => void; onClose: () => void }> = ({ form, setForm, trainings, departments, years, saving, onSave, onClose }) => {
-  const set = <K extends keyof InstanceForm>(k: K, v: InstanceForm[K]) => setForm(f => ({ ...f, [k]: v }));
-  const [draft, setDraft] = useState<DeptEntry>(emptyDept());
-  const removeDept = (i: number) => setForm(f => ({ ...f, depts: f.depts.filter((_, j) => j !== i) }));
-  const onAddDraft = () => {
-    if (!draft.department_id) return;
-    setForm(f => ({ ...f, depts: [...f.depts, draft] }));
-    setDraft(emptyDept());
-  };
-
-  return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 32, position: "relative" }}>
-      {/* Global Settings Bar */}
-      <div className="hify-glass" style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr", gap: 24, padding: 24, borderRadius: 24, border: "1px solid rgba(0,0,0,0.05)" }}>
-        <div>
-          <FL>Select Training Reference</FL>
-          <select value={form.training_id} onChange={e => set("training_id", e.target.value)} style={{ ...SS(), height: 48, fontSize: 16 }}>
-            <option value="">Choose from catalog…</option>
-            {trainings.map(t => <option key={t.id} value={t.id}>{t.title}</option>)}
-          </select>
-        </div>
-        <div>
-          <FL>Fiscal Year</FL>
-          <select value={form.year_id} onChange={e => set("year_id", e.target.value)} style={{ ...SS(), height: 48, fontSize: 16 }}>
-            <option value="">Year…</option>
-            {years.map(y => <option key={y.id} value={y.id}>{y.value}</option>)}
-          </select>
-        </div>
-        <div>
-          <FL>Duration (Days)</FL>
-          <input type="text" inputMode="numeric" value={form.duration_days} onChange={e => set("duration_days", e.target.value.replace(/\D/g, ""))} style={{ ...IS(), height: 48, fontSize: 16 }} />
-        </div>
-      </div>
-
-      {/* Integrated Allocation Form Card */}
-      <div className="hify-glass" style={{ padding: 28, borderRadius: 28, border: "1px solid rgba(227,18,30,0.1)", background: "rgba(227,18,30,0.02)" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 24 }}>
-          <Building2 size={20} style={{ color: T.primary }} />
-          <h3 style={{ fontFamily: serif, fontSize: 22, margin: 0, fontWeight: 400, color: T.ink }}>New Department Allocation</h3>
-        </div>
-
-        <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-          <div style={{ display: "grid", gridTemplateColumns: "1.5fr 1fr", gap: 16 }}>
-            <div>
-              <FL>Target Department</FL>
-              <select value={draft.department_id} onChange={e => setDraft(d => ({ ...d, department_id: e.target.value }))} style={{ ...SS(), height: 44 }}>
-                <option value="">Choose department…</option>
-                {departments.filter(dep => !form.depts.some(ad => String(ad.department_id) === String(dep.id))).map(dep => (
-                  <option key={dep.id} value={dep.id}>{dep.name}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <FL>Budget Allocation (DA)</FL>
-              <div style={{ position: "relative" }}>
-                <span style={{ position: "absolute", right: 12, top: "50%", transform: "translateY(-50%)", fontFamily: mono, fontSize: 9, color: T.muted }}>DA</span>
-                <input type="text" inputMode="numeric" placeholder="0.00" value={draft.budget} onChange={e => setDraft(d => ({ ...d, budget: e.target.value }))} style={{ ...IS(), height: 44, fontWeight: 700, paddingRight: 32 }} />
-              </div>
-            </div>
-          </div>
-
-          <div style={{ display: "grid", gridTemplateColumns: "3fr 1.5fr", gap: 16, alignItems: "end" }}>
-            <div>
-              <FL>Employee Distribution (C, M, E)</FL>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
-                <input type="text" inputMode="numeric" placeholder="C" title="Cadre" value={draft.cadre} onChange={e => setDraft(d => ({ ...d, cadre: e.target.value.replace(/\D/g, "") }))} style={{ ...IS(), height: 44, textAlign: "center", background: GRADE_CFG.cadre.bg + "33", color: GRADE_CFG.cadre.color, fontWeight: 700 }} />
-                <input type="text" inputMode="numeric" placeholder="M" title="Maîtrise" value={draft.maitrise} onChange={e => setDraft(d => ({ ...d, maitrise: e.target.value.replace(/\D/g, "") }))} style={{ ...IS(), height: 44, textAlign: "center", background: GRADE_CFG.maitrise.bg + "33", color: GRADE_CFG.maitrise.color, fontWeight: 700 }} />
-                <input type="text" inputMode="numeric" placeholder="E" title="Exécution" value={draft.execution} onChange={e => setDraft(d => ({ ...d, execution: e.target.value.replace(/\D/g, "") }))} style={{ ...IS(), height: 44, textAlign: "center", background: GRADE_CFG.execution.bg + "33", color: GRADE_CFG.execution.color, fontWeight: 700 }} />
-              </div>
-            </div>
-            <Pbtn onClick={onAddDraft} disabled={!draft.department_id} style={{ height: 44, borderRadius: 12, fontSize: 12, width: "100%" }}>
-              <Plus size={16} style={{ marginRight: 6 }} /> Add to Instance
-            </Pbtn>
-          </div>
-        </div>
-      </div>
-
-      {/* List of current allocations */}
-      <div style={{ flex: 1 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 18 }}>
-          <div style={{ width: 8, height: 8, borderRadius: 4, background: T.primary }} />
-          <h3 style={{ fontFamily: serif, fontSize: 18, margin: 0, fontWeight: 400, color: T.ink }}>Allocated Departments ({form.depts.length})</h3>
-        </div>
-
-        {form.depts.length === 0 ? (
-          <div style={{ padding: "40px 0", textAlign: "center", border: `1.5px dashed ${T.border}`, borderRadius: 24, background: "rgba(0,0,0,0.01)" }}>
-            <p style={{ color: T.muted, fontSize: 13 }}>No departments assigned yet.</p>
-          </div>
-        ) : (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(380px, 1fr))", gap: 12 }}>
-            {form.depts.map((d, i) => {
-              const depObj = departments.find(dep => String(dep.id) === String(d.department_id));
-              return (
-                <div key={i} className="hify-glass" style={{ padding: 16, borderRadius: 16, position: "relative", border: "1px solid rgba(0,0,0,0.04)" }}>
-                  <button onClick={() => removeDept(i)} style={{ position: "absolute", top: 12, right: 12, width: 24, height: 24, borderRadius: 6, border: "none", background: "rgba(0,0,0,0.04)", color: T.muted, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                    <X size={12} />
-                  </button>
-                  <div style={{ fontFamily: serif, fontSize: 16, color: T.ink, marginBottom: 4 }}>{depObj?.name}</div>
-                  <div style={{ display: "flex", gap: 12, fontFamily: mono, fontSize: 10, color: T.muted }}>
-                    <span>C: <b style={{ color: GRADE_CFG.cadre.color }}>{d.cadre}</b></span>
-                    <span>M: <b style={{ color: GRADE_CFG.maitrise.color }}>{d.maitrise}</b></span>
-                    <span>E: <b style={{ color: GRADE_CFG.execution.color }}>{d.execution}</b></span>
-                    <span style={{ marginLeft: "auto", color: T.primary }}>{d.budget} DA</span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      <div style={{ display: "flex", gap: 16, justifyContent: "flex-end", borderTop: `1px solid rgba(0,0,0,0.06)`, paddingTop: 32 }}>
-        <Gbtn onClick={onClose} disabled={saving} style={{ width: 160, height: 48, borderRadius: 12 }}>Cancel</Gbtn>
-        <Pbtn onClick={onSave} disabled={saving || !instanceValid(form)} loading={saving} style={{ width: 240, height: 48, borderRadius: 12, fontSize: 15 }}>Launch Training Instance</Pbtn>
-      </div>
-    </div>
-  );
-};
-// ─── main page ────────────────────────────────────────────────────────────────
+// ─── Main Budget Component ───────────────────────────────────────────────────
 
 export default function Budget() {
   const qc = useQueryClient();
@@ -969,14 +651,16 @@ export default function Budget() {
   const [filterCategory, setFilterCategory] = useState<"all" | "common" | "specific">("all");
   const [filterType, setFilterType] = useState<"all" | "internal" | "external">("all");
   const [filterDepts, setFilterDepts] = useState<number[]>([]);
-  const [viewMode, setViewMode] = useState<"row" | "card">("row");
-  const [selectedInst, setSelectedInst] = useState<Instance | null>(null);
+  const [viewMode, setViewMode] = useState<"row" | "card">("card");
+
   const [createOpen, setCreateOpen] = useState(false);
   const [modalCard, setModalCard] = useState<"catalog" | "instance">("instance");
-  const [catalogForm, setCatalogForm] = useState<CatalogForm>(emptyCatalog());
-  const [instanceForm, setInstanceForm] = useState<InstanceForm>(emptyInstance());
+  const [catalogForm, setCatalogForm] = useState(emptyCatalog());
+  const [instanceForm, setInstanceForm] = useState(emptyInstance());
   const [savingC, setSavingC] = useState(false);
   const [savingI, setSavingI] = useState(false);
+
+  const [selectedInst, setSelectedInst] = useState<Instance | null>(null);
   const [delInstance, setDelInstance] = useState<Instance | null>(null);
   const [deletingInst, setDeletingInst] = useState(false);
   const [delAssign, setDelAssign] = useState<TrainingAssignment | null>(null);
@@ -989,18 +673,27 @@ export default function Budget() {
   const { data: departments = [], isLoading: lD } = useQuery({ queryKey: ["departments"], queryFn: api.departments.list });
   const { data: years = [], isLoading: lY } = useQuery({ queryKey: ["years"], queryFn: api.years.list });
 
-  const trainingMap = useMemo(() => new Map(trainings.map(t => [t.id, t])), [trainings]);
-  const yearMap = useMemo(() => new Map(years.map(y => [y.id, y])), [years]);
-  const deptMap = useMemo(() => new Map(departments.map(d => [d.id, d])), [departments]);
+  const trainingMap = useMemo(() => new Map(trainings.map(t => [t.id!, t])), [trainings]);
+  const yearMap     = useMemo(() => new Map(years.map(y => [y.id!, y])), [years]);
+  const deptMap     = useMemo(() => new Map(departments.map(d => [d.id!, d])), [departments]);
 
-  const instances = useMemo<Instance[]>(() => {
+  const instances = useMemo(() => {
     const map = new Map<string, TrainingAssignment[]>();
-    assignments.forEach(a => { const k = `${a.training_id}-${a.year_id}`; const l = map.get(k) ?? []; l.push(a); map.set(k, l); });
+    for (const a of assignments) {
+      const k = `${a.training_id}-${a.year_id}`;
+      if (!map.has(k)) map.set(k, []);
+      map.get(k)!.push(a);
+    }
     const result: Instance[] = [];
     map.forEach((asgns, key) => {
       const training = trainingMap.get(asgns[0].training_id), year = yearMap.get(asgns[0].year_id);
       if (!training || !year) return;
-      result.push({ key, training, year, assignments: asgns, totalBudget: asgns.reduce((s, a) => s + (a.budget_override ?? 0), 0), totalQuota: asgns.reduce((s, a) => s + qTotal(parseQuota(a.notes)), 0), totalAssigned: asgns.reduce((s, a) => s + histories.filter(h => h.assignment_id === a.id).length, 0) });
+      result.push({ 
+        key, training, year, assignments: asgns, 
+        totalBudget: asgns.reduce((s, a) => s + (a.budget_override ?? 0), 0), 
+        totalQuota: asgns.reduce((s, a) => s + qTotal(parseQuota(a.notes)), 0), 
+        totalAssigned: asgns.reduce((s, a) => s + histories.filter(h => h.assignment_id === a.id).length, 0) 
+      });
     });
     return result.sort((a, b) => b.year.value - a.year.value);
   }, [assignments, histories, trainingMap, yearMap]);
@@ -1018,8 +711,6 @@ export default function Budget() {
   const totalBudgetAll = useMemo(() => instances.reduce((s, i) => s + i.totalBudget, 0), [instances]);
   const totalAssignedAll = useMemo(() => instances.reduce((s, i) => s + i.totalAssigned, 0), [instances]);
   const totalQuotaAll = useMemo(() => instances.reduce((s, i) => s + i.totalQuota, 0), [instances]);
-
-
 
   const handleCreateCatalog = async () => {
     if (!catalogValid(catalogForm)) return;
@@ -1055,182 +746,551 @@ export default function Budget() {
   };
 
   if (lT || lA || lH || lE || lD || lY) return (
-    <div style={{ height: "70vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16 }}>
-      <Loader2 className="animate-spin" size={32} style={{ color: T.primary }} />
-      <span style={{ fontFamily: mono, fontSize: 10, fontWeight: 700, letterSpacing: "0.2em", color: T.muted, textTransform: "uppercase" }}>Loading…</span>
+    <div className="h-[70vh] flex flex-col items-center justify-center gap-8">
+      <div className="relative">
+        <Loader2 className="animate-spin text-[var(--accent-crimson)]" size={48} />
+        <div className="absolute inset-0 bg-[var(--accent-crimson)] opacity-20 blur-xl animate-pulse" />
+      </div>
+      <Text variant="small" weight={700} className="tracking-[0.3em] uppercase text-[var(--text-muted)]">Consolidating Budget…</Text>
     </div>
   );
 
   return (
-    <div style={{ position: "relative", minHeight: "100vh", paddingBottom: 100 }}>
-      {/* Decorative Blobs */}
-      <div style={{ position: "absolute", top: 300, left: -250, width: 700, height: 700, borderRadius: "50%", background: "radial-gradient(circle, rgba(225,29,72,0.06) 0%, transparent 70%)", pointerEvents: "none", filter: "blur(60px)" }} />
-
-      <div style={{ position: "relative", zIndex: 1 }}>
-        {/* Header */}
-        <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", padding: "24px 0 56px", gap: 32 }}>
-          <div style={{ flex: 1 }}>
-            <h1 style={{ fontFamily: serif, fontSize: 84, lineHeight: 0.9, letterSpacing: "-0.03em", margin: 0, fontWeight: 400, color: T.ink }}>
-              Budget <span style={{ fontStyle: "italic", color: T.primary, position: "relative" }}>
-                overview
-                <div style={{ position: "absolute", bottom: 8, left: 0, right: 0, height: 4, background: "rgba(227,18,30,0.12)", borderRadius: 2, zIndex: -1 }} />
-              </span>
-            </h1>
-            <p style={{ color: T.ink2, fontSize: 18, marginTop: 24, maxWidth: 580, lineHeight: 1.6, fontWeight: 400 }}>
-              Manage quotas and assignments per fiscal year. A consolidated view to drive skills development.
-            </p>
+    <PageWrapper locked={true}>
+      <Stack gap={40} className="flex-1 overflow-hidden">
+        {/* === Pinned Header (Strict Design Standard) === */}
+        <header className="flex-none pt-2 flex items-end justify-between">
+          <div className="flex-1">
+            <Heading level={1}>
+              Budget <span className="text-[var(--accent-crimson)]">overview</span>
+            </Heading>
           </div>
-          <div style={{ display: "flex", gap: 12, flexShrink: 0 }}>
+          <div className="flex gap-12 flex-shrink-0 mb-4 pr-6">
             <StatTile label="Instances" value={instances.length} />
             <StatTile label="Quotas" value={totalQuotaAll} />
             <StatTile label="Assigned" value={totalAssignedAll} />
           </div>
-        </div>
+        </header>
 
-        {/* Budget bar */}
-        {instances.length > 0 && (
-          <BudgetBar segments={barSegments} totalBudget={totalBudgetAll} totalAssigned={totalAssignedAll} totalQuota={totalQuotaAll} />
-        )}
+        {/* === Scrollable Content Area === */}
+        <div className="flex-1 overflow-y-auto pr-6 custom-scrollbar pb-20">
+          <Stack gap={32}>
+            <Stack gap={0}>
+              {/* Cinematic Budget Analytics */}
+              {instances.length > 0 && (
+                <BudgetBar segments={barSegments} totalBudget={totalBudgetAll} totalAssigned={totalAssignedAll} totalQuota={totalQuotaAll} />
+              )}
 
-        {/* Floating toolbar */}
-        <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 0", marginBottom: 32 }}>
-          <div style={{ position: "relative", flex: 1, display: "flex", alignItems: "center" }}>
-            <Search size={18} style={{ position: "absolute", left: 14, color: T.muted, opacity: 0.6 }} />
-            <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search for a training…" style={{ width: "100%", height: 48, padding: "0 16px 0 44px", border: "1px solid rgba(0,0,0,0.06)", background: "rgba(255,255,255,0.7)", backdropFilter: "blur(8px)", borderRadius: 16, fontFamily: sans, fontSize: 14, color: T.ink, outline: "none", transition: "all 200ms" }} />
-            {search && <button onClick={() => setSearch("")} style={{ position: "absolute", right: 12, background: "none", border: "none", cursor: "pointer", color: T.muted }}><X size={16} /></button>}
-          </div>
+              {/* High-Energy Toolbar */}
+              <div className="flex items-center gap-4 py-3 sticky top-0 z-50 bg-white/70 backdrop-blur-xl rounded-[28px] border border-[var(--border)] p-3 pr-5 shadow-2xl shadow-black/5">
+                <div className="relative flex-1 group">
+                  <Search size={20} className="absolute left-5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] group-focus-within:text-[var(--accent-crimson)] transition-all duration-300" />
+                  <Input 
+                    value={search} 
+                    onChange={e => setSearch(e.target.value)} 
+                    placeholder="Search for a specific training campaign…" 
+                    className="pl-14 h-12 bg-transparent border-none focus:ring-0 text-base font-medium placeholder:text-[var(--text-muted)] placeholder:opacity-50"
+                  />
+                  {search && <button onClick={() => setSearch("")} className="absolute right-5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors"><X size={18} /></button>}
+                </div>
 
-          <div style={{ width: 1, height: 32, background: "rgba(0,0,0,0.08)", margin: "0 4px" }} />
+                <div className="w-px h-8 bg-black/5 mx-1" />
 
-          <FPills options={[{ v: "all", l: "All" }, { v: "common", l: "Common" }, { v: "specific", l: "Spec." }]} value={filterCategory} onChange={v => setFilterCategory(v as typeof filterCategory)} />
+                <div className="flex p-1 bg-[rgba(0,0,0,0.05)] rounded-2xl gap-1">
+                  {([{ v: "all", l: "All" }, { v: "common", l: "Common" }, { v: "specific", l: "Spec." }] as const).map(o => (
+                    <button 
+                      key={o.v} 
+                      onClick={() => setFilterCategory(o.v)}
+                      className={`px-6 py-2 rounded-xl text-[10px] font-black uppercase tracking-[0.15em] transition-all duration-300 ${filterCategory === o.v ? "bg-white text-[var(--text-main)] shadow-lg shadow-black/5" : "text-[var(--text-muted)] hover:text-[var(--text-main)]"}`}
+                    >
+                      {o.l}
+                    </button>
+                  ))}
+                </div>
 
-          <div style={{ width: 1, height: 32, background: "rgba(0,0,0,0.08)", margin: "0 4px" }} />
+                <div className="w-px h-8 bg-black/5 mx-1" />
 
-          <FPills options={[{ v: "all", l: "All" }, { v: "internal", l: "Int." }, { v: "external", l: "Ext." }]} value={filterType} onChange={v => setFilterType(v as typeof filterType)} />
+                <div className="flex p-1 bg-[rgba(0,0,0,0.05)] rounded-2xl gap-1">
+                  {([{ v: "all", l: "All" }, { v: "internal", l: "Int." }, { v: "external", l: "Ext." }] as const).map(o => (
+                    <button 
+                      key={o.v} 
+                      onClick={() => setFilterType(o.v)}
+                      className={`px-6 py-2 rounded-xl text-[10px] font-black uppercase tracking-[0.15em] transition-all duration-300 ${filterType === o.v ? "bg-white text-[var(--text-main)] shadow-lg shadow-black/5" : "text-[var(--text-muted)] hover:text-[var(--text-main)]"}`}
+                    >
+                      {o.l}
+                    </button>
+                  ))}
+                </div>
 
-          <div style={{ width: 1, height: 32, background: "rgba(0,0,0,0.08)", margin: "0 4px" }} />
+                <div className="w-px h-8 bg-black/5 mx-1" />
 
-          <DeptMultiSelect departments={departments} value={filterDepts} onChange={setFilterDepts} />
+                <DeptMultiSelect departments={departments} value={filterDepts} onChange={setFilterDepts} />
 
-          <div style={{ width: 1, height: 32, background: "rgba(0,0,0,0.08)", margin: "0 4px" }} />
+                <div className="w-px h-8 bg-black/5 mx-1" />
 
-          <div style={{ display: "flex", background: "rgba(0,0,0,0.04)", padding: 4, borderRadius: 14, gap: 2 }}>
-            {(["row", "card"] as const).map(mode => (
-              <button key={mode} onClick={() => setViewMode(mode)} style={{ width: 40, height: 40, borderRadius: 10, border: "none", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", background: viewMode === mode ? "#fff" : "transparent", color: viewMode === mode ? T.primary : T.muted, boxShadow: viewMode === mode ? "0 4px 10px rgba(0,0,0,0.08)" : "none", transition: "all 300ms cubic-bezier(0.34,1.56,0.64,1)" }}>
-                {mode === "row" ? <List size={18} /> : <LayoutGrid size={18} />}
-              </button>
-            ))}
-          </div>
+                <div className="flex p-1 bg-[rgba(0,0,0,0.05)] rounded-2xl gap-1">
+                  {(["row", "card"] as const).map(mode => (
+                    <button 
+                      key={mode} 
+                      onClick={() => setViewMode(mode)} 
+                      className={`w-12 h-12 rounded-xl flex items-center justify-center transition-all duration-300 ${viewMode === mode ? "bg-white text-[var(--accent-crimson)] shadow-lg shadow-black/5 scale-105" : "text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-black/5"}`}
+                    >
+                      {mode === "row" ? <List size={22} /> : <LayoutGrid size={22} />}
+                    </button>
+                  ))}
+                </div>
 
+                <PlusRotateButton primary="var(--accent-crimson)" onClick={() => setCreateOpen(true)} style={{ width: 52, height: 52, borderRadius: 20 }} />
+              </div>
+            </Stack>
 
-          <PlusRotateButton primary="#E3121E" onClick={() => setCreateOpen(true)} style={{ width: 48, height: 48, borderRadius: 18 }} />
-        </div>
-
-        {/* Row mode column headers */}
-        {viewMode === "row" && filtered.length > 0 && (
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 56px 52px 52px 100px 90px 20px", padding: "6px 24px", fontFamily: mono, fontSize: 10, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.14em", color: T.muted, marginBottom: 4 }}>
-            <div>Training</div><div style={{ textAlign: "center" }}>Year</div><div style={{ textAlign: "center" }}>Depts</div><div /><div>Budget</div><div>Assigned</div><div />
-          </div>
-        )}
-
-        {/* Instance list */}
-        {viewMode === "row" ? (
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            {filtered.map(inst => <InstRow key={inst.key} instance={inst} onClick={() => setSelectedInst(inst)} />)}
-          </div>
-        ) : (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(256px,1fr))", gap: 24 }}>
-            {filtered.map(inst => <InstCard key={inst.key} instance={inst} onClick={() => setSelectedInst(inst)} />)}
-          </div>
-        )}
-
-        {filtered.length === 0 && (
-          <div style={{ padding: "120px 20px", textAlign: "center" }}>
-            <div style={{ position: "relative", display: "inline-block", marginBottom: 24 }}>
-              <GraduationCap size={64} style={{ color: T.primary, opacity: 0.1 }} />
-              <div style={{ position: "absolute", inset: 0, background: "radial-gradient(circle, rgba(227,18,30,0.1) 0%, transparent 70%)", filter: "blur(20px)" }} />
+            {/* Cinematic Content View */}
+            <div className={viewMode === "row" ? "flex flex-col gap-4" : "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-8"}>
+              {filtered.map(inst => (
+                viewMode === "row" 
+                  ? <InstRow key={inst.key} instance={inst} onClick={() => setSelectedInst(inst)} />
+                  : <InstCard key={inst.key} instance={inst} onClick={() => setSelectedInst(inst)} />
+              ))}
             </div>
-            <h3 style={{ fontFamily: serif, fontSize: 32, color: T.ink, fontStyle: "italic", margin: "0 0 16px", fontWeight: 400 }}>
-              {search || filterCategory !== "all" || filterType !== "all" || filterDepts.length > 0 ? "No results found" : "No training instances"}
-            </h3>
-            <p style={{ color: T.muted, fontSize: 15, maxWidth: 400, margin: "0 auto 32px", lineHeight: 1.6 }}>
-              Adjust your filters or create a new instance to start planning your trainings.
-            </p>
-            {!search && filterCategory === "all" && filterType === "all" && filterDepts.length === 0 && (
-              <button onClick={() => setCreateOpen(true)} style={{ background: T.primary, color: "#fff", border: "none", padding: "14px 32px", borderRadius: 14, cursor: "pointer", fontFamily: sans, fontSize: 14, fontWeight: 700, boxShadow: `0 10px 20px ${T.primary}33`, transition: "all 200ms" }}>Create the first instance</button>
+
+            {/* Empty State (Alive) */}
+            {filtered.length === 0 && (
+              <div className="py-40 text-center animate-in fade-in zoom-in-95 duration-700">
+                <Stack gap={32}>
+                  <div className="relative inline-block mx-auto mb-4">
+                    <GraduationCap size={84} className="text-[var(--accent-crimson)] opacity-5" />
+                    <div className="absolute inset-0 bg-[radial-gradient(circle,var(--primary-soft)_0%,transparent_80%)] blur-3xl animate-pulse" />
+                  </div>
+                  <div>
+                    <Heading level={2} className="mb-4 text-[var(--text-main)]">
+                      {search || filterCategory !== "all" || filterType !== "all" || filterDepts.length > 0 ? "No active records matching filters" : "Your budget canvas is empty"}
+                    </Heading>
+                    <Text variant="muted" className="max-w-lg mx-auto opacity-60">
+                      Adjust your search parameters or initialize a new training fiscal year to start planning.
+                    </Text>
+                  </div>
+                  {!search && filterCategory === "all" && filterType === "all" && filterDepts.length === 0 && (
+                    <Button variant="primary" className="mx-auto h-14 px-10 shadow-2xl shadow-[var(--accent-crimson)]/30" onClick={() => setCreateOpen(true)}>
+                      Initialize First Instance
+                    </Button>
+                  )}
+                </Stack>
+              </div>
             )}
-          </div>
-        )}
+          </Stack>
+        </div>
 
-        {/* Detail panel */}
+        {/* Cinematic Detail Panel */}
         {selectedInst && (
-          <DetailPanel instance={selectedInst} employees={employees} histories={histories} deptMap={deptMap as Map<number | undefined, Department>} onClose={() => setSelectedInst(null)} qc={qc} onDeleteInstance={() => { setDelInstance(selectedInst); setSelectedInst(null); }} onDeleteAssign={a => setDelAssign(a)} />
+          <DetailPanel 
+            instance={selectedInst} 
+            employees={employees} 
+            histories={histories} 
+            deptMap={deptMap as Map<number | undefined, Department>} 
+            onClose={() => setSelectedInst(null)} 
+            qc={qc} 
+            onDeleteInstance={() => { setDelInstance(selectedInst); setSelectedInst(null); }} 
+            onDeleteAssign={a => setDelAssign(a)} 
+          />
         )}
 
-        {/* Create modal */}
+        {/* Management Modals */}
         {createOpen && (
-          <CreateModal card={modalCard} onCardChange={setModalCard} catalogForm={catalogForm} setCatalogForm={setCatalogForm} instanceForm={instanceForm} setInstanceForm={setInstanceForm} trainings={trainings} departments={departments} years={years} savingC={savingC} savingI={savingI} onSaveCatalog={handleCreateCatalog} onSaveInstance={handleCreateInstance} onClose={() => { setCreateOpen(false); setCatalogForm(emptyCatalog()); setInstanceForm(emptyInstance()); }} />
+          <CreateModal 
+            card={modalCard} 
+            onCardChange={setModalCard} 
+            catalogForm={catalogForm} 
+            setCatalogForm={setCatalogForm} 
+            instanceForm={instanceForm} 
+            setInstanceForm={setInstanceForm} 
+            trainings={trainings} 
+            departments={departments} 
+            years={years} 
+            savingC={savingC} 
+            savingI={savingI} 
+            onSaveCatalog={handleCreateCatalog} 
+            onSaveInstance={handleCreateInstance} 
+            onClose={() => { setCreateOpen(false); setCatalogForm(emptyCatalog()); setInstanceForm(emptyInstance()); }} 
+          />
         )}
 
-        {/* Delete dialogs */}
-        <DeleteConfirmDialog open={delInstance != null} onClose={() => setDelInstance(null)} onConfirm={handleDeleteInstance} loading={deletingInst} title="Delete instance" confirmLabel="Delete" description={`The instance « ${delInstance?.training.title} » (${delInstance?.year.value}) and all its assignments will be deleted.`} />
-        <DeleteConfirmDialog open={delAssign != null} onClose={() => setDelAssign(null)} onConfirm={handleDeleteAssign} loading={deletingA} title="Delete department" confirmLabel="Delete" description="This department assignment and its assigned employees will be deleted." />
+        <DeleteConfirmDialog 
+          open={delInstance != null} 
+          onClose={() => setDelInstance(null)} 
+          onConfirm={handleDeleteInstance} 
+          loading={deletingInst} 
+          title="Archive Instance" 
+          confirmLabel="Purge Records" 
+          description={`Caution: You are about to archive the entire training campaign « ${delInstance?.training.title} ». This will permanently dissociate all department assignments.`} 
+        />
+        
+        <DeleteConfirmDialog 
+          open={delAssign != null} 
+          onClose={() => setDelAssign(null)} 
+          onConfirm={handleDeleteAssign} 
+          loading={deletingA} 
+          title="Remove Department" 
+          confirmLabel="Remove" 
+          description="This will cancel the training assignment for the selected department and reset its allocated quota." 
+        />
 
-        <style>{`
-        @keyframes modalFadeIn { from{opacity:0;transform:scale(0.96) translateY(8px)} to{opacity:1;transform:scale(1) translateY(0)} }
-        @keyframes detailPanelIn { from{opacity:0;transform:scale(0.95) translateY(12px)} to{opacity:1;transform:scale(1) translateY(0)} }
-        @keyframes assignSectionIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
-        @keyframes legendFadeIn { from{opacity:0;transform:translateY(-4px)} to{opacity:1;transform:translateY(0)} }
-      `}</style>
-      </div>
-    </div>
+      </Stack>
+    </PageWrapper>
   );
 }
 
-// ─── micro components ─────────────────────────────────────────────────────────
+// ─── Refined Micro-Components ────────────────────────────────────────────────
 
 const StatTile: React.FC<{ label: string; value: number }> = ({ label, value }) => (
-  <div style={{ textAlign: "center", padding: "12px 20px", minWidth: 100 }}>
-    <div style={{ fontFamily: mono, fontSize: 9, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.15em", color: T.muted, marginBottom: 4 }}>{label}</div>
-    <div style={{ fontFamily: serif, fontSize: 32, color: T.ink, lineHeight: 1, fontWeight: 400 }}>{value}</div>
+  <div className="text-center px-6">
+    <Text variant="small" weight={700} className="mb-3 tracking-[0.2em] uppercase text-[var(--text-muted)] opacity-50">{label}</Text>
+    <div className="font-serif text-5xl text-[var(--text-main)] leading-none tracking-tighter">{value}</div>
   </div>
 );
 
+// ─── DetailPanel (Expanded cinematic layout) ───────────────────────────────
 
-const FPills: React.FC<{ options: { v: string; l: string }[]; value: string; onChange: (v: string) => void }> = ({ options, value, onChange }) => (
-  <div style={{ display: "flex", background: "rgba(0,0,0,0.04)", padding: 4, borderRadius: 14, gap: 2 }}>
-    {options.map(o => (
-      <button key={o.v} onClick={() => onChange(o.v)} style={{ padding: "8px 14px", borderRadius: 10, border: "none", cursor: "pointer", fontFamily: mono, fontSize: 10, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.05em", background: value === o.v ? "#fff" : "transparent", color: value === o.v ? T.primary : T.muted, boxShadow: value === o.v ? "0 4px 10px rgba(0,0,0,0.08)" : "none", transition: "all 300ms cubic-bezier(0.34,1.56,0.64,1)" }}>{o.l}</button>
-    ))}
-  </div>
-);
+interface DetailPanelProps {
+  instance: Instance; employees: Employee[]; histories: TrainingHistory[];
+  deptMap: Map<number | undefined, Department>;
+  onClose: () => void; qc: ReturnType<typeof useQueryClient>;
+  onDeleteInstance: () => void; onDeleteAssign: (a: TrainingAssignment) => void;
+}
 
-const FL: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div style={{ fontFamily: mono, fontSize: 9, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.16em", color: T.muted, marginBottom: 6 }}>{children}</div>
-);
+const DetailPanel: React.FC<DetailPanelProps> = ({ instance: inst, employees, histories, deptMap, onClose, qc, onDeleteInstance, onDeleteAssign }) => {
+  const [selAssign, setSelAssign] = useState<TrainingAssignment | null>(null);
+  const [empGradeFilter, setEmpGradeFilter] = useState<Grade | "all">("all");
+  
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", h);
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", h);
+      document.body.style.overflow = "auto";
+    };
+  }, [onClose]);
 
-const Gbtn: React.FC<{ onClick: () => void; disabled?: boolean; style?: React.CSSProperties; children: React.ReactNode }> = ({ onClick, disabled, style, children }) => (
-  <button onClick={onClick} disabled={disabled} style={{ flex: 1, height: 40, borderRadius: 10, border: `1px solid ${T.border}`, background: T.surface, cursor: disabled ? "not-allowed" : "pointer", fontFamily: sans, fontSize: 13, fontWeight: 600, color: T.ink2, opacity: disabled ? 0.5 : 1, ...style }}>{children}</button>
-);
+  const t = inst.training;
+  const pct = inst.totalQuota > 0 ? Math.round((inst.totalAssigned / inst.totalQuota) * 100) : 0;
+  const cfg = CAT_CFG[t.category as keyof typeof CAT_CFG] || CAT_CFG.common;
 
-const Pbtn: React.FC<{ onClick: () => void; disabled?: boolean; loading?: boolean; style?: React.CSSProperties; children: React.ReactNode }> = ({ onClick, disabled, loading, style, children }) => (
-  <button onClick={onClick} disabled={disabled} style={{ flex: 1.5, height: 40, borderRadius: 10, border: "none", background: disabled ? "rgba(0,0,0,0.06)" : T.primary, color: disabled ? T.muted : "#fff", cursor: disabled ? "not-allowed" : "pointer", fontFamily: sans, fontSize: 13, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, transition: "background 180ms", ...style }}>
-    {loading ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}{children}
-  </button>
-);
+  return (
+    <div className="fixed inset-0 z-[3000] flex items-center justify-center p-8">
+      <div onClick={onClose} className="absolute inset-0 bg-black/40 backdrop-blur-xl" />
+      <Card 
+        width="100%" 
+        height="100%" 
+        theme={cfg.theme} 
+        config={{ lift: 0, glow: 1, iridescence: 0.1, radius: 40 }}
+        className="relative max-w-[1280px] max-h-[90vh] shadow-[0_60px_100px_-30px_rgba(0,0,0,0.5)] flex flex-col overflow-hidden animate-in zoom-in-95 duration-500"
+      >
+        <div className="overflow-y-auto flex-1 custom-scrollbar">
+          {/* Cinematic Header Panel */}
+          <div className="p-12 border-b border-[var(--border)] bg-black/[0.02]">
+            <div className="flex items-start justify-between gap-12 mb-10">
+              <div className="flex items-start gap-8">
+                <div className="w-20 h-20 rounded-[32px] bg-white shadow-2xl flex items-center justify-center text-current" style={{ color: cfg.color }}>
+                  <GraduationCap size={42} strokeWidth={1.5} />
+                </div>
+                <div>
+                  <Text variant="small" weight={700} className="mb-3 tracking-[0.25em] uppercase opacity-40">Training Campaign Analysis</Text>
+                  <Heading level={1} className="text-6xl tracking-tight leading-none mb-6">{t.title}</Heading>
+                  <div className="flex gap-3">
+                    <Badge variant="outline" className="h-7 px-4 text-[10px] font-black uppercase tracking-widest border-current" style={{ color: cfg.color }}>{t.category}</Badge>
+                    <Badge variant="outline" className="h-7 px-4 text-[10px] font-black uppercase tracking-widest border-current" style={{ color: t.is_internal ? "var(--success)" : "var(--color-warn)" }}>{t.is_internal ? "Internal" : "External"}</Badge>
+                    {t.location && <Badge variant="outline" className="h-7 px-4 text-[10px] font-black uppercase tracking-widest bg-black/5 border-transparent"><MapPin size={12} className="mr-2 opacity-50" /> {t.location}</Badge>}
+                  </div>
+                </div>
+              </div>
+              <Button variant="ghost" onClick={onClose} className="w-14 h-14 hover:bg-black/10">
+                <X size={24} className="opacity-30" />
+              </Button>
+            </div>
+            
+            <div className="flex gap-16 items-end mt-12">
+              <div className="shrink-0"><Text variant="small" weight={700} className="mb-3 uppercase tracking-widest opacity-40">Year</Text><Text weight={700} className="font-mono text-4xl leading-none">{inst.year.value}</Text></div>
+              {inst.totalBudget > 0 && <div className="shrink-0"><Text variant="small" weight={700} className="mb-3 uppercase tracking-widest opacity-40">Budget Utilization</Text><Text weight={700} className="font-mono text-3xl leading-none">{fmt(inst.totalBudget)} <span className="text-sm opacity-30">DA</span></Text></div>}
+              <div className="shrink-0"><Text variant="small" weight={700} className="mb-3 uppercase tracking-widest opacity-40">Global Capacity</Text><Text weight={700} className="font-mono text-3xl leading-none">{inst.totalAssigned}<span className="text-lg opacity-20"> / {inst.totalQuota}</span></Text></div>
+              <div className="flex-1 pb-2">
+                <div className="flex justify-between mb-4">
+                  <Text weight={700} className="uppercase tracking-[0.2em] text-[10px] opacity-40">Consolidation Progress</Text>
+                  <Text weight={700} className="font-mono text-xl" style={{ color: cfg.color }}>{pct}%</Text>
+                </div>
+                <div className="h-3 rounded-full bg-black/5 overflow-hidden p-0.5">
+                  <div 
+                    className="h-full rounded-full transition-all duration-1500 ease-out shadow-[0_0_20px_currentcolor]"
+                    style={{ width: `${pct}%`, backgroundColor: cfg.color, color: cfg.color }} 
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
 
-const IS = (): React.CSSProperties => ({
-  width: "100%",
-  height: 40,
-  padding: "0 16px",
-  borderRadius: 12,
-  border: "1px solid rgba(0,0,0,0.06)",
-  background: "rgba(0,0,0,0.03)",
-  fontFamily: sans,
-  fontSize: 14,
-  color: T.ink,
-  outline: "none",
-  boxSizing: "border-box",
-  transition: "all 200ms ease"
-});
-const SS = (): React.CSSProperties => ({ ...IS(), appearance: "none" as const, backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")`, backgroundRepeat: "no-repeat", backgroundPosition: "right 8px center", paddingRight: 26, cursor: "pointer" });
+          {/* Cinematic Department Modules */}
+          <div className="p-12">
+            <div className="flex items-center justify-between mb-10">
+              <div className="flex items-center gap-4">
+                <div className="w-2 h-6 rounded-full bg-current opacity-20" style={{ color: cfg.color }} />
+                <Text variant="small" weight={700} className="tracking-[0.2em] uppercase opacity-40">Departmental Quotas</Text>
+              </div>
+              <TrashShakeButton 
+                label="Decommission Instance" 
+                onClick={onDeleteInstance}
+                style={{ height: 36, padding: "0 20px", borderRadius: 14, fontFamily: mono, fontSize: 10, fontWeight: 900, letterSpacing: "0.15em", textTransform: "uppercase" }}
+              />
+            </div>
+
+            <div className="flex flex-wrap gap-6">
+              {inst.assignments.map(a => {
+                const dept = deptMap.get(a.department_id);
+                const aH = histories.filter(h => h.assignment_id === a.id);
+                const quota = parseQuota(a.notes);
+                const total = qTotal(quota), assigned = aH.length;
+                const dpct = total > 0 ? Math.round((assigned / total) * 100) : 0;
+                const isSel = selAssign?.id === a.id;
+                
+                return (
+                  <Card 
+                    key={a.id} 
+                    width={260} 
+                    height={280}
+                    theme={isSel ? cfg.theme : { L: 0.98, C: 0.005, H: 250 }}
+                    config={isSel ? { glow: 1, lift: 15, scale: 1.05 } : { lift: 5, glow: 0 }}
+                    onClick={() => { setSelAssign(isSel ? null : a); setEmpGradeFilter("all"); }}
+                    className={`transition-all cursor-pointer ${isSel ? "z-10 shadow-2xl" : "opacity-80 hover:opacity-100"}`}
+                  >
+                    <div className="p-8 h-full flex flex-col box-border">
+                      <div className="flex justify-between items-start mb-6">
+                        <div className="min-w-0">
+                          <Heading level={4} className="truncate text-xl mb-1">{dept?.name ?? `#${a.department_id}`}</Heading>
+                          <Text variant="muted" weight={700} className="font-mono tracking-widest uppercase opacity-50">{a.duration_days} Days Duration</Text>
+                        </div>
+                      </div>
+
+                      <div className="flex gap-2 flex-wrap mb-8">
+                        {GRADES.map(g => {
+                          const cap = quota[g]; if (!cap) return null;
+                          const gc = GRADE_CFG[g];
+                          const cnt = aH.filter(h => employees.find(e => e.id === h.employee_id)?.grade === g).length;
+                          const isFull = cnt >= cap;
+                          return (
+                            <div key={g} className={`px-2.5 py-1 rounded-lg border flex items-center gap-1.5 transition-all ${isFull ? "shadow-sm" : "opacity-40"}`} style={{ backgroundColor: isFull ? gc.bg : "transparent", borderColor: isFull ? gc.color + "44" : "rgba(0,0,0,0.1)", color: isFull ? gc.color : "inherit" }}>
+                              {isFull && <Check size={8} />}
+                              <span className="text-[9px] font-black uppercase tracking-widest">{gc.short} {cnt}/{cap}</span>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      <div className="mt-auto">
+                        <div className="flex justify-between items-end mb-3">
+                          <Text weight={700} className="font-mono text-sm leading-none opacity-40">{assigned} / {total}</Text>
+                          <Text weight={700} className="font-mono text-base leading-none" style={{ color: dpct >= 100 ? "var(--success)" : cfg.color }}>{dpct}%</Text>
+                        </div>
+                        <div className="h-1.5 rounded-full bg-black/5 overflow-hidden">
+                          <div className="h-full transition-all duration-800 ease-out" style={{ width: `${dpct}%`, backgroundColor: dpct >= 100 ? "var(--success)" : cfg.color }} />
+                        </div>
+                      </div>
+
+                      <button 
+                        onClick={e => { e.stopPropagation(); onDeleteAssign(a); }} 
+                        className="absolute top-4 right-4 w-8 h-8 rounded-xl bg-white/50 flex items-center justify-center text-[var(--accent-crimson)] opacity-0 group-hover:opacity-100 transition-opacity hover:bg-[var(--accent-crimson)] hover:text-white"
+                      >
+                        <Trash2 size={12} />
+                      </button>
+                    </div>
+                  </Card>
+                );
+              })}
+            </div>
+
+            {selAssign && (
+              <AssignSection 
+                key={selAssign.id} 
+                assignment={inst.assignments.find(a => a.id === selAssign.id) ?? selAssign} 
+                dept={deptMap.get(selAssign.department_id)} 
+                employees={employees.filter(e => e.department_id === selAssign.department_id && e.is_active)} 
+                histories={histories.filter(h => h.assignment_id === selAssign.id)} 
+                gradeFilter={empGradeFilter} 
+                onGradeFilter={setEmpGradeFilter} 
+                qc={qc} 
+              />
+            )}
+          </div>
+        </div>
+      </Card>
+    </div>
+  );
+};
+
+// ─── CreateModal (Cinematic Form) ───────────────────────────────────────────
+
+interface CreateModalProps {
+  card: "catalog" | "instance"; onCardChange: (c: "catalog" | "instance") => void;
+  catalogForm: CatalogForm; setCatalogForm: React.Dispatch<React.SetStateAction<CatalogForm>>;
+  instanceForm: InstanceForm; setInstanceForm: React.Dispatch<React.SetStateAction<InstanceForm>>;
+  trainings: Training[]; departments: Department[]; years: Year[];
+  savingC: boolean; savingI: boolean;
+  onSaveCatalog: () => void; onSaveInstance: () => void; onClose: () => void;
+}
+
+const CreateModal: React.FC<CreateModalProps> = (p) => {
+  return (
+    <div className="fixed inset-0 z-[9000] flex items-center justify-center p-8">
+      <div onClick={p.onClose} className="absolute inset-0 bg-black/40 backdrop-blur-xl" />
+      <Card 
+        width="100%" 
+        height="100%" 
+        theme="bone"
+        config={{ radius: 40, lift: 0, glow: 1 }}
+        className="relative max-w-[880px] max-h-[80vh] shadow-[0_60px_120px_-20px_rgba(0,0,0,0.6)] flex flex-col overflow-hidden animate-in slide-in-from-bottom-8 duration-500"
+      >
+        <div className="flex items-center justify-between p-10 border-b border-[var(--border)] bg-black/[0.01]">
+          <div className="flex items-center gap-12">
+            <div className="flex items-center gap-6">
+              <div className="w-14 h-14 rounded-3xl bg-[var(--accent-crimson)] flex items-center justify-center text-white shadow-xl shadow-[var(--accent-crimson)]/20">
+                <GraduationCap size={32} strokeWidth={1.5} />
+              </div>
+              <Heading level={2} className="text-3xl tracking-tight">Campaign Creation</Heading>
+            </div>
+
+            <div className="w-px h-10 bg-black/10" />
+
+            <div className="flex p-1.5 bg-black/[0.05] rounded-3xl gap-1">
+              {(["instance", "catalog"] as const).map(mode => (
+                <button
+                  key={mode}
+                  onClick={() => p.onCardChange(mode)}
+                  className={`
+                    px-8 py-3 rounded-2xl text-[11px] font-black uppercase tracking-[0.2em] transition-all duration-300
+                    ${p.card === mode ? "bg-white text-[var(--accent-crimson)] shadow-xl shadow-black/5 scale-105" : "text-[var(--text-muted)] hover:text-[var(--text-main)]"}
+                  `}
+                >
+                  {mode === "catalog" ? "Catalog Reference" : "Active Campaign"}
+                </button>
+              ))}
+            </div>
+          </div>
+          <Button variant="ghost" onClick={p.onClose} className="w-12 h-12">
+            <X size={20} className="opacity-30" />
+          </Button>
+        </div>
+
+        <div className="p-12 flex-1 overflow-y-auto custom-scrollbar">
+          {p.card === "catalog" ? (
+            <div className="max-w-2xl mx-auto py-10">
+              <Stack gap={40}>
+                <div>
+                  <Text variant="small" weight={700} className="mb-3 uppercase tracking-widest opacity-40">Training Campaign Title</Text>
+                  <Input 
+                    autoFocus
+                    value={p.catalogForm.title}
+                    onChange={e => p.setCatalogForm(f => ({ ...f, title: e.target.value }))}
+                    placeholder="e.g. Strategic Asset Management 2026"
+                    className="text-3xl font-serif h-20 rounded-3xl bg-black/[0.02] border-transparent focus:bg-white shadow-inner focus:shadow-2xl transition-all duration-500 px-8"
+                  />
+                </div>
+                
+                <div className="grid grid-cols-2 gap-12">
+                  <div>
+                    <Text variant="small" weight={700} className="mb-4 uppercase tracking-widest opacity-40">Category Tier</Text>
+                    <div className="flex p-1.5 bg-black/[0.04] rounded-2xl gap-1">
+                      {(["common", "specific"] as const).map(cat => (
+                        <button 
+                          key={cat} 
+                          onClick={() => p.setCatalogForm(f => ({ ...f, category: cat }))}
+                          className={`flex-1 py-3.5 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] transition-all duration-300 ${p.catalogForm.category === cat ? "bg-white text-[var(--accent-crimson)] shadow-lg shadow-black/5 scale-105" : "text-[var(--text-muted)] hover:text-[var(--text-main)]"}`}
+                        >
+                          {cat}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <Text variant="small" weight={700} className="mb-4 uppercase tracking-widest opacity-40">Operational Format</Text>
+                    <div className="flex p-1.5 bg-black/[0.04] rounded-2xl gap-1">
+                      {([true, false] as const).map(internal => (
+                        <button 
+                          key={String(internal)} 
+                          onClick={() => p.setCatalogForm(f => ({ ...f, is_internal: internal }))}
+                          className={`flex-1 py-3.5 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] transition-all duration-300 ${p.catalogForm.is_internal === internal ? "bg-white text-[var(--accent-crimson)] shadow-lg shadow-black/5 scale-105" : "text-[var(--text-muted)] hover:text-[var(--text-main)]"}`}
+                        >
+                          {internal ? "Internal" : "External"}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <Text variant="small" weight={700} className="mb-3 uppercase tracking-widest opacity-40">Tactical Location (Optional)</Text>
+                  <Input 
+                    value={p.catalogForm.location}
+                    onChange={e => p.setCatalogForm(f => ({ ...f, location: e.target.value }))}
+                    placeholder="e.g. Algiers HQ · Flight Operations Center"
+                    className="h-14 rounded-2xl bg-black/[0.02] border-transparent px-6 font-bold"
+                  />
+                </div>
+
+                <div className="flex gap-6 mt-12 pt-12 border-t border-[var(--border)]">
+                  <Button variant="ghost" className="flex-1 h-16 uppercase font-black text-[11px] tracking-widest" onClick={p.onClose}>Discard Changes</Button>
+                  <Button variant="primary" className="flex-[2.5] h-16 shadow-2xl shadow-[var(--accent-crimson)]/30 text-base font-black tracking-widest" onClick={p.onSaveCatalog} disabled={!catalogValid(p.catalogForm)} isLoading={p.savingC}>
+                    Finalize Catalog Reference
+                  </Button>
+                </div>
+              </Stack>
+            </div>
+          ) : (
+            <div className="max-w-3xl mx-auto py-10">
+              <Stack gap={40}>
+                 <div className="grid grid-cols-2 gap-12">
+                   <div>
+                     <Text variant="small" weight={700} className="mb-4 uppercase tracking-widest opacity-40">Select Reference Template</Text>
+                     <Select 
+                       value={p.instanceForm.training_id}
+                       onChange={val => p.setInstanceForm(f => ({ ...f, training_id: val }))}
+                       options={p.trainings.map(t => ({ value: String(t.id), label: t.title }))}
+                       className="h-14 rounded-2xl bg-black/[0.02] border-transparent px-6 font-bold text-lg"
+                     />
+                   </div>
+                   <div>
+                     <Text variant="small" weight={700} className="mb-4 uppercase tracking-widest opacity-40">Fiscal Target Year</Text>
+                     <Select 
+                       value={p.instanceForm.year_id}
+                       onChange={val => p.setInstanceForm(f => ({ ...f, year_id: val }))}
+                       options={p.years.map(y => ({ value: String(y.id), label: String(y.value) }))}
+                       className="h-14 rounded-2xl bg-black/[0.02] border-transparent px-6 font-bold text-lg"
+                     />
+                   </div>
+                 </div>
+
+                 <div className="grid grid-cols-2 gap-12">
+                    <div>
+                      <Text variant="small" weight={700} className="mb-4 uppercase tracking-widest opacity-40">Standard Duration</Text>
+                      <div className="relative">
+                        <Input 
+                          type="number"
+                          value={p.instanceForm.duration_days}
+                          onChange={e => p.setInstanceForm(f => ({ ...f, duration_days: e.target.value }))}
+                          className="h-14 rounded-2xl bg-black/[0.02] border-transparent px-6 font-bold text-lg pr-16"
+                        />
+                        <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[11px] font-bold uppercase tracking-wider opacity-30">Days</span>
+                      </div>
+                    </div>
+                 </div>
+
+                 <div className="flex gap-6 mt-12 pt-12 border-t border-[var(--border)]">
+                  <Button variant="ghost" className="flex-1 h-16 uppercase font-black text-[11px] tracking-widest" onClick={p.onClose}>Cancel Creation</Button>
+                  <Button variant="primary" className="flex-[2.5] h-16 shadow-2xl shadow-[var(--accent-crimson)]/30 text-base font-black tracking-widest" onClick={p.onSaveInstance} disabled={!instanceValid(p.instanceForm)} isLoading={p.savingI}>
+                    Deploy Campaign Instances
+                  </Button>
+                </div>
+              </Stack>
+            </div>
+          )}
+        </div>
+      </Card>
+    </div>
+  );
+};
