@@ -117,6 +117,8 @@ fn write_routes() -> Router<AppState> {
         .route("/api/system-logs",     post(handlers::system::create_log))
         .route("/api/system-logs/:id", delete(handlers::system::delete_log))
         .route("/api/system/wipe",     post(handlers::system::wipe_db))
+        .route("/api/system/export",   get(handlers::system::export_db))
+        .route("/api/system/import",   post(handlers::system::import_db))
         // WEBAPP
         .route("/api/webapp/status", get(handlers::webapp::status))
         .route("/api/webapp/start",  post(handlers::webapp::start))

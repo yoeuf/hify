@@ -278,6 +278,45 @@ pub struct UpdateWebUserRequest {
 }
 
 // ============================================================
+// BACKUP / RESTORE
+// ============================================================
+
+/// Full web_user row used exclusively for admin backup files.
+#[derive(Debug, Serialize, Deserialize, Clone, FromRow)]
+pub struct WebUserBackup {
+    pub id: Option<i64>,
+    pub username: String,
+    pub password_hash: String,
+    pub password_plain: String,
+    pub department_id: i64,
+    pub is_active: bool,
+    pub created_at: Option<String>,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct DbBackup {
+    pub exported_at: String,
+    pub version: String,
+    pub years: Vec<Year>,
+    pub departments: Vec<Department>,
+    pub budget_profiles: Vec<BudgetProfile>,
+    pub configurations: Vec<Configuration>,
+    pub web_users: Vec<WebUserBackup>,
+    pub employees: Vec<Employee>,
+    pub trainings: Vec<Training>,
+    pub recurring_programs: Vec<RecurringProgram>,
+    pub teachers: Vec<Teacher>,
+    pub teacher_programs: Vec<TeacherProgram>,
+    pub training_assignments: Vec<TrainingAssignment>,
+    pub training_histories: Vec<TrainingHistory>,
+    pub sessions: Vec<Session>,
+    pub session_proofs: Vec<SessionProof>,
+    pub session_attendances: Vec<SessionAttendance>,
+    pub program_progress: Vec<ProgramProgress>,
+    pub system_logs: Vec<SystemLog>,
+}
+
+// ============================================================
 // UTILITY
 // ============================================================
 

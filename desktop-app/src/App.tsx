@@ -1,10 +1,11 @@
 import { BrowserRouter, Routes, Route, Navigate, Outlet, useParams, useNavigate } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Component, type ReactNode, lazy, Suspense } from "react";
+import { Component, type ReactNode, lazy, Suspense, useEffect } from "react";
 import Layout from "./components/layout/Layout";
 import { ToastProvider } from "./components/ui/toast-tsx";
 import "./App.css";
 import { useAuthStore } from "./store/auth";
+import { useSettingsStore } from "./store/settings";
 
 const NavigationHub   = lazy(() => import("./pages/dashboard/NavigationHub"));
 const Dashboard       = lazy(() => import("./pages/dashboard/Dashboard"));
@@ -21,7 +22,6 @@ const ATESessions     = lazy(() => import("./pages/ate/Sessions"));
 const ATESessionDetail = lazy(() => import("./pages/ate/SessionDetail"));
 const Realisation     = lazy(() => import("./pages/realisation/RealisationOverview"));
 const SettingsPage    = lazy(() => import("./pages/settings/Settings"));
-const UILib           = lazy(() => import("./pages/settings/UILib"));
 const ManageWebApp    = lazy(() => import("./pages/settings/ManageWebApp"));
 const BudgetProfiles  = lazy(() => import("./pages/settings/BudgetProfiles"));
 const LoginPage       = lazy(() => import("./pages/auth/LoginPage"));
@@ -36,6 +36,12 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+function LandingRoute() {
+  const landingPage = useSettingsStore(s => s.landingPage);
+  if (landingPage === "dashboard") return <Navigate to="/dashboard" replace />;
+  return <NavigationHub />;
+}
 
 function DepartmentDetailWrapper() {
   const { id } = useParams();
@@ -80,7 +86,17 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boole
 }
 
 function AppContent() {
-  const token = useAuthStore((s) => s.token);
+  const token       = useAuthStore((s) => s.token);
+  const autoRefresh = useSettingsStore((s) => s.autoRefresh);
+
+  useEffect(() => {
+    queryClient.setDefaultOptions({
+      queries: {
+        staleTime:       5 * 60 * 1000,
+        refetchInterval: autoRefresh ? 30_000 : false,
+      },
+    });
+  }, [autoRefresh]);
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -91,7 +107,7 @@ function AppContent() {
             <Route path="/preview" element={<PreviewPage />} />
 
             <Route element={token ? <Outlet /> : <Navigate to="/login" replace />}>
-              <Route path="/" element={<NavigationHub />} />
+              <Route path="/" element={<LandingRoute />} />
 
               <Route element={<Layout />}>
                 <Route path="/dashboard" element={<Dashboard />} />
@@ -108,7 +124,6 @@ function AppContent() {
                 <Route path="/ate/sessions/:id" element={<ATESessionDetail />} />
                 <Route path="/realisation" element={<Realisation />} />
                 <Route path="/settings" element={<SettingsPage />} />
-                <Route path="/settings/uilib" element={<UILib />} />
                 <Route path="/settings/webapp" element={<ManageWebApp />} />
                 <Route path="/settings/budget-profiles" element={<BudgetProfiles />} />
                 <Route path="/import" element={<DataImport />} />

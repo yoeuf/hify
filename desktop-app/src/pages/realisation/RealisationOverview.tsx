@@ -1,605 +1,634 @@
-import React, { useState, useMemo, useRef, useEffect } from "react";
+import React, { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import {
-  Building2, ChevronDown, Check, X,
-  Users, Clock, Calendar, FileSpreadsheet,
-} from "lucide-react";
-import * as XLSXStyle from "xlsx-js-style";
-import { motion, AnimatePresence } from "framer-motion";
+import { ChevronDown, GraduationCap, Building2, Calendar, TrendingUp, TrendingDown, Minus } from "lucide-react";
+import { DateInput } from "../../components/ui/DateInput";
+import { T } from "../../lib/tokens";
 import { api } from "../../lib/api";
-import { T, serif, sans, mono } from "../../lib/tokens";
-import { useToast } from "../../components/ui/toast-tsx/Toast";
-import { Button } from "@hify/ui";
-import { ExportButton } from "../../components/ui/CollectionButtons";
-import type {
-  Session,
-  RecurringProgram,
-  SessionAttendance,
-  Department,
-  Training,
-  TrainingAssignment,
-  TrainingHistory,
-  Employee,
-} from "@hify/shared";
+import type { Training, TrainingAssignment, Department } from "@hify/shared";
+import { PageWrapper } from "../../components/layout/PageWrapper";
+import { Stack } from "../../components/layout/Stack";
+import { Heading, Text } from "../../components/ui/Typography";
+import { Card } from "../../components/ui/StandardCard";
+import { Badge } from "../../components/ui/Badge";
+import { Select } from "../../components/ui/Select";
 
-// ─── types ────────────────────────────────────────────────────────────────────
+// ─── Types & constants ────────────────────────────────────────────────────────
 
-type Period = "1 Mois" | "3 Mois" | "6 Mois" | "1 An" | "Personnalisé";
+type PeriodType = "mois" | "trimestre" | "semestre" | "annee" | "custom";
+type CategoryFilter = "all" | "specific" | "common";
 
-interface RealisationRow {
-  departmentId: number;
-  departmentName: string;
-  title: string;
-  participants: number;
-  hours: number;
-  date: string;
-  cost: number;
-}
+const MOIS = [
+  "Janvier", "Février", "Mars", "Avril", "Mai", "Juin",
+  "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre",
+];
 
-// ─── helpers ──────────────────────────────────────────────────────────────────
+type PeriodGroup = { label: string; range?: string; months: number[] };
 
-const fmtDate = (iso: string) => {
-  if (!iso) return "—";
-  return new Date(iso).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric" });
+const GROUPINGS: Record<Exclude<PeriodType, "annee" | "custom">, PeriodGroup[]> = {
+  mois: MOIS.map((label, i) => ({ label, months: [i + 1] })),
+  trimestre: [
+    { label: "1er Trimestre", range: "Jan – Mar", months: [1, 2, 3] },
+    { label: "2ème Trimestre", range: "Avr – Jun", months: [4, 5, 6] },
+    { label: "3ème Trimestre", range: "Jul – Sep", months: [7, 8, 9] },
+    { label: "4ème Trimestre", range: "Oct – Déc", months: [10, 11, 12] },
+  ],
+  semestre: [
+    { label: "1er Semestre", range: "Jan – Jun", months: [1, 2, 3, 4, 5, 6] },
+    { label: "2ème Semestre", range: "Jul – Déc", months: [7, 8, 9, 10, 11, 12] },
+  ],
 };
 
-const fmtNum = (n: number) => new Intl.NumberFormat("fr-DZ").format(n);
-const fmtDA  = (n: number) => fmtNum(n) + " DA";
+const PERIOD_TABS: { value: PeriodType; label: string }[] = [
+  { value: "mois", label: "Mois" },
+  { value: "trimestre", label: "Trimestre" },
+  { value: "semestre", label: "Semestre" },
+  { value: "annee", label: "Année entière" },
+  { value: "custom", label: "Période" },
+];
 
-const getPeriodRange = (period: Period, customRange: { du: string; au: string }) => {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = now.getMonth();
-  let start = new Date(year, month, 1);
-  let end   = new Date(year, month + 1, 0);
+const fmtDA = (n: number) =>
+  new Intl.NumberFormat("fr-DZ", { maximumFractionDigits: 0 }).format(n) + " DA";
 
-  if (period === "3 Mois") {
-    const t = Math.floor(month / 3);
-    start = new Date(year, t * 3, 1);
-    end   = new Date(year, (t + 1) * 3, 0);
-  } else if (period === "6 Mois") {
-    const s = Math.floor(month / 6);
-    start = new Date(year, s * 6, 1);
-    end   = new Date(year, (s + 1) * 6, 0);
-  } else if (period === "1 An") {
-    start = new Date(year, 0, 1);
-    end   = new Date(year, 11, 31);
-  } else if (period === "Personnalisé") {
-    const [d1, m1, y1] = customRange.du.split("/").map(Number);
-    const [d2, m2, y2] = customRange.au.split("/").map(Number);
-    if (y1 && y2) { start = new Date(y1, m1 - 1, d1); end = new Date(y2, m2 - 1, d2); }
-  }
-  return { start, end };
+const assignmentInMonths = (a: TrainingAssignment, months: number[]): boolean => {
+  if (a.end_date == null) return false;
+  const endMonth = new Date(a.end_date).getMonth() + 1;
+  const pMin = Math.min(...months), pMax = Math.max(...months);
+  if (a.start_month == null) return endMonth >= pMin && endMonth <= pMax;
+  return a.start_month <= pMax && endMonth >= pMin;
 };
 
-const getPeriodLabel = (period: Period, range: { start: Date; end: Date }) => {
-  if (period === "1 Mois")  return range.start.toLocaleDateString("fr-FR", { month: "long", year: "numeric" }).toUpperCase();
-  if (period === "3 Mois")  return `T${Math.floor(range.start.getMonth() / 3) + 1} ${range.start.getFullYear()}`;
-  if (period === "6 Mois")  return `S${Math.floor(range.start.getMonth() / 6) + 1} ${range.start.getFullYear()}`;
-  if (period === "1 An")    return `ANNÉE ${range.start.getFullYear()}`;
-  return `${fmtDate(range.start.toISOString())} – ${fmtDate(range.end.toISOString())}`;
+// ─── Budget breakdown block ───────────────────────────────────────────────────
+
+// realized_frais_formation = sum of these three; don't show it as a separate row
+const COST_ITEMS = [
+  { key: "realized_cout_stage"      as const, label: "Frais de stage" },
+  { key: "realized_frais_mission"   as const, label: "Frais de mission" },
+  { key: "realized_frais_hebt_rest" as const, label: "Hébergement & rest." },
+];
+
+type BudgetNote = { label: string; detail: string; textClass: string; bgClass: string };
+
+const getBudgetNote = (pct: number): BudgetNote => {
+  if (Math.abs(pct) <= 20) return {
+    label: "Conforme",
+    detail: `${pct >= 0 ? "+" : ""}${pct.toFixed(0)}%`,
+    textClass: "text-[var(--color-ok)]",
+    bgClass:   "bg-[var(--color-ok-soft)]",
+  };
+  if (pct < -20) return {
+    label: "Bien en dessous",
+    detail: `${pct.toFixed(0)}%`,
+    textClass: "text-[#1d4ed8]",
+    bgClass:   "bg-[#eff6ff]",
+  };
+  return {
+    label: "Dépassement",
+    detail: `+${pct.toFixed(0)}%`,
+    textClass: "text-[var(--accent-crimson)]",
+    bgClass:   "bg-[var(--primary-soft)]",
+  };
 };
 
-const PERIOD_OPTS: Period[] = ["1 Mois", "3 Mois", "6 Mois", "1 An", "Personnalisé"];
-
-// ─── Training row card ────────────────────────────────────────────────────────
-
-const TrainingCard: React.FC<{ row: RealisationRow }> = ({ row }) => (
-  <div style={{
-    display: "flex", alignItems: "center", justifyContent: "space-between",
-    padding: "12px 16px", background: T.surface, border: `1px solid ${T.border}`,
-    borderRadius: 12, gap: 16,
-  }}>
-    <div style={{ display: "flex", alignItems: "center", gap: 10, flex: 1, minWidth: 0 }}>
-      <div style={{
-        width: 34, height: 34, borderRadius: 9, flexShrink: 0,
-        background: "color-mix(in srgb, var(--primary) 8%, transparent)",
-        color: T.primary,
-        display: "flex", alignItems: "center", justifyContent: "center",
-      }}>
-        <FileSpreadsheet size={16} />
-      </div>
-      <div style={{ minWidth: 0 }}>
-        <p style={{ margin: 0, fontFamily: serif, fontSize: 14, fontWeight: 600, color: T.ink, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-          {row.title}
-        </p>
-        <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 2 }}>
-          <span style={{ fontSize: 10, fontFamily: mono, color: T.muted }}>
-            <Calendar size={9} style={{ display: "inline", marginRight: 3 }} />{fmtDate(row.date)}
-          </span>
-        </div>
-      </div>
-    </div>
-
-    {/* Right: stats */}
-    <div style={{ display: "flex", alignItems: "center", gap: 1, borderRadius: 10, overflow: "hidden", border: `1px solid ${T.border}`, flexShrink: 0 }}>
-      <StatCell icon={<Users size={11} />} label="Participants" value={String(row.participants)} />
-      <StatCell icon={<Clock size={11} />} label="Heures" value={`${row.hours}h`} />
-      <StatCell icon={null} label="Coût" value={row.cost > 0 ? fmtDA(row.cost) : "0 DA"} accent={row.cost > 0} />
-    </div>
-  </div>
-);
-
-const StatCell: React.FC<{ icon: React.ReactNode; label: string; value: string; accent?: boolean }> = ({ icon, label, value, accent }) => (
-  <div style={{ padding: "8px 14px", background: T.elevated, borderRight: `1px solid ${T.border}`, textAlign: "center", minWidth: 80 }}>
-    <p style={{ margin: "0 0 2px", fontSize: 9, fontFamily: mono, fontWeight: 800, color: T.muted, textTransform: "uppercase", letterSpacing: "0.08em", display: "flex", alignItems: "center", justifyContent: "center", gap: 3 }}>
-      {icon}{label}
-    </p>
-    <p style={{ margin: 0, fontSize: 13, fontFamily: mono, fontWeight: 800, color: accent ? T.primary : T.ink }}>{value}</p>
-  </div>
-);
-
-// ─── Department block ─────────────────────────────────────────────────────────
-
-const DepartmentBlock: React.FC<{ dept: Department; rows: RealisationRow[] }> = ({ dept, rows }) => {
-  const totalP = rows.reduce((s, r) => s + r.participants, 0);
-  const totalH = rows.reduce((s, r) => s + r.hours, 0);
-  const totalC = rows.reduce((s, r) => s + r.cost, 0);
+const BudgetBlock: React.FC<{ assignment: TrainingAssignment }> = ({ assignment: a }) => {
+  const estimated      = a.budget_override;
+  const subFieldsSet   = COST_ITEMS.some(t => a[t.key] != null);
+  const hasAny         = subFieldsSet || a.realized_frais_formation != null;
+  // Use the explicit total field when available; fall back to summing sub-fields
+  const fraisFormation = a.realized_frais_formation
+    ?? COST_ITEMS.reduce((s, t) => s + (a[t.key] ?? 0), 0);
+  const variance       = estimated != null && hasAny ? fraisFormation - estimated : null;
+  const pct            = estimated != null && estimated > 0 && hasAny
+    ? ((fraisFormation - estimated) / estimated) * 100
+    : null;
+  const note = pct != null ? getBudgetNote(pct) : null;
 
   return (
-    <div>
-      {/* Dept header */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 10 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <Building2 size={13} style={{ color: T.muted }} />
-          <span style={{ fontSize: 11, fontFamily: mono, fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase", color: T.ink2 }}>
-            {dept.name}
-          </span>
-          <span style={{ fontSize: 10, fontWeight: 700, color: T.primary, background: T.elevated, padding: "1px 6px", borderRadius: 4, border: `1px solid ${T.border}` }}>
-            {rows.length}
-          </span>
-        </div>
-        {(totalP > 0 || totalH > 0) && (
-          <div style={{ display: "flex", gap: 16, fontSize: 11, fontFamily: mono, color: T.muted }}>
-            <span>{totalP} participants</span>
-            <span>{totalH}h formation</span>
-            {totalC > 0 && <span style={{ color: T.ink2, fontWeight: 700 }}>{fmtDA(totalC)}</span>}
+    <div className="shrink-0 min-w-[320px]">
+      {/* Sub-cost breakdown */}
+      <div className={`grid grid-cols-2 gap-x-6 gap-y-1 ${hasAny ? "mb-2" : ""}`}>
+        {COST_ITEMS.map(({ key, label }) => {
+          const val = a[key];
+          return (
+            <div key={key} className="flex items-center justify-between gap-2">
+              <span className="text-[10px] font-mono text-[var(--text-muted)] whitespace-nowrap">{label}</span>
+              <span className={`text-[11px] font-mono font-bold ${val != null ? "text-[var(--text-main)]" : "text-[var(--text-muted)] italic"}`}>
+                {val != null ? fmtDA(val) : "—"}
+              </span>
+            </div>
+          );
+        })}
+        {/* Frais de formation = computed total */}
+        {hasAny && (
+          <div className="col-span-2 flex items-center justify-between gap-2 pt-1.5 mt-1 border-t border-[var(--border)]">
+            <span className="text-[10px] font-mono font-bold text-[var(--text-secondary)] whitespace-nowrap">Frais de formation</span>
+            <span className="text-[11px] font-mono font-bold text-[var(--text-main)]">{fmtDA(fraisFormation)}</span>
           </div>
         )}
       </div>
 
-      {/* Rows */}
-      {rows.length === 0 ? (
-        <div style={{ paddingLeft: 20 }}>
-          <p style={{ margin: 0, color: T.muted, fontSize: 13, fontStyle: "italic", padding: "10px 16px", background: T.elevated, borderRadius: 10, border: `1px solid ${T.border}` }}>
-            Aucune formation réalisée pour cette période.
-          </p>
-        </div>
-      ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 6, paddingLeft: 20 }}>
-          {rows.map((r, i) => <TrainingCard key={i} row={r} />)}
-
-          {/* Totals */}
-          <div style={{
-            display: "flex", alignItems: "center", justifyContent: "space-between",
-            padding: "10px 16px", marginTop: 2,
-            borderRadius: 10, background: T.elevated, border: `1px solid ${T.border}`,
-          }}>
-            <span style={{ fontFamily: mono, fontSize: 11, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.08em", color: T.ink2 }}>
-              Total {dept.name}
-            </span>
-            <div style={{ display: "flex", gap: 20, fontFamily: mono, fontSize: 12, fontWeight: 800, color: T.ink }}>
-              <span>{totalP} participants</span>
-              <span>{totalH}h</span>
-              <span>{fmtDA(totalC)}</span>
+      {/* Totals + comparison */}
+      <div className={`flex items-center gap-4 flex-wrap ${hasAny ? "pt-2 border-t border-[var(--border)]" : ""}`}>
+        {estimated != null && (
+          <div className="text-right">
+            <Text variant="small">Estimé</Text>
+            <p className="text-[13px] font-mono font-bold text-[var(--text-secondary)]">{fmtDA(estimated)}</p>
+          </div>
+        )}
+        {variance != null && (
+          <div className="text-right">
+            <Text variant="small">Écart</Text>
+            <div className="flex items-center gap-1 justify-end">
+              {variance > 0
+                ? <TrendingUp size={11} className="text-[var(--accent-crimson)]" />
+                : variance < 0
+                  ? <TrendingDown size={11} className="text-[var(--color-ok)]" />
+                  : <Minus size={11} className="text-[var(--text-muted)]" />}
+              <p className={`text-[13px] font-mono font-bold ${variance > 0 ? "text-[var(--accent-crimson)]" : variance < 0 ? "text-[var(--color-ok)]" : "text-[var(--text-muted)]"}`}>
+                {variance === 0 ? "0 DA" : `${variance > 0 ? "+" : ""}${fmtDA(variance)}`}
+              </p>
             </div>
           </div>
-        </div>
-      )}
+        )}
+        {note && (
+          <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[9px] font-mono font-bold uppercase tracking-wider ${note.bgClass} ${note.textClass}`}>
+            {note.label}
+            <span className="opacity-60">{note.detail}</span>
+          </span>
+        )}
+        {!hasAny && (
+          <Text variant="muted" className="italic">Budget non saisi</Text>
+        )}
+      </div>
     </div>
+  );
+};
+
+// ─── Formation row ────────────────────────────────────────────────────────────
+
+interface RowProps {
+  assignment: TrainingAssignment;
+  training: Training;
+}
+
+const FormationRow: React.FC<RowProps> = ({ assignment: a, training: t }) => (
+  <Card variant="normal" className="border-[var(--border)]">
+    <div className="flex items-center justify-between p-4 gap-6">
+      <div className="flex items-center gap-4 flex-1 min-w-0">
+        <div className={`w-10 h-10 rounded-xl flex-shrink-0 flex items-center justify-center ${t.category === "specific" ? "bg-[var(--primary-soft)] text-[var(--accent-crimson)]" : "bg-[var(--color-ok-soft)] text-[var(--color-ok)]"}`}>
+          <GraduationCap size={18} />
+        </div>
+        <div className="min-w-0">
+          <Heading level={4} className="truncate">{t.title}</Heading>
+          <div className="flex items-center gap-2 mt-1">
+            {t.location && <Text variant="small">{t.location}</Text>}
+            {t.location && <span className="text-[var(--text-muted)] text-[10px]">·</span>}
+            <span className="text-[10px] font-mono font-bold text-[var(--text-muted)]">{a.duration_days}j</span>
+            {a.end_date && (
+              <>
+                <span className="text-[var(--text-muted)] text-[10px]">·</span>
+                <span className="text-[10px] font-mono text-[var(--text-muted)]">
+                  {a.start_month != null && `${MOIS[a.start_month - 1].slice(0, 3)} – `}
+                  {new Date(a.end_date).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" })}
+                </span>
+              </>
+            )}
+            <Badge variant={t.is_internal ? "default" : "outline"} className="ml-2">
+              {t.is_internal ? "Interne" : "Externe"}
+            </Badge>
+          </div>
+        </div>
+      </div>
+      <BudgetBlock assignment={a} />
+    </div>
+  </Card>
+);
+
+// ─── Department block ─────────────────────────────────────────────────────────
+
+interface DeptBlockProps {
+  dept: Department;
+  assignments: TrainingAssignment[];
+  trainingMap: Map<number, Training>;
+}
+
+const DepartmentBlock: React.FC<DeptBlockProps> = ({ dept, assignments, trainingMap }) => {
+  const totalEstimated = assignments.reduce((s, a) => s + (a.budget_override ?? 0), 0);
+  const totalRealized  = assignments.reduce((s, a) => s + (a.realized_budget ?? 0), 0);
+  const hasAnyRealized = assignments.some(a => a.realized_budget != null);
+
+  return (
+    <Stack gap={12}>
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <Building2 size={14} className="text-[var(--text-muted)]" />
+          <Heading level={4} className="uppercase tracking-widest text-[11px] font-bold text-[var(--text-secondary)]">
+            {dept.name}
+          </Heading>
+          <Badge variant="default" className="w-fit px-2 h-5 text-[10px]">
+            {assignments.length}
+          </Badge>
+        </div>
+        {(totalEstimated > 0 || hasAnyRealized) && (
+          <div className="flex gap-6">
+            {totalEstimated > 0 && (
+              <div className="flex gap-2 items-baseline">
+                <Text variant="small">Estimé</Text>
+                <Text weight={700} className="font-mono">{fmtDA(totalEstimated)}</Text>
+              </div>
+            )}
+            {hasAnyRealized && (
+              <div className="flex gap-2 items-baseline">
+                <Text variant="small">Réalisé</Text>
+                <Text weight={700} className="font-mono text-[var(--accent-crimson)]">{fmtDA(totalRealized)}</Text>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+      <div className="flex flex-col gap-3 pl-6 border-l border-[var(--border)]">
+        {assignments.map(a => {
+          const training = trainingMap.get(a.training_id);
+          if (!training) return null;
+          return <FormationRow key={a.id} assignment={a} training={training} />;
+        })}
+      </div>
+    </Stack>
   );
 };
 
 // ─── Summary stats bar ────────────────────────────────────────────────────────
 
-const StatBar: React.FC<{ rows: RealisationRow[]; label: string }> = ({ rows, label }) => {
-  const totalP = rows.reduce((s, r) => s + r.participants, 0);
-  const totalH = rows.reduce((s, r) => s + r.hours, 0);
-  const totalC = rows.reduce((s, r) => s + r.cost, 0);
-  const depts  = new Set(rows.map(r => r.departmentId)).size;
+const StatBar: React.FC<{ assignments: TrainingAssignment[] }> = ({ assignments }) => {
+  const totalEst = assignments.reduce((s, a) => s + (a.budget_override ?? 0), 0);
+  const completedWithReal = assignments.filter(a => a.realized_budget != null);
+  const totalReal = completedWithReal.reduce((s, a) => s + (a.realized_budget ?? 0), 0);
+  const variance = totalReal - completedWithReal.reduce((s, a) => s + (a.budget_override ?? 0), 0);
 
   return (
-    <div style={{ display: "flex", gap: 1, marginBottom: 28, background: T.border, borderRadius: 16, overflow: "hidden" }}>
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
       {[
-        { label: "Formations réalisées", value: String(rows.length),        accent: T.primary },
-        { label: "Directions concernées", value: String(depts),             accent: T.ink2    },
-        { label: "Total participants",    value: String(totalP),            accent: "#166534" },
-        { label: "Total heures",          value: `${totalH}h`,             accent: T.ink2    },
-        { label: "Coût total",            value: totalC > 0 ? fmtDA(totalC) : "—", accent: T.ink },
-      ].map(({ label: l, value, accent }) => (
-        <div key={l} style={{ flex: 1, padding: "18px 20px", background: T.surface }}>
-          <p style={{ margin: "0 0 4px", fontSize: 9, fontFamily: mono, fontWeight: 800, color: T.muted, textTransform: "uppercase", letterSpacing: "0.1em" }}>{l}</p>
-          <p style={{ margin: 0, fontSize: 18, fontFamily: mono, fontWeight: 800, color: accent }}>{value}</p>
-        </div>
+        { label: "Formations réalisées",  value: String(assignments.length),                          color: "text-[var(--accent-crimson)]" },
+        { label: "Budget estimé total",   value: totalEst > 0 ? fmtDA(totalEst) : "—",               color: "text-[var(--text-main)]"       },
+        { label: "Budget réalisé total",  value: completedWithReal.length > 0 ? fmtDA(totalReal) : "—", color: "text-[var(--color-ok)]"     },
+        {
+          label: "Écart global",
+          value: completedWithReal.length > 0 ? `${variance > 0 ? "+" : ""}${fmtDA(variance)}` : "—",
+          color: variance > 0 ? "text-[var(--accent-crimson)]" : variance < 0 ? "text-[var(--color-ok)]" : "text-[var(--text-muted)]",
+        },
+      ].map(({ label, value, color }) => (
+        <Card key={label} variant="magic">
+          <Card.Content>
+            <Stack gap={8}>
+              <Text variant="small">{label}</Text>
+              <p className={`text-2xl font-bold tracking-tight font-mono ${color}`}>{value}</p>
+            </Stack>
+          </Card.Content>
+        </Card>
       ))}
     </div>
   );
 };
 
-// ─── Main page ────────────────────────────────────────────────────────────────
+// ─── Accordion section ────────────────────────────────────────────────────────
 
-export default function RealisationPage() {
-  const toast = useToast();
-  const [period, setPeriod]           = useState<Period>("1 Mois");
-  const [customRange, setCustomRange] = useState({ du: "", au: "" });
-  const [selectedDepts, setSelectedDepts] = useState<number[]>([]);
-  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
-
-  const { data: departments = [] }  = useQuery<Department[]>({ queryKey: ["departments"],          queryFn: api.departments.list });
-  const { data: sessions = [] }     = useQuery<Session[]>({ queryKey: ["sessions"],               queryFn: api.sessions.list });
-  const { data: programs = [] }     = useQuery<RecurringProgram[]>({ queryKey: ["recurring-programs"], queryFn: api.recurringPrograms.list });
-  const { data: attendances = [] }  = useQuery<SessionAttendance[]>({ queryKey: ["session-attendances"], queryFn: api.sessionAttendances.list });
-  const { data: employees = [] }    = useQuery<Employee[]>({ queryKey: ["employees"],             queryFn: api.employees.list });
-  const { data: assignments = [] }  = useQuery<TrainingAssignment[]>({ queryKey: ["trainingAssignments"], queryFn: api.trainingAssignments.list });
-  const { data: histories = [] }    = useQuery<TrainingHistory[]>({ queryKey: ["training-histories"], queryFn: api.trainingHistories.list });
-  const { data: trainings = [], isLoading } = useQuery<Training[]>({ queryKey: ["trainings"],    queryFn: api.trainings.list });
-
-  const range       = useMemo(() => getPeriodRange(period, customRange), [period, customRange]);
-  const periodLabel = useMemo(() => getPeriodLabel(period, range), [period, range]);
-
-  const rows = useMemo(() => {
-    if (period === "Personnalisé" && (customRange.du.length < 10 || customRange.au.length < 10)) return [];
-    const result: RealisationRow[] = [];
-    const startTs = range.start.getTime();
-    const endTs   = range.end.getTime();
-    const programMap  = new Map(programs.map(p => [p.id, p]));
-    const employeeMap = new Map(employees.map(e => [e.id, e]));
-    const deptMap     = new Map(departments.map(d => [d.id, d]));
-
-    sessions.forEach(s => {
-      const sDate = new Date(s.date);
-      if (sDate.getTime() < startTs || sDate.getTime() > endTs || s.status !== "completed") return;
-      const prog = programMap.get(s.program_id);
-      if (!prog) return;
-      const sAttendances = attendances.filter(a => a.session_id === s.id && a.present);
-      const deptsInSession = new Set(sAttendances.map(a => employeeMap.get(a.employee_id)?.department_id).filter(Boolean));
-      deptsInSession.forEach(dId => {
-        const dept = deptMap.get(dId as number);
-        if (!dept) return;
-        const count = sAttendances.filter(a => employeeMap.get(a.employee_id)?.department_id === dId).length;
-        result.push({ departmentId: dId as number, departmentName: dept.name, title: prog.name, participants: count, hours: s.duration_minutes / 60, date: s.date, cost: 0 });
-      });
-    });
-
-    const trainingMap = new Map(trainings.map(t => [t.id, t]));
-    const asgnMap     = new Map(assignments.map(a => [a.id, a]));
-    histories.forEach(h => {
-      if (!h.completion_date || h.outcome !== "completed") return;
-      const hDate = new Date(h.completion_date);
-      if (hDate.getTime() < startTs || hDate.getTime() > endTs) return;
-      const asgn = asgnMap.get(h.assignment_id);
-      if (!asgn) return;
-      const tr   = trainingMap.get(asgn.training_id);
-      if (!tr) return;
-      const dept = deptMap.get(asgn.department_id);
-      if (!dept) return;
-      const existing = result.find(r => r.departmentId === asgn.department_id && r.title === tr.title && r.date === h.completion_date);
-      if (existing) { existing.participants += 1; }
-      else { result.push({ departmentId: asgn.department_id, departmentName: dept.name, title: tr.title, participants: 1, hours: asgn.duration_days * 7, date: h.completion_date, cost: asgn.budget_override || 0 }); }
-    });
-    return result;
-  }, [range, sessions, programs, attendances, employees, departments, assignments, histories, trainings, period, customRange]);
-
-  const visibleDepts = useMemo(
-    () => selectedDepts.length === 0 ? departments : departments.filter(d => selectedDepts.includes(d.id as number)),
-    [departments, selectedDepts]
-  );
-
-  const groupedData = useMemo(() => {
-    const groups: Record<number, RealisationRow[]> = {};
-    visibleDepts.forEach(d => { groups[d.id as number] = rows.filter(r => r.departmentId === d.id); });
-    return groups;
-  }, [visibleDepts, rows]);
-
-  const handleDateChange = (val: string, key: "du" | "au") => {
-    const clean = val.replace(/\D/g, "").slice(0, 8);
-    let masked = clean;
-    if (clean.length >= 4) masked = `${clean.slice(0, 2)}/${clean.slice(2, 4)}/${clean.slice(4)}`;
-    else if (clean.length >= 2) masked = `${clean.slice(0, 2)}/${clean.slice(2)}`;
-    setCustomRange(prev => ({ ...prev, [key]: masked }));
-  };
-
-  const confirmExport = () => {
-    const wb   = XLSXStyle.utils.book_new();
-    const year = new Date().getFullYear();
-    const grayFill  = { patternType: "solid", fgColor: { rgb: "D9D9D9" } };
-    const lgrayFill = { patternType: "solid", fgColor: { rgb: "EBEBEB" } };
-    const titleStyle  = { fill: grayFill,  font: { bold: true }, alignment: { horizontal: "center", vertical: "center" } };
-    const headerStyle = { fill: grayFill,  font: { bold: true }, alignment: { horizontal: "center", vertical: "center", wrapText: true } };
-    const dataGray    = { fill: lgrayFill, alignment: { horizontal: "center", vertical: "center" } };
-    const dataPlain   = { alignment: { vertical: "center" } };
-    const dataCtr     = { alignment: { horizontal: "center", vertical: "center" } };
-    const totalStyle  = { fill: grayFill,  font: { bold: true }, alignment: { vertical: "center" } };
-    const totalCtr    = { fill: grayFill,  font: { bold: true }, alignment: { horizontal: "center", vertical: "center" } };
-
-    visibleDepts.forEach(dept => {
-      const deptRows = groupedData[dept.id as number] || [];
-      const ws: Record<string, any> = {};
-      ws["A1"] = { t: "s", v: `REALISATION MENSUELLE DE FORMATION ${year}`, s: titleStyle };
-      ["B1","C1","D1","E1"].forEach(a => { ws[a] = { t: "z", s: titleStyle }; });
-      ws["A2"] = { t: "s", v: periodLabel, s: titleStyle };
-      ["B2","C2","D2","E2"].forEach(a => { ws[a] = { t: "z", s: titleStyle }; });
-      ws["A3"] = { t: "s", v: dept.name.toUpperCase(), s: titleStyle };
-      ["B3","C3","D3","E3"].forEach(a => { ws[a] = { t: "z", s: titleStyle }; });
-      ws["A4"] = { t: "s", v: "INTITULE DE FORMATION",   s: headerStyle };
-      ws["B4"] = { t: "s", v: "NOMBRE PARTICIPANTS",     s: headerStyle };
-      ws["C4"] = { t: "s", v: "NOMBRE HEURES",           s: headerStyle };
-      ws["D4"] = { t: "s", v: "DATE DE DEROULEMENT",     s: headerStyle };
-      ws["E4"] = { t: "s", v: "COUT DE LA FORMATION",    s: headerStyle };
-      deptRows.forEach((r, i) => {
-        const row = 5 + i;
-        ws[`A${row}`] = { t: "s", v: r.title,         s: dataPlain };
-        ws[`B${row}`] = { t: "n", v: r.participants,  s: dataGray  };
-        ws[`C${row}`] = { t: "n", v: r.hours,         s: dataCtr   };
-        ws[`D${row}`] = { t: "s", v: fmtDate(r.date), s: dataGray  };
-        ws[`E${row}`] = { t: "n", v: r.cost,          s: dataPlain };
-      });
-      const totalRow = 5 + deptRows.length;
-      ws[`A${totalRow}`] = { t: "s", v: "TOTAL", s: totalStyle };
-      ws[`B${totalRow}`] = { t: "n", v: deptRows.reduce((s, r) => s + r.participants, 0), s: totalCtr };
-      ws[`C${totalRow}`] = { t: "n", v: deptRows.reduce((s, r) => s + r.hours, 0), s: totalCtr };
-      ws[`D${totalRow}`] = { t: "s", v: "", s: totalStyle };
-      ws[`E${totalRow}`] = { t: "n", v: deptRows.reduce((s, r) => s + r.cost, 0), s: totalStyle };
-      ws["!ref"]    = `A1:E${totalRow}`;
-      ws["!merges"] = [{ s:{r:0,c:0}, e:{r:0,c:4} }, { s:{r:1,c:0}, e:{r:1,c:4} }, { s:{r:2,c:0}, e:{r:2,c:4} }];
-      ws["!cols"]   = [{ wch: 45 }, { wch: 20 }, { wch: 15 }, { wch: 22 }, { wch: 20 }];
-      ws["!rows"]   = [{ hpt: 20 }, { hpt: 18 }, { hpt: 18 }, { hpt: 30 }, ...Array(deptRows.length + 1).fill({ hpt: 16 })];
-      XLSXStyle.utils.book_append_sheet(wb, ws as XLSXStyle.WorkSheet, dept.name.replace(/[/\\?*[\]]/g, "").slice(0, 31));
-    });
-
-    const filename = `Realisation_${periodLabel.replace(/\s/g, "_")}.xlsx`;
-    try {
-      XLSXStyle.writeFile(wb, filename);
-      toast.success("Rapport Exporté", { description: `${filename} généré avec succès.`, kicker: "SYSTÈME" });
-    } catch (err) {
-      toast.error("Échec de l'export", { description: err instanceof Error ? err.message : "Impossible de générer le fichier Excel.", kicker: "SYSTÈME" });
-    }
-    setIsPreviewOpen(false);
-  };
-
-  return (
-    <div style={{ paddingBottom: 100 }}>
-      {/* ── Header ────────────────────────────────────────────────────────── */}
-      <div style={{ padding: "24px 0 48px" }}>
-        <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 24 }}>
-          <div>
-            <h1 style={{ fontFamily: serif, fontSize: 84, lineHeight: 0.9, letterSpacing: "-0.03em", margin: 0, fontWeight: 400, color: T.ink }}>
-              Réalisation <span style={{ fontStyle: "italic", color: T.primary }}>Mensuelle</span>
-            </h1>
-            <p style={{ color: T.ink2, fontSize: 18, marginTop: 16, maxWidth: 600, lineHeight: 1.6 }}>
-              Formations réalisées par période et par direction — suivi participants, heures et coûts.
-            </p>
-          </div>
-          <div style={{ paddingTop: 8 }}>
-            <ExportButton label="Exporter Excel" primary="#dc143c" onClick={() => setIsPreviewOpen(true)} />
-          </div>
-        </div>
-      </div>
-
-      {/* ── Filters bar ───────────────────────────────────────────────────── */}
-      <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 20, padding: "20px 24px", marginBottom: 20 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-          {/* Period tabs */}
-          <div style={{ display: "flex", background: T.elevated, padding: 4, borderRadius: 14, border: `1px solid ${T.border}`, gap: 2 }}>
-            {PERIOD_OPTS.map(p => (
-              <button key={p} onClick={() => setPeriod(p)} style={{
-                padding: "7px 16px", borderRadius: 10, border: "none", cursor: "pointer",
-                fontSize: 11, fontFamily: mono, fontWeight: 800, letterSpacing: "0.07em", textTransform: "uppercase",
-                transition: "all 180ms",
-                background: period === p ? T.primary : "transparent",
-                color:      period === p ? "#fff" : T.ink2,
-              }}>
-                {p}
-              </button>
-            ))}
-          </div>
-
-          {/* Custom date inputs */}
-          <AnimatePresence>
-            {period === "Personnalisé" && (
-              <motion.div
-                initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }}
-                style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 14px", background: T.elevated, borderRadius: 12, border: `1px solid ${T.border}` }}
-              >
-                <span style={{ fontSize: 10, fontFamily: mono, fontWeight: 700, color: T.muted, textTransform: "uppercase" }}>Du</span>
-                <input value={customRange.du} onChange={e => handleDateChange(e.target.value, "du")} placeholder="DD/MM/YYYY"
-                  style={{ padding: "6px 10px", borderRadius: 8, border: `1px solid ${T.border}`, fontFamily: mono, fontSize: 13, width: 120, outline: "none", background: "#fff" }} />
-                <span style={{ fontSize: 10, fontFamily: mono, fontWeight: 700, color: T.muted, textTransform: "uppercase" }}>Au</span>
-                <input value={customRange.au} onChange={e => handleDateChange(e.target.value, "au")} placeholder="DD/MM/YYYY"
-                  style={{ padding: "6px 10px", borderRadius: 8, border: `1px solid ${T.border}`, fontFamily: mono, fontSize: 13, width: 120, outline: "none", background: "#fff" }} />
-              </motion.div>
-            )}
-          </AnimatePresence>
-
-          {/* Dept filter */}
-          <div style={{ marginLeft: "auto" }}>
-            <DeptMultiSelect departments={departments} value={selectedDepts} onChange={setSelectedDepts} />
-          </div>
-        </div>
-
-        {/* Period label */}
-        <div style={{ marginTop: 14, paddingTop: 14, borderTop: `1px solid ${T.border}`, display: "flex", alignItems: "center", gap: 8 }}>
-          <span style={{ fontSize: 10, fontFamily: mono, fontWeight: 800, color: T.muted, textTransform: "uppercase", letterSpacing: "0.1em" }}>Période active</span>
-          <span style={{ fontSize: 11, fontFamily: mono, fontWeight: 700, color: T.primary, padding: "2px 10px", borderRadius: 6, background: "color-mix(in srgb, var(--primary) 8%, transparent)", border: `1px solid color-mix(in srgb, var(--primary) 20%, transparent)` }}>
-            {periodLabel}
-          </span>
-          <span style={{ fontSize: 11, fontFamily: mono, color: T.muted }}>
-            · {rows.length} formation{rows.length !== 1 ? "s" : ""} réalisée{rows.length !== 1 ? "s" : ""}
-          </span>
-        </div>
-      </div>
-
-      {/* ── Stat bar ──────────────────────────────────────────────────────── */}
-      {!isLoading && <StatBar rows={rows} label={periodLabel} />}
-
-      {/* ── Content ───────────────────────────────────────────────────────── */}
-      {isLoading ? (
-        <div style={{ padding: 60, textAlign: "center", color: T.muted, fontSize: 14, fontFamily: sans }}>
-          Chargement des données…
-        </div>
-      ) : (
-        <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 20, overflow: "hidden" }}>
-          {visibleDepts.map((dept, i) => {
-            const deptRows = groupedData[dept.id as number] || [];
-            return (
-              <React.Fragment key={dept.id}>
-                {i > 0 && <hr style={{ border: "none", borderTop: `1px solid ${T.border}`, margin: 0 }} />}
-                <div style={{ padding: 28 }}>
-                  <DepartmentBlock dept={dept} rows={deptRows} />
-                </div>
-              </React.Fragment>
-            );
-          })}
-          {visibleDepts.length === 0 && (
-            <div style={{ padding: 60, textAlign: "center" }}>
-              <p style={{ margin: 0, color: T.muted, fontSize: 14, fontStyle: "italic" }}>Aucune direction sélectionnée.</p>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* ── Export preview modal ──────────────────────────────────────────── */}
-      <AnimatePresence>
-        {isPreviewOpen && (
-          <div style={{ position: "fixed", inset: 0, zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
-            <motion.div
-              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-              onClick={() => setIsPreviewOpen(false)}
-              style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.4)", backdropFilter: "blur(8px)" }}
-            />
-            <motion.div
-              initial={{ opacity: 0, scale: 0.96, y: 16 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.96, y: 16 }}
-              style={{ position: "relative", width: "100%", maxWidth: 1000, maxHeight: "85vh", background: "#fff", borderRadius: 32, overflow: "hidden", display: "flex", flexDirection: "column", boxShadow: "0 24px 64px rgba(0,0,0,0.2)", border: `1px solid ${T.border}` }}
-            >
-              {/* Modal header */}
-              <div style={{ padding: "28px 36px", borderBottom: `1px solid ${T.border}`, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <div>
-                  <h3 style={{ fontFamily: serif, fontSize: 28, margin: 0, color: T.ink }}>Aperçu de l'export</h3>
-                  <p style={{ margin: "4px 0 0", color: T.muted, fontSize: 13, fontFamily: sans }}>
-                    Vérifiez les données avant de générer le fichier Excel — <strong style={{ color: T.primary }}>{periodLabel}</strong>
-                  </p>
-                </div>
-                <button onClick={() => setIsPreviewOpen(false)} style={{ background: T.elevated, border: `1px solid ${T.border}`, borderRadius: "50%", width: 40, height: 40, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: T.muted }}>
-                  <X size={18} />
-                </button>
-              </div>
-
-              {/* Modal body */}
-              <div style={{ padding: 32, overflowY: "auto", background: "#f9fafb", flex: 1 }}>
-                <div style={{ background: "#fff", borderRadius: 16, border: `1px solid ${T.border}`, overflow: "hidden" }}>
-                  <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
-                    <thead style={{ background: "#f3f4f6" }}>
-                      <tr>
-                        <Th>Formation</Th>
-                        <Th align="center">Part.</Th>
-                        <Th align="center">Heures</Th>
-                        <Th align="center">Date</Th>
-                        <Th align="right">Coût</Th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {visibleDepts.map(dept => {
-                        const deptRows = groupedData[dept.id as number] || [];
-                        return (
-                          <React.Fragment key={dept.id}>
-                            <tr style={{ background: "rgba(0,0,0,0.02)" }}>
-                              <td colSpan={5} style={{ padding: "10px 20px", fontWeight: 800, fontSize: 11, fontFamily: mono, color: T.muted, textTransform: "uppercase", letterSpacing: "0.06em" }}>
-                                {dept.name}
-                              </td>
-                            </tr>
-                            {deptRows.length === 0 ? (
-                              <tr><td colSpan={5} style={{ padding: "10px 20px", color: T.muted, fontStyle: "italic", fontFamily: sans, fontSize: 12 }}>Aucune donnée</td></tr>
-                            ) : deptRows.map((r, i) => (
-                              <tr key={i} style={{ borderBottom: `1px solid ${T.border}22` }}>
-                                <Td>{r.title}</Td>
-                                <Td align="center">{r.participants}</Td>
-                                <Td align="center">{r.hours}h</Td>
-                                <Td align="center">{fmtDate(r.date)}</Td>
-                                <Td align="right">{fmtNum(r.cost)} DA</Td>
-                              </tr>
-                            ))}
-                          </React.Fragment>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-
-              {/* Modal footer */}
-              <div style={{ padding: "20px 36px", borderTop: `1px solid ${T.border}`, display: "flex", justifyContent: "flex-end", gap: 12, background: "#fff" }}>
-                <Button variant="secondary" onClick={() => setIsPreviewOpen(false)}>Annuler</Button>
-                <ExportButton label="Confirmer & Générer Excel" primary="#dc143c" onClick={confirmExport} />
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-    </div>
-  );
+interface AccordionProps {
+  group: PeriodGroup;
+  assignments: TrainingAssignment[];
+  departments: Department[];
+  trainingMap: Map<number, Training>;
+  isExpanded: boolean;
+  onToggle: () => void;
 }
 
-// ─── DeptMultiSelect ──────────────────────────────────────────────────────────
+const AccordionSection: React.FC<AccordionProps> = ({ group, assignments, departments, trainingMap, isExpanded, onToggle }) => {
+  const byDept = useMemo(() => {
+    const map = new Map<number, TrainingAssignment[]>();
+    for (const a of assignments) {
+      if (!map.has(a.department_id)) map.set(a.department_id, []);
+      map.get(a.department_id)!.push(a);
+    }
+    return map;
+  }, [assignments]);
 
-const DeptMultiSelect: React.FC<{ departments: Department[]; value: number[]; onChange: (v: number[]) => void }> = ({ departments, value, onChange }) => {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const h = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
-    document.addEventListener("mousedown", h);
-    return () => document.removeEventListener("mousedown", h);
-  }, [open]);
+  const totalEst = assignments.reduce((s, a) => s + (a.budget_override ?? 0), 0);
+  const completedWithReal = assignments.filter(a => a.realized_budget != null);
+  const totalReal = completedWithReal.reduce((s, a) => s + (a.realized_budget ?? 0), 0);
 
   return (
-    <div ref={ref} style={{ position: "relative", flexShrink: 0 }}>
-      <button onClick={() => setOpen(o => !o)} style={{
-        display: "flex", alignItems: "center", gap: 8, padding: "7px 16px", borderRadius: 10,
-        border: `1px solid ${value.length > 0 ? T.primary + "44" : T.border}`,
-        background: value.length > 0 ? "color-mix(in srgb, var(--primary) 6%, transparent)" : "transparent",
-        cursor: "pointer", fontFamily: mono, fontSize: 11, fontWeight: 800,
-        color: value.length > 0 ? T.primary : T.ink2,
-        textTransform: "uppercase", letterSpacing: "0.07em", transition: "all 180ms",
-      }}>
-        <Building2 size={13} />
-        {value.length === 0 ? "Toutes les directions" : `${value.length} direction${value.length > 1 ? "s" : ""}`}
-        <ChevronDown size={12} style={{ transform: open ? "rotate(180deg)" : "none", transition: "transform 250ms" }} />
-      </button>
-      {open && (
-        <div style={{ position: "absolute", top: "calc(100% + 6px)", right: 0, zIndex: 100, background: "#fff", border: `1px solid ${T.border}`, borderRadius: 14, padding: 8, minWidth: 240, maxHeight: 320, overflowY: "auto", boxShadow: "0 12px 32px rgba(0,0,0,0.12)" }}>
-          {value.length > 0 && (
-            <button onClick={() => onChange([])} style={{ width: "100%", padding: "7px 12px", marginBottom: 6, borderRadius: 8, border: "none", background: "color-mix(in srgb, var(--primary) 8%, transparent)", color: T.primary, cursor: "pointer", fontFamily: mono, fontSize: 10, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.08em", textAlign: "left" }}>
-              Tout déselectionner
-            </button>
+    <Card variant="normal" className={`transition-all duration-300 ${isExpanded ? "border-[var(--accent-crimson)]" : ""}`}>
+      <div
+        onClick={onToggle}
+        className={`flex items-center justify-between p-5 cursor-pointer select-none transition-colors duration-200 ${isExpanded ? "bg-[var(--bg-elevated)]" : ""}`}
+      >
+        <div className="flex items-center gap-4">
+          <div className={`w-11 h-11 rounded-xl flex items-center justify-center transition-all duration-300 ${isExpanded ? "bg-[var(--accent-crimson)] text-white" : "bg-[var(--bg-elevated)] text-[var(--text-muted)]"}`}>
+            <Calendar size={20} />
+          </div>
+          <Stack gap={4}>
+            <Heading level={3}>{group.label}</Heading>
+            {group.range && <Text variant="small">{group.range}</Text>}
+          </Stack>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <div className="flex gap-2 mr-4">
+            <span className="px-3 py-1 rounded-lg text-[11px] font-bold font-mono bg-white border border-[var(--border)] text-[var(--text-main)]">
+              {assignments.length} formations
+            </span>
+            {totalEst > 0 && (
+              <span className="px-3 py-1 rounded-lg text-[11px] font-bold font-mono bg-white border border-[var(--border)] text-[var(--text-main)]">
+                Est. {fmtDA(totalEst)}
+              </span>
+            )}
+            {completedWithReal.length > 0 && (
+              <span className="px-3 py-1 rounded-lg text-[11px] font-bold font-mono bg-[var(--color-ok-soft)] text-[var(--color-ok)]">
+                Réal. {fmtDA(totalReal)}
+              </span>
+            )}
+          </div>
+          <div className={`w-9 h-9 rounded-lg flex items-center justify-center transition-all duration-300 border ${isExpanded ? "bg-[var(--accent-crimson)] border-[var(--accent-crimson)] text-white rotate-180" : "bg-white border-[var(--border)] text-[var(--text-muted)]"}`}>
+            <ChevronDown size={18} />
+          </div>
+        </div>
+      </div>
+
+      {isExpanded && (
+        <div className="p-6 border-t border-[var(--border)] bg-white animate-in slide-in-from-top-2 duration-300">
+          {assignments.length === 0 ? (
+            <Text variant="muted" className="text-center italic py-4">
+              Aucune formation réalisée pour cette période.
+            </Text>
+          ) : (
+            <Stack gap={24}>
+              {departments.filter(d => byDept.has(d.id!)).map((dept, i) => (
+                <Stack key={dept.id} gap={24}>
+                  {i > 0 && <hr className="border-t border-[var(--border)]" />}
+                  <DepartmentBlock dept={dept} assignments={byDept.get(dept.id!)!} trainingMap={trainingMap} />
+                </Stack>
+              ))}
+            </Stack>
           )}
-          {departments.map(d => {
-            const checked = value.includes(d.id as number);
-            return (
-              <label key={d.id} onClick={() => onChange(checked ? value.filter(v => v !== d.id) : [...value, d.id as number])}
-                style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 12px", borderRadius: 8, cursor: "pointer", background: checked ? "color-mix(in srgb, var(--primary) 5%, transparent)" : "transparent", transition: "background 140ms" }}>
-                <div style={{ width: 18, height: 18, borderRadius: 5, flexShrink: 0, border: `1.5px solid ${checked ? T.primary : T.border}`, background: checked ? T.primary : "transparent", display: "flex", alignItems: "center", justifyContent: "center", transition: "all 140ms" }}>
-                  {checked && <Check size={11} color="#fff" />}
-                </div>
-                <span style={{ fontFamily: sans, fontSize: 13, color: T.ink }}>{d.name}</span>
-              </label>
-            );
-          })}
         </div>
       )}
-    </div>
+    </Card>
   );
 };
 
-// ─── tiny table helpers ───────────────────────────────────────────────────────
+// ─── Flat view (annee / custom) ───────────────────────────────────────────────
 
-const Th: React.FC<{ children: React.ReactNode; align?: "left" | "center" | "right" }> = ({ children, align = "left" }) => (
-  <th style={{ padding: "14px 20px", textAlign: align, fontFamily: mono, fontSize: 10, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.1em", color: T.muted }}>
-    {children}
-  </th>
-);
+interface FlatViewProps {
+  assignments: TrainingAssignment[];
+  departments: Department[];
+  trainingMap: Map<number, Training>;
+  fromDate?: string; // YYYY-MM-DD
+  toDate?: string;   // YYYY-MM-DD
+}
 
-const Td: React.FC<{ children: React.ReactNode; align?: "left" | "center" | "right" }> = ({ children, align = "left" }) => (
-  <td style={{ padding: "11px 20px", textAlign: align, fontFamily: sans, fontSize: 13, color: T.ink }}>
-    {children}
-  </td>
-);
+const FlatView: React.FC<FlatViewProps> = ({ assignments, departments, trainingMap, fromDate, toDate }) => {
+  const filtered = useMemo(() => {
+    if (!fromDate || !toDate) return assignments;
+    const from = new Date(fromDate).getTime();
+    const to   = new Date(toDate).getTime();
+    return assignments.filter(a => {
+      const end = new Date(a.end_date!).getTime();
+      return end >= from && end <= to;
+    });
+  }, [assignments, fromDate, toDate]);
+
+  const byMonth = useMemo(() => {
+    const map = new Map<number | null, TrainingAssignment[]>();
+    map.set(null, []);
+    for (let m = 1; m <= 12; m++) map.set(m, []);
+    for (const a of filtered) {
+      const key = a.start_month ?? null;
+      map.get(key)!.push(a);
+    }
+    return map;
+  }, [filtered]);
+
+  const months = useMemo(() => {
+    const result: (number | null)[] = [];
+    for (let m = 1; m <= 12; m++) if ((byMonth.get(m)?.length ?? 0) > 0) result.push(m);
+    if ((byMonth.get(null)?.length ?? 0) > 0) result.push(null);
+    return result;
+  }, [byMonth]);
+
+  if (months.length === 0) {
+    return (
+      <Card variant="normal" className="p-10 text-center">
+        <Text variant="muted" className="italic">Aucune formation réalisée pour cette période.</Text>
+      </Card>
+    );
+  }
+
+  return (
+    <Card variant="normal" className="">
+      <Stack gap={0}>
+        {months.map((month, idx) => {
+          const monthAssignments = byMonth.get(month)!;
+          const byDept = new Map<number, TrainingAssignment[]>();
+          for (const a of monthAssignments) {
+            if (!byDept.has(a.department_id)) byDept.set(a.department_id, []);
+            byDept.get(a.department_id)!.push(a);
+          }
+          return (
+            <div key={month ?? "null"} className={`p-8 ${idx > 0 ? "border-t border-[var(--border)]" : ""}`}>
+              <div className="flex items-center gap-4 mb-6">
+                <Heading level={3} className={month ? "text-[var(--accent-crimson)]" : "text-[var(--text-muted)]"}>
+                  {month ? MOIS[month - 1] : "Non planifié"}
+                </Heading>
+                <Badge variant="default">
+                  {monthAssignments.length} formations
+                </Badge>
+              </div>
+              <Stack gap={24}>
+                {departments.filter(d => byDept.has(d.id!)).map((dept, i) => (
+                  <Stack key={dept.id} gap={24}>
+                    {i > 0 && <hr className="border-t border-dashed border-[var(--border)]" />}
+                    <DepartmentBlock dept={dept} assignments={byDept.get(dept.id!)!} trainingMap={trainingMap} />
+                  </Stack>
+                ))}
+              </Stack>
+            </div>
+          );
+        })}
+      </Stack>
+    </Card>
+  );
+};
+
+// ─── Main page ────────────────────────────────────────────────────────────────
+
+const RealisationPage: React.FC = () => {
+  const [period, setPeriod]               = useState<PeriodType>("mois");
+  const [category, setCategory]           = useState<CategoryFilter>("all");
+  const [selectedYearId, setSelectedYearId] = useState<number | null>(null);
+  const [expandedSections, setExpandedSections] = useState<Set<number>>(new Set());
+  const [fromDate, setFromDate]           = useState<string>("");
+  const [toDate, setToDate]               = useState<string>("");
+
+  const { data: years       = [] } = useQuery({ queryKey: ["years"],               queryFn: api.years.list });
+  const { data: departments = [] } = useQuery({ queryKey: ["departments"],          queryFn: api.departments.list });
+  const { data: trainings   = [] } = useQuery({ queryKey: ["trainings"],            queryFn: api.trainings.list });
+  const { data: assignments = [], isLoading } = useQuery({ queryKey: ["trainingAssignments"], queryFn: api.trainingAssignments.list });
+
+  const activeYearId = useMemo(() => {
+    if (selectedYearId != null) return selectedYearId;
+    const cur = new Date().getFullYear();
+    return (years.find(y => y.value === cur) ?? years[0])?.id ?? null;
+  }, [selectedYearId, years]);
+
+  const trainingMap = useMemo(() => new Map(trainings.map(t => [t.id!, t])), [trainings]);
+
+  // Only assignments with a recorded end_date
+  const baseAssignments = useMemo(() => {
+    return assignments.filter(a => {
+      if (a.end_date == null) return false;
+      // In custom mode the date pickers cover the range, so skip year_id filtering
+      if (period !== "custom" && activeYearId != null && a.year_id !== activeYearId) return false;
+      if (category === "all") return true;
+      const t = trainingMap.get(a.training_id);
+      return t?.category === (category === "specific" ? "specific" : "common");
+    });
+  }, [assignments, activeYearId, category, trainingMap, period]);
+
+  const toggleSection = (idx: number) => {
+    setExpandedSections(prev => {
+      const next = new Set(prev);
+      if (next.has(idx)) next.delete(idx); else next.add(idx);
+      return next;
+    });
+  };
+
+  const switchPeriod = (p: PeriodType) => { setPeriod(p); setExpandedSections(new Set()); };
+
+  const CATEGORY_TABS: { value: CategoryFilter; label: string }[] = [
+    { value: "all",      label: "Toutes"     },
+    { value: "specific", label: "Spécifique" },
+    { value: "common",   label: "Commune"    },
+  ];
+
+  return (
+    <PageWrapper locked={true}>
+      <Stack gap={40} className="flex-1 overflow-hidden">
+        {/* Header */}
+        <header className="flex-none">
+          <Heading level={1}>
+            Réalisation <span className="text-[var(--accent-crimson)]">Mensuelle</span>
+          </Heading>
+        </header>
+
+        {/* Viewport-locked content */}
+        <div className="flex-1 overflow-y-auto pr-4 custom-scrollbar">
+          <Stack gap={24}>
+            {/* ── Filters ─────────────────────────────────────────────────────── */}
+            {/* Plain div instead of Card so the date-picker popup is never clipped */}
+            <div style={{ borderRadius: "var(--radius-main)", background: "var(--bg-card)", border: "1px solid var(--border)", boxShadow: "var(--shadow-sm)", padding: "20px 24px" }}>
+                <div className="flex items-center gap-6 flex-wrap">
+                  {/* Period tabs */}
+                  <div className="flex bg-[var(--bg-elevated)] p-1 rounded-[14px] border border-[var(--border)] gap-1">
+                    {PERIOD_TABS.map(tab => (
+                      <button
+                        key={tab.value}
+                        onClick={() => switchPeriod(tab.value)}
+                        className={`
+                          px-4 py-1.5 rounded-xl text-[11px] font-bold uppercase tracking-widest transition-all duration-200
+                          ${period === tab.value ? "bg-[var(--accent-crimson)] text-white" : "text-[var(--text-muted)] hover:bg-[var(--bg-hover)]"}
+                        `}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Year select — hidden in custom mode since the date pickers cover year too */}
+                  {period !== "custom" && (
+                    <div className="flex items-center gap-3">
+                      <Calendar size={14} className="text-[var(--text-muted)]" />
+                      <Select
+                        value={activeYearId ?? ""}
+                        onChange={(val) => setSelectedYearId(Number(val))}
+                        className="min-w-[120px]"
+                        options={years.map(y => ({ value: y.id, label: String(y.value) }))}
+                      />
+                    </div>
+                  )}
+
+                  {/* Custom date range */}
+                  {period === "custom" && (
+                    <div className="flex items-center gap-3">
+                      <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase">Du</span>
+                      <DateInput value={fromDate} onChange={setFromDate} />
+                      <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase">Au</span>
+                      <DateInput value={toDate} onChange={setToDate} />
+                    </div>
+                  )}
+                </div>
+
+                {/* Category tabs */}
+                <div className="flex items-center gap-4 mt-6 pt-6 border-t border-[var(--border)]">
+                  <Text variant="small">Type</Text>
+                  <div className="flex gap-2">
+                    {CATEGORY_TABS.map(tab => (
+                      <button
+                        key={tab.value}
+                        onClick={() => setCategory(tab.value)}
+                        className={`
+                          px-4 py-1.5 rounded-xl text-[11px] font-bold uppercase tracking-widest transition-all duration-200 border
+                          ${category === tab.value
+                            ? "bg-[var(--bg-elevated)] border-[var(--accent-crimson)] text-[var(--accent-crimson)]"
+                            : "border-[var(--border)] text-[var(--text-muted)] hover:border-[var(--text-muted)]"}
+                        `}
+                      >
+                        {tab.label}
+                        {category === tab.value && (
+                          <span className="ml-2 opacity-60">({baseAssignments.length})</span>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+            </div>
+
+            {/* ── Summary stats ────────────────────────────────────────────────── */}
+            {!isLoading && <StatBar assignments={baseAssignments} />}
+
+            {/* ── Formations ───────────────────────────────────────────────────── */}
+            {isLoading ? (
+              <Card variant="normal" className="p-10 text-center">
+                <Text variant="muted">Chargement des données…</Text>
+              </Card>
+            ) : period === "annee" || period === "custom" ? (
+              <FlatView
+                assignments={baseAssignments}
+                departments={departments}
+                trainingMap={trainingMap}
+                fromDate={period === "custom" ? fromDate : undefined}
+                toDate={period === "custom" ? toDate : undefined}
+              />
+            ) : (
+              <Stack gap={12}>
+                {GROUPINGS[period].map((group, idx) => {
+                  const groupAssignments = baseAssignments.filter(a => assignmentInMonths(a, group.months));
+                  return (
+                    <AccordionSection
+                      key={idx}
+                      group={group}
+                      assignments={groupAssignments}
+                      departments={departments}
+                      trainingMap={trainingMap}
+                      isExpanded={expandedSections.has(idx)}
+                      onToggle={() => toggleSection(idx)}
+                    />
+                  );
+                })}
+              </Stack>
+            )}
+          </Stack>
+        </div>
+      </Stack>
+    </PageWrapper>
+  );
+};
+
+export default RealisationPage;

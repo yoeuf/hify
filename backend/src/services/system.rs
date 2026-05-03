@@ -1,6 +1,13 @@
 use sqlx::SqlitePool;
-use crate::db::models::SystemLog;
+use crate::db::models::{
+    SystemLog, DbBackup, WebUserBackup,
+    Year, Department, BudgetProfile, Configuration,
+    Employee, Training, RecurringProgram, Teacher, TeacherProgram,
+    TrainingAssignment, TrainingHistory,
+    Session, SessionProof, SessionAttendance, ProgramProgress,
+};
 use anyhow::Result;
+use chrono::Utc;
 
 pub async fn list_logs(pool: &SqlitePool) -> Result<Vec<SystemLog>> {
     Ok(sqlx::query_as::<_, SystemLog>("SELECT * FROM system_logs").fetch_all(pool).await?)
@@ -42,6 +49,123 @@ pub async fn wipe_db(pool: &SqlitePool) -> Result<()> {
     sqlx::query("DELETE FROM web_users").execute(&mut *tx).await?;
     sqlx::query("DELETE FROM departments").execute(&mut *tx).await?;
     sqlx::query("DELETE FROM years").execute(&mut *tx).await?;
+
+    tx.commit().await?;
+    Ok(())
+}
+
+pub async fn export_db(pool: &SqlitePool) -> Result<DbBackup> {
+    Ok(DbBackup {
+        exported_at: Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string(),
+        version: "1".to_string(),
+        years:               sqlx::query_as::<_, Year>              ("SELECT * FROM years")               .fetch_all(pool).await?,
+        departments:         sqlx::query_as::<_, Department>        ("SELECT * FROM departments")          .fetch_all(pool).await?,
+        budget_profiles:     sqlx::query_as::<_, BudgetProfile>     ("SELECT * FROM budget_profiles")      .fetch_all(pool).await?,
+        configurations:      sqlx::query_as::<_, Configuration>     ("SELECT * FROM configurations")       .fetch_all(pool).await?,
+        web_users:           sqlx::query_as::<_, WebUserBackup>     ("SELECT id, username, password_hash, password_plain, department_id, is_active, created_at FROM web_users") .fetch_all(pool).await?,
+        employees:           sqlx::query_as::<_, Employee>          ("SELECT * FROM employees")            .fetch_all(pool).await?,
+        trainings:           sqlx::query_as::<_, Training>          ("SELECT * FROM trainings")            .fetch_all(pool).await?,
+        recurring_programs:  sqlx::query_as::<_, RecurringProgram>  ("SELECT * FROM recurring_programs")   .fetch_all(pool).await?,
+        teachers:            sqlx::query_as::<_, Teacher>           ("SELECT * FROM teachers")             .fetch_all(pool).await?,
+        teacher_programs:    sqlx::query_as::<_, TeacherProgram>    ("SELECT * FROM teacher_programs")     .fetch_all(pool).await?,
+        training_assignments:sqlx::query_as::<_, TrainingAssignment>("SELECT id, training_id, department_id, year_id, duration_days, status, is_reallocated, budget_override, notes, start_month, end_date, realized_budget, realized_cout_stage, realized_frais_mission, realized_frais_hebt_rest, realized_frais_formation FROM training_assignments").fetch_all(pool).await?,
+        training_histories:  sqlx::query_as::<_, TrainingHistory>   ("SELECT * FROM training_histories")   .fetch_all(pool).await?,
+        sessions:            sqlx::query_as::<_, Session>           ("SELECT * FROM sessions")             .fetch_all(pool).await?,
+        session_proofs:      sqlx::query_as::<_, SessionProof>      ("SELECT * FROM session_proofs")       .fetch_all(pool).await?,
+        session_attendances: sqlx::query_as::<_, SessionAttendance> ("SELECT * FROM session_attendances")  .fetch_all(pool).await?,
+        program_progress:    sqlx::query_as::<_, ProgramProgress>   ("SELECT * FROM program_progress")     .fetch_all(pool).await?,
+        system_logs:         sqlx::query_as::<_, SystemLog>         ("SELECT * FROM system_logs")          .fetch_all(pool).await?,
+    })
+}
+
+pub async fn import_db(pool: &SqlitePool, backup: DbBackup) -> Result<()> {
+    // Wipe first (uses its own transaction)
+    wipe_db(pool).await?;
+
+    // Insert everything in FK dependency order with explicit IDs
+    let mut tx = pool.begin().await?;
+
+    for r in &backup.years {
+        sqlx::query("INSERT INTO years (id, value) VALUES (?, ?)")
+            .bind(r.id).bind(r.value).execute(&mut *tx).await?;
+    }
+    for r in &backup.departments {
+        sqlx::query("INSERT INTO departments (id, name) VALUES (?, ?)")
+            .bind(r.id).bind(&r.name).execute(&mut *tx).await?;
+    }
+    for r in &backup.budget_profiles {
+        sqlx::query("INSERT INTO budget_profiles (id, name, mission_fee, transport_fee, max_days, mission_per_night, transport_per_night) VALUES (?, ?, ?, ?, ?, ?, ?)")
+            .bind(r.id).bind(&r.name).bind(r.mission_fee).bind(r.transport_fee).bind(r.max_days).bind(r.mission_per_night).bind(r.transport_per_night)
+            .execute(&mut *tx).await?;
+    }
+    for r in &backup.configurations {
+        sqlx::query("INSERT INTO configurations (id, key, value) VALUES (?, ?, ?)")
+            .bind(r.id).bind(&r.key).bind(&r.value).execute(&mut *tx).await?;
+    }
+    for r in &backup.web_users {
+        sqlx::query("INSERT INTO web_users (id, username, password_hash, password_plain, department_id, is_active, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
+            .bind(r.id).bind(&r.username).bind(&r.password_hash).bind(&r.password_plain).bind(r.department_id).bind(r.is_active).bind(&r.created_at)
+            .execute(&mut *tx).await?;
+    }
+    for r in &backup.employees {
+        sqlx::query("INSERT INTO employees (id, name, speciality, grade, department_id, budget_profile_id, ate_status, is_active, start_date, sub_department, metadata) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+            .bind(r.id).bind(&r.name).bind(&r.speciality).bind(&r.grade).bind(r.department_id).bind(r.budget_profile_id).bind(&r.ate_status).bind(r.is_active).bind(&r.start_date).bind(&r.sub_department).bind(&r.metadata)
+            .execute(&mut *tx).await?;
+    }
+    for r in &backup.trainings {
+        sqlx::query("INSERT INTO trainings (id, title, location, category, is_internal) VALUES (?, ?, ?, ?, ?)")
+            .bind(r.id).bind(&r.title).bind(&r.location).bind(&r.category).bind(r.is_internal)
+            .execute(&mut *tx).await?;
+    }
+    for r in &backup.recurring_programs {
+        sqlx::query("INSERT INTO recurring_programs (id, name, target_group, hours, recurrence_months) VALUES (?, ?, ?, ?, ?)")
+            .bind(r.id).bind(&r.name).bind(&r.target_group).bind(r.hours).bind(r.recurrence_months)
+            .execute(&mut *tx).await?;
+    }
+    for r in &backup.teachers {
+        sqlx::query("INSERT INTO teachers (id, name, email, phone, is_external, employee_id, is_active) VALUES (?, ?, ?, ?, ?, ?, ?)")
+            .bind(r.id).bind(&r.name).bind(&r.email).bind(&r.phone).bind(r.is_external).bind(r.employee_id).bind(r.is_active)
+            .execute(&mut *tx).await?;
+    }
+    for r in &backup.teacher_programs {
+        sqlx::query("INSERT INTO teacher_programs (id, teacher_id, program_id) VALUES (?, ?, ?)")
+            .bind(r.id).bind(r.teacher_id).bind(r.program_id).execute(&mut *tx).await?;
+    }
+    for r in &backup.training_assignments {
+        sqlx::query("INSERT INTO training_assignments (id, training_id, department_id, year_id, duration_days, status, is_reallocated, budget_override, notes, start_month, end_date, realized_budget, realized_cout_stage, realized_frais_mission, realized_frais_hebt_rest, realized_frais_formation) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+            .bind(r.id).bind(r.training_id).bind(r.department_id).bind(r.year_id).bind(r.duration_days).bind(&r.status).bind(r.is_reallocated).bind(r.budget_override).bind(&r.notes).bind(r.start_month).bind(&r.end_date).bind(r.realized_budget).bind(r.realized_cout_stage).bind(r.realized_frais_mission).bind(r.realized_frais_hebt_rest).bind(r.realized_frais_formation)
+            .execute(&mut *tx).await?;
+    }
+    for r in &backup.training_histories {
+        sqlx::query("INSERT INTO training_histories (id, employee_id, assignment_id, outcome, completion_date) VALUES (?, ?, ?, ?, ?)")
+            .bind(r.id).bind(r.employee_id).bind(r.assignment_id).bind(&r.outcome).bind(&r.completion_date)
+            .execute(&mut *tx).await?;
+    }
+    for r in &backup.sessions {
+        sqlx::query("INSERT INTO sessions (id, program_id, teacher_id, date, duration_minutes, status, session_order) VALUES (?, ?, ?, ?, ?, ?, ?)")
+            .bind(r.id).bind(r.program_id).bind(r.teacher_id).bind(&r.date).bind(r.duration_minutes).bind(&r.status).bind(r.session_order)
+            .execute(&mut *tx).await?;
+    }
+    for r in &backup.session_proofs {
+        sqlx::query("INSERT INTO session_proofs (id, session_id, file_path, mime_type, uploaded_at) VALUES (?, ?, ?, ?, ?)")
+            .bind(r.id).bind(r.session_id).bind(&r.file_path).bind(&r.mime_type).bind(&r.uploaded_at)
+            .execute(&mut *tx).await?;
+    }
+    for r in &backup.session_attendances {
+        sqlx::query("INSERT INTO session_attendances (id, session_id, employee_id, present) VALUES (?, ?, ?, ?)")
+            .bind(r.id).bind(r.session_id).bind(r.employee_id).bind(r.present)
+            .execute(&mut *tx).await?;
+    }
+    for r in &backup.program_progress {
+        sqlx::query("INSERT INTO program_progress (id, employee_id, program_id, is_current, expiry_date, hours_count) VALUES (?, ?, ?, ?, ?, ?)")
+            .bind(r.id).bind(r.employee_id).bind(r.program_id).bind(r.is_current).bind(&r.expiry_date).bind(r.hours_count)
+            .execute(&mut *tx).await?;
+    }
+    for r in &backup.system_logs {
+        sqlx::query("INSERT INTO system_logs (id, log_type, entity_type, entity_id, action, payload, timestamp) VALUES (?, ?, ?, ?, ?, ?, ?)")
+            .bind(r.id).bind(&r.log_type).bind(&r.entity_type).bind(r.entity_id).bind(&r.action).bind(&r.payload).bind(&r.timestamp)
+            .execute(&mut *tx).await?;
+    }
 
     tx.commit().await?;
     Ok(())
