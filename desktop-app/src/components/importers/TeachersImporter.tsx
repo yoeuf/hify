@@ -11,7 +11,7 @@ import { Badge, Card } from "@hify/ui";
 import { PlaneFlybyButton } from "../ui/CollectionButtons";
 import ReturnButton from "../ui/ReturnButton";
 import CheckDrawButton from "../ui/CheckDrawButton";
-import { parseTeachersExcel, type TeachersPlan } from "../../utils/excel";
+import { parseTeachersExcel, type TeachersPlan, type TeacherMapping } from "../../utils/excel";
 import { api } from "../../lib/api";
 
 type Stage = "idle" | "preview" | "importing" | "done";
@@ -32,7 +32,7 @@ const T = {
   success: "#22c55e",
 };
 
-const TeachersImporter: React.FC<{ onComplete?: () => void }> = ({ onComplete }) => {
+const TeachersImporter: React.FC<{ onComplete?: () => void; columnMapping?: Partial<TeacherMapping> }> = ({ onComplete, columnMapping }) => {
   const [stage, setStage] = useState<Stage>("idle");
   const [plan, setPlan] = useState<TeachersPlan | null>(null);
   const [parseError, setParseError] = useState<string | null>(null);
@@ -45,7 +45,7 @@ const TeachersImporter: React.FC<{ onComplete?: () => void }> = ({ onComplete })
   async function handleFile(file: File) {
     setParseError(null);
     try {
-      const parsed = await parseTeachersExcel(file);
+      const parsed = await parseTeachersExcel(file, columnMapping);
       if (parsed.rows.length === 0) {
         setParseError("Aucun formateur détecté dans le fichier.");
         return;

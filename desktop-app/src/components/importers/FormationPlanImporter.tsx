@@ -7,7 +7,7 @@ import { Button, Badge, Card } from "@hify/ui";
 import { PlaneFlybyButton } from "../ui/CollectionButtons";
 import CheckDrawButton from "../ui/CheckDrawButton";
 import ReturnButton from "../ui/ReturnButton";
-import { parseFormationPlan, type PlanFormation } from "../../utils/excel";
+import { parseFormationPlan, type PlanFormation, type FormationMapping } from "../../utils/excel";
 import { api } from "../../lib/api";
 
 type Stage = "idle" | "queue" | "importing" | "done";
@@ -157,7 +157,7 @@ const SummaryTile: React.FC<{ icon: React.ReactNode; label: string; value: strin
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
-const FormationPlanImporter: React.FC<{ onComplete?: () => void }> = ({ onComplete }) => {
+const FormationPlanImporter: React.FC<{ onComplete?: () => void; columnMapping?: Partial<FormationMapping> }> = ({ onComplete, columnMapping }) => {
   const [stage, setStage] = useState<Stage>("idle");
   const [queued, setQueued] = useState<QueuedPlan[]>([]);
   const [dragOver, setDragOver] = useState(false);
@@ -187,7 +187,7 @@ const FormationPlanImporter: React.FC<{ onComplete?: () => void }> = ({ onComple
     for (let i = 0; i < xls.length; i++) {
       const id = entries[i].id;
       try {
-        const parsed = await parseFormationPlan(xls[i]);
+        const parsed = await parseFormationPlan(xls[i], columnMapping);
         let parseError: string | undefined;
         if (!parsed.departmentName) parseError = "Nom de la sous-direction introuvable.";
         else if (!parsed.year) parseError = "Exercice budgétaire introuvable.";

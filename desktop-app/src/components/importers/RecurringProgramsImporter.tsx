@@ -7,6 +7,7 @@ import CheckDrawButton from "../ui/CheckDrawButton";
 import {
   parseRecurringProgramsExcel,
   type RecurringProgramsPlan,
+  type RecurringMapping,
 } from "../../utils/excel";
 import { api } from "../../lib/api";
 
@@ -28,7 +29,7 @@ const T = {
   success: "#22c55e",
 };
 
-const RecurringProgramsImporter: React.FC<{ onComplete?: () => void }> = ({ onComplete }) => {
+const RecurringProgramsImporter: React.FC<{ onComplete?: () => void; columnMapping?: Partial<RecurringMapping> }> = ({ onComplete, columnMapping }) => {
   const [stage, setStage] = useState<Stage>("idle");
   const [plan, setPlan] = useState<RecurringProgramsPlan | null>(null);
   const [parseError, setParseError] = useState<string | null>(null);
@@ -41,7 +42,7 @@ const RecurringProgramsImporter: React.FC<{ onComplete?: () => void }> = ({ onCo
   async function handleFile(file: File) {
     setParseError(null);
     try {
-      const parsed = await parseRecurringProgramsExcel(file);
+      const parsed = await parseRecurringProgramsExcel(file, columnMapping);
       if (parsed.rows.length === 0) {
         setParseError("Aucun programme détecté dans le fichier.");
         return;

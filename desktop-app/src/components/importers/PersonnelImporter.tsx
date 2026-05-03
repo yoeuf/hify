@@ -11,7 +11,7 @@ import { Badge, Card } from "@hify/ui";
 import ReturnButton from "../ui/ReturnButton";
 import CheckDrawButton from "../ui/CheckDrawButton";
 import { useToast } from "../ui/toast-tsx";
-import { parseEmployeesExcel, type EmployeesPlan } from "../../utils/excel";
+import { parseEmployeesExcel, type EmployeesPlan, type EmployeeMapping } from "../../utils/excel";
 import { api } from "../../lib/api";
 
 type Stage = "idle" | "preview" | "importing" | "done";
@@ -33,7 +33,7 @@ const T = {
   success: "#22c55e",
 };
 
-const PersonnelImporter: React.FC<{ onComplete?: () => void }> = ({ onComplete }) => {
+const PersonnelImporter: React.FC<{ onComplete?: () => void; columnMapping?: Partial<EmployeeMapping> }> = ({ onComplete, columnMapping }) => {
   const [stage, setStage] = useState<Stage>("idle");
   const toast = useToast();
   const [plan, setPlan] = useState<EmployeesPlan | null>(null);
@@ -47,7 +47,7 @@ const PersonnelImporter: React.FC<{ onComplete?: () => void }> = ({ onComplete }
   async function handleFile(file: File) {
     setParseError(null);
     try {
-      const parsed = await parseEmployeesExcel(file);
+      const parsed = await parseEmployeesExcel(file, columnMapping);
       if (parsed.rows.length === 0) {
         setParseError("Aucun employé détecté dans le fichier.");
         return;
