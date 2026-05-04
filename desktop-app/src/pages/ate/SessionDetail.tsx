@@ -2,26 +2,33 @@ import React, { useMemo, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  ArrowLeft, CalendarDays, Clock, User, RefreshCw,
-  Loader2, Edit2, X, Check, Users,
+  CalendarDays, Clock, User, RefreshCw,
+  Loader2, Edit2, X, Users, UserPlus, Trash2,
 } from "lucide-react";
 import { api } from "../../lib/api";
-import { T, serif, sans, mono } from "../../lib/tokens";
-
+import { PageWrapper } from "../../components/layout/PageWrapper";
+import { Stack } from "../../components/layout/Stack";
+import { FormGroup } from "../../components/layout/FormGroup";
+import { Heading, Text } from "../../components/ui/Typography";
+import { Card } from "../../components/ui/StandardCard";
+import { Badge } from "../../components/ui/Badge";
+import { Button } from "../../components/ui/Button";
+import { Input } from "../../components/ui/Input";
+import { Select } from "../../components/ui/Select";
+import { DateInput } from "../../components/ui/DateInput";
+import {
+  Table, TableHeader, TableBody,
+  TableRow, TableHead, TableCell,
+} from "../../components/ui/Table";
+import ReturnButton from "../../components/ui/ReturnButton";
 import { useTranslation } from "l_i18n";
-
-// ─── constants ────────────────────────────────────────────────────────────────
-
-const STATUS_CFG: Record<string, { label: string; color: string; bg: string; border: string }> = {
-  scheduled:  { label: "Planifiée",  color: "#f59e0b", bg: "#fffbeb", border: "#fcd34d" },
-  completed:  { label: "Terminée",   color: "#22c55e", bg: "#f0fdf4", border: "#bbf7d0" },
-  cancelled:  { label: "Annulée",    color: "#ef4444", bg: "#fef2f2", border: "#fecaca" },
-};
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
 
 function fmtDate(iso: string, locale: string = "fr-FR") {
-  return new Date(iso).toLocaleDateString(locale, { weekday: "long", day: "2-digit", month: "long", year: "numeric" });
+  return new Date(iso).toLocaleDateString(locale, {
+    weekday: "long", day: "2-digit", month: "long", year: "numeric",
+  });
 }
 
 function fmtDuration(min: number) {
@@ -39,7 +46,11 @@ export default function SessionDetail() {
   const queryClient = useQueryClient();
   const sessionId = Number(id);
 
-  const [editOpen, setEditOpen] = useState(false);
+  const [editOpen,       setEditOpen]       = useState(false);
+  const [addingAttendee, setAddingAttendee] = useState(false);
+  const [addEmpId,       setAddEmpId]       = useState<string | number>("");
+  const [addPresent,     setAddPresent]     = useState(true);
+  const [savingAtt,      setSavingAtt]      = useState(false);
 
   const { data: session, isLoading, isError } = useQuery({
     queryKey: ["session", sessionId],
@@ -47,13 +58,13 @@ export default function SessionDetail() {
     enabled: !isNaN(sessionId),
   });
 
-  const { data: programs = [] } = useQuery({ queryKey: ["recurring-programs"], queryFn: api.recurringPrograms.list });
-  const { data: teachers = [] }  = useQuery({ queryKey: ["teachers"],           queryFn: api.teachers.list });
-  const { data: employees = [] } = useQuery({ queryKey: ["employees"],           queryFn: api.employees.list });
-  const { data: attendances = [] } = useQuery({ queryKey: ["session-attendances"], queryFn: api.sessionAttendances.list });
+  const { data: programs    = [] } = useQuery({ queryKey: ["recurring-programs"],    queryFn: api.recurringPrograms.list });
+  const { data: teachers    = [] } = useQuery({ queryKey: ["teachers"],               queryFn: api.teachers.list });
+  const { data: employees   = [] } = useQuery({ queryKey: ["employees"],              queryFn: api.employees.list });
+  const { data: attendances = [] } = useQuery({ queryKey: ["session-attendances"],    queryFn: api.sessionAttendances.list });
 
   const program = useMemo(() => programs.find((p) => p.id === session?.program_id), [programs, session]);
-  const teacher = useMemo(() => teachers.find((t) => t.id === session?.teacher_id), [teachers, session]);
+  const teacher = useMemo(() => teachers.find((tc) => tc.id === session?.teacher_id), [teachers, session]);
 
   const sessionAttendances = useMemo(
     () => attendances.filter((a) => a.session_id === sessionId),
@@ -62,187 +73,306 @@ export default function SessionDetail() {
 
   const employeeMap = useMemo(() => new Map(employees.map((e) => [e.id, e])), [employees]);
 
-  const present  = sessionAttendances.filter((a) => a.present);
-  const absent   = sessionAttendances.filter((a) => !a.present);
+  const present = sessionAttendances.filter((a) =>  a.present);
+  const absent  = sessionAttendances.filter((a) => !a.present);
+
+  const attendingIds  = useMemo(() => new Set(sessionAttendances.map((a) => a.employee_id)), [sessionAttendances]);
+  const notAttending  = useMemo(() => employees.filter((e) => !attendingIds.has(e.id!)), [employees, attendingIds]);
+
+  async function handleAddAttendee() {
+    if (!addEmpId) return;
+    setSavingAtt(true);
+    try {
+      await api.sessionAttendances.create({ session_id: sessionId, employee_id: Number(addEmpId), present: addPresent });
+      queryClient.invalidateQueries({ queryKey: ["session-attendances"] });
+      setAddEmpId("");
+      setAddPresent(true);
+      setAddingAttendee(false);
+    } finally { setSavingAtt(false); }
+  }
+
+  async function handleTogglePresence(id: number, current: boolean) {
+    await api.sessionAttendances.update(id, { present: !current } as any);
+    queryClient.invalidateQueries({ queryKey: ["session-attendances"] });
+  }
+
+  async function handleRemoveAttendee(id: number) {
+    await api.sessionAttendances.delete(id);
+    queryClient.invalidateQueries({ queryKey: ["session-attendances"] });
+  }
+
+  // ── loading / error states ─────────────────────────────────────────────────
 
   if (isNaN(sessionId)) {
-    return <ErrorView msg={t("messages.invalidId")} onBack={() => navigate("/ate/sessions")} />;
+    return (
+      <PageWrapper locked={false}>
+        <div className="py-20 text-center">
+          <Heading level={2} className="text-[var(--accent-crimson)] mb-6">{t("messages.invalidId")}</Heading>
+          <ReturnButton onClick={() => navigate("/ate/sessions")} label={t("ledgerTitle")} />
+        </div>
+      </PageWrapper>
+    );
   }
 
   if (isLoading) {
     return (
-      <div style={{ height: "70vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14 }}>
-        <Loader2 className="animate-spin" size={28} style={{ color: T.primary }} />
-        <span style={{ fontFamily: mono, fontSize: 10, textTransform: "uppercase", letterSpacing: "0.2em", color: T.muted }}>{t("actions.loading")}</span>
+      <div className="h-[70vh] flex flex-col items-center justify-center gap-4">
+        <Loader2 className="animate-spin text-[var(--accent-crimson)]" size={32} />
+        <Text variant="small" weight={700} className="opacity-40 tracking-[0.2em]">{t("actions.loading")}</Text>
       </div>
     );
   }
 
   if (isError || !session) {
-    return <ErrorView msg={t("messages.sessionNotFound")} onBack={() => navigate("/ate/sessions")} />;
+    return (
+      <PageWrapper locked={false}>
+        <div className="py-20 text-center">
+          <Heading level={2} className="text-[var(--accent-crimson)] mb-6">{t("messages.sessionNotFound")}</Heading>
+          <ReturnButton onClick={() => navigate("/ate/sessions")} label={t("ledgerTitle")} />
+        </div>
+      </PageWrapper>
+    );
   }
 
-  const LOC_STATUS_CFG: Record<string, { label: string; color: string; bg: string; border: string }> = {
-    scheduled:  { ...STATUS_CFG.scheduled, label: t("status.scheduled") },
-    completed:  { ...STATUS_CFG.completed, label: t("status.completed") },
-    cancelled:  { ...STATUS_CFG.cancelled, label: t("status.cancelled") },
-  };
+  const statusBadgeVariant =
+    session.status === "completed" ? "success"
+    : session.status === "cancelled" ? "destructive"
+    : "outline";
 
-  const cfg = LOC_STATUS_CFG[session.status] ?? LOC_STATUS_CFG["scheduled"];
+  const statusLabel =
+    session.status === "completed" ? t("status.completed")
+    : session.status === "cancelled" ? t("status.cancelled")
+    : t("status.scheduled");
+
+  const locale = language === "fr" ? "fr-FR" : "en-US";
+  const dateParts = fmtDate(session.date, locale).split(" ");
+  const dateHead  = dateParts.slice(0, -1).join(" ");
+  const dateYear  = dateParts[dateParts.length - 1];
+
+  // ── render ─────────────────────────────────────────────────────────────────
 
   return (
-    <div style={{ paddingBottom: 60 }}>
-      {/* Back */}
-      <button
-        onClick={() => navigate("/ate/sessions")}
-        style={{
-          display: "inline-flex", alignItems: "center", gap: 8, marginBottom: 28,
-          background: "none", border: "none", cursor: "pointer",
-          fontFamily: mono, fontSize: 10, fontWeight: 700,
-          textTransform: "uppercase", letterSpacing: "0.12em", color: T.muted, padding: 0,
-        }}
-        onMouseEnter={(e) => (e.currentTarget.style.color = T.ink)}
-        onMouseLeave={(e) => (e.currentTarget.style.color = T.muted)}
-      >
-        <ArrowLeft size={13} /> {t("ledgerTitle")}
-      </button>
+    <PageWrapper locked={true}>
+      <Stack gap={40} className="flex-1 overflow-hidden">
 
-      {/* ── Hero card ─────────────────────────────────────────────────────── */}
-      <div style={{
-        background: T.surface, border: `1px solid ${T.border}`,
-        borderRadius: 24, overflow: "hidden", marginBottom: 20,
-        boxShadow: "0 4px 20px rgba(0,0,0,0.04)",
-      }}>
-        <div style={{ height: 4, background: cfg.color }} />
-        <div style={{ padding: "36px 40px", display: "flex", alignItems: "flex-start", justifyBetween: "space-between", gap: 32 }}>
-          <div style={{ display: "flex", alignItems: "flex-start", gap: 24 }}>
-            {/* Icon */}
-            <div style={{
-              width: 80, height: 80, borderRadius: 22, flexShrink: 0,
-              background: "rgba(228,36,28,0.07)", color: T.primary,
-              display: "flex", alignItems: "center", justifyContent: "center",
-            }}>
-              <CalendarDays size={34} />
-            </div>
+        {/* ── Pinned header ───────────────────────────────────────────────── */}
+        <header className="flex-none">
+          <div className="mb-4">
+            <ReturnButton onClick={() => navigate("/ate/sessions")} label={t("ledgerTitle")} />
+          </div>
+          <Heading level={1}>
+            {dateHead} <span className="text-[var(--accent-crimson)]">{dateYear}</span>
+          </Heading>
+        </header>
 
-            <div>
-              {/* Status + order */}
-              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
-                <span style={{
-                  padding: "3px 10px", borderRadius: 6,
-                  background: cfg.bg, color: cfg.color, border: `1px solid ${cfg.border}`,
-                  fontSize: 9, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.1em", fontFamily: mono,
-                }}>
-                  {cfg.label}
-                </span>
-                <span style={{
-                  padding: "3px 10px", borderRadius: 6,
-                  background: "rgba(0,0,0,0.04)", color: T.muted,
-                  border: `1px solid ${T.border}`,
-                  fontSize: 9, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.1em", fontFamily: mono,
-                }}>
-                  {t("labels.session")} #{session.session_order}
-                </span>
+        {/* ── Split layout ────────────────────────────────────────────────── */}
+        <div className="flex flex-col lg:flex-row gap-8 flex-1 overflow-hidden">
+
+          {/* ── Primary — stats + attendance ────────────────────────────── */}
+          <div className="w-full lg:flex-[14] h-full overflow-y-auto pr-4 custom-scrollbar">
+            <Stack gap={16}>
+
+              {/* Stats row */}
+              <div className="grid grid-cols-4 gap-4">
+                <StatTile icon={<Clock size={14} />}  label={t("labels.duration")}   value={fmtDuration(session.duration_minutes)} />
+                <StatTile icon={<User size={14} />}   label={t("labels.instructor")} value={teacher?.name ?? "—"} />
+                <StatTile icon={<Users size={14} />}  label={t("labels.present")}    value={String(present.length)} accent="var(--success)" />
+                <StatTile icon={<Users size={14} />}  label={t("labels.absent")}     value={String(absent.length)}  accent="var(--danger)" />
               </div>
 
-              {/* Date */}
-              <h1 style={{ fontFamily: serif, fontSize: 44, fontWeight: 400, margin: "0 0 10px", lineHeight: 1, color: T.ink }}>
-                {fmtDate(session.date, language === "fr" ? "fr-FR" : "en-US")}
-              </h1>
-
-              {/* Module */}
-              {program && (
-                <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 15, color: T.ink2 }}>
-                  <RefreshCw size={14} style={{ color: T.muted }} />
-                  {program.name}
+              {/* Attendance table */}
+              <Card variant="normal">
+                <div className="p-5 border-b border-[var(--border)] flex items-center justify-between gap-4">
+                  <Heading level={3}>{t("labels.attendance")}</Heading>
+                  <div className="flex items-center gap-3">
+                    {sessionAttendances.length > 0 && (
+                      <Text variant="muted" className="font-mono text-[11px]">
+                        {present.length} {t("labels.present").toLowerCase()} · {absent.length} {t("labels.absent").toLowerCase()}
+                      </Text>
+                    )}
+                    {!addingAttendee && notAttending.length > 0 && (
+                      <Button variant="secondary" size="sm" leftIcon={<UserPlus size={13} />} onClick={() => setAddingAttendee(true)}>
+                        {t("labels.addAttendee")}
+                      </Button>
+                    )}
+                  </div>
                 </div>
-              )}
-            </div>
-          </div>
 
-          {/* Right — edit */}
-          <button
-            onClick={() => setEditOpen(true)}
-            style={{
-              display: "inline-flex", alignItems: "center", gap: 8,
-              padding: "10px 20px", borderRadius: 12,
-              background: T.ink, color: "#fff",
-              border: "none", cursor: "pointer",
-              fontFamily: mono, fontSize: 10, fontWeight: 700,
-              textTransform: "uppercase", letterSpacing: "0.1em", flexShrink: 0,
-            }}
-          >
-            <Edit2 size={13} /> {t("actions.modify")}
-          </button>
-        </div>
-      </div>
+                {sessionAttendances.length === 0 && !addingAttendee ? (
+                  <div className="p-10 flex flex-col items-center gap-4 text-center">
+                    <Users size={32} className="opacity-10" />
+                    <Text variant="muted">{t("labels.noAttendance")}</Text>
+                    {notAttending.length > 0 && (
+                      <Button variant="secondary" size="sm" leftIcon={<UserPlus size={13} />} onClick={() => setAddingAttendee(true)}>
+                        {t("labels.addAttendee")}
+                      </Button>
+                    )}
+                  </div>
+                ) : (
+                  <>
+                    {sessionAttendances.length > 0 && (
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>{t("labels.employee")}</TableHead>
+                            <TableHead>{t("labels.status")}</TableHead>
+                            <TableHead />
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {sessionAttendances.map((a) => {
+                            const emp = employeeMap.get(a.employee_id);
+                            return (
+                              <TableRow key={a.id}>
+                                <TableCell>
+                                  {emp ? (
+                                    <div className="flex items-center gap-3">
+                                      <div className="w-7 h-7 rounded-full bg-[var(--accent-crimson)]/8 text-[var(--accent-crimson)] flex items-center justify-center font-bold text-[11px] flex-shrink-0">
+                                        {emp.name.charAt(0)}
+                                      </div>
+                                      <div>
+                                        <div className="flex items-center gap-2">
+                                          <Text weight={600} className="leading-tight">{emp.name}</Text>
+                                          {emp.ate_status === "active"   && <Badge variant="success"     className="text-[9px] px-1.5 py-0">ATE</Badge>}
+                                          {emp.ate_status === "inactive" && <Badge variant="outline"     className="text-[9px] px-1.5 py-0 opacity-50">ATE</Badge>}
+                                        </div>
+                                        <Text variant="muted" className="font-mono text-[10px]">#{String(emp.id).padStart(4, "0")}</Text>
+                                      </div>
+                                    </div>
+                                  ) : (
+                                    <Text variant="muted" className="font-mono">Emp. #{a.employee_id}</Text>
+                                  )}
+                                </TableCell>
+                                <TableCell>
+                                  <button
+                                    onClick={() => handleTogglePresence(a.id!, a.present)}
+                                    className="cursor-pointer"
+                                    title={a.present ? t("labels.absent") : t("labels.present")}
+                                  >
+                                    <Badge variant={a.present ? "success" : "destructive"}>
+                                      {a.present ? t("labels.present") : t("labels.absent")}
+                                    </Badge>
+                                  </button>
+                                </TableCell>
+                                <TableCell>
+                                  <Button variant="ghost" size="sm" onClick={() => handleRemoveAttendee(a.id!)} className="text-[var(--text-muted)] hover:text-[var(--danger)]">
+                                    <Trash2 size={13} />
+                                  </Button>
+                                </TableCell>
+                              </TableRow>
+                            );
+                          })}
+                        </TableBody>
+                      </Table>
+                    )}
 
-      {/* ── Stats row ─────────────────────────────────────────────────────── */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 16, marginBottom: 32 }}>
-        <StatTile icon={<Clock size={14} />}       label={t("labels.duration")}        value={fmtDuration(session.duration_minutes)} accent={T.primary} />
-        <StatTile icon={<User size={14} />}         label={t("labels.instructor")}    value={teacher?.name ?? "—"}                   accent="#3b82f6"  />
-        <StatTile icon={<Users size={14} />}        label={t("labels.present")}     value={String(present.length)}                  accent="#22c55e"  />
-        <StatTile icon={<Users size={14} />}        label={t("labels.absent")}      value={String(absent.length)}                   accent="#ef4444"  />
-      </div>
-
-      {/* ── Attendance ────────────────────────────────────────────────────── */}
-      {sessionAttendances.length > 0 && (
-        <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 20, overflow: "hidden", boxShadow: "0 2px 8px rgba(0,0,0,0.03)" }}>
-          <div style={{ padding: "20px 24px", borderBottom: `1px solid ${T.border}`, display: "flex", alignItems: "center", gap: 10 }}>
-            <Users size={16} style={{ color: T.primary }} />
-            <span style={{ fontFamily: serif, fontSize: 18, color: T.ink }}>{t("labels.attendance")}</span>
-            <span style={{ marginLeft: "auto", fontFamily: mono, fontSize: 10, color: T.muted }}>
-              {present.length} {t("labels.present").toLowerCase()}{present.length !== 1 ? (language === "fr" ? "s" : "s") : ""} · {absent.length} {t("labels.absent").toLowerCase()}{absent.length !== 1 ? (language === "fr" ? "s" : "s") : ""}
-            </span>
-          </div>
-          <table style={{ width: "100%", borderCollapse: "collapse" }}>
-            <thead>
-              <tr style={{ background: "rgba(0,0,0,0.015)", borderBottom: `1px solid ${T.border}` }}>
-                <th style={TH}>{t("labels.employee")}</th>
-                <th style={TH}>{t("labels.status")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {sessionAttendances.map((a, idx) => {
-                const emp = employeeMap.get(a.employee_id);
-                return (
-                  <tr key={a.id} style={{ borderBottom: idx < sessionAttendances.length - 1 ? `1px solid ${T.border}` : "none" }}>
-                    <td style={{ padding: "12px 20px" }}>
-                      {emp ? (
-                        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                          <div style={{ width: 28, height: 28, borderRadius: "50%", background: "rgba(228,36,28,0.08)", color: T.primary, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 11, flexShrink: 0 }}>
-                            {emp.name.charAt(0)}
-                          </div>
-                          <div>
-                            <div style={{ fontSize: 13, fontWeight: 600, color: T.ink }}>{emp.name}</div>
-                            <div style={{ fontSize: 10, fontFamily: mono, color: T.muted }}>#{String(emp.id).padStart(4, "0")}</div>
-                          </div>
+                    {addingAttendee && (
+                      <div className="p-5 border-t border-[var(--border)] flex items-end gap-3">
+                        <div className="flex-1">
+                          <FormGroup label={t("labels.employee")}>
+                            <Select
+                              value={addEmpId}
+                              onChange={setAddEmpId}
+                              placeholder={t("messages.selectEmployee")}
+                              options={notAttending.map((e) => ({
+                                value: e.id!,
+                                label: e.ate_status === "active"
+                                  ? `${e.name} ★ ATE`
+                                  : e.name,
+                              }))}
+                            />
+                          </FormGroup>
                         </div>
-                      ) : (
-                        <span style={{ fontSize: 13, color: T.muted, fontFamily: mono }}>Emp. #{a.employee_id}</span>
-                      )}
-                    </td>
-                    <td style={{ padding: "12px 20px" }}>
-                      <span style={{
-                        display: "inline-flex", alignItems: "center",
-                        padding: "3px 10px", borderRadius: 7,
-                        background: a.present ? "#f0fdf4" : "#fef2f2",
-                        color: a.present ? "#22c55e" : "#ef4444",
-                        border: `1px solid ${a.present ? "#bbf7d0" : "#fecaca"}`,
-                        fontSize: 10, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.06em",
-                      }}>
-                        {a.present ? t("labels.present") : t("labels.absent")}
-                      </span>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
+                        <div className="flex-shrink-0">
+                          <FormGroup label={t("labels.status")}>
+                            <Select
+                              value={addPresent ? "present" : "absent"}
+                              onChange={(v) => setAddPresent(v === "present")}
+                              options={[
+                                { value: "present", label: t("labels.present") },
+                                { value: "absent",  label: t("labels.absent")  },
+                              ]}
+                            />
+                          </FormGroup>
+                        </div>
+                        <Button variant="primary" size="sm" onClick={handleAddAttendee} disabled={!addEmpId || savingAtt}
+                          leftIcon={savingAtt ? <Loader2 size={12} className="animate-spin" /> : undefined}>
+                          {t("actions.assign")}
+                        </Button>
+                        <Button variant="ghost" size="sm" onClick={() => { setAddingAttendee(false); setAddEmpId(""); setAddPresent(true); }}>
+                          <X size={14} />
+                        </Button>
+                      </div>
+                    )}
+                  </>
+                )}
+              </Card>
 
-      {/* ── Edit panel ────────────────────────────────────────────────────── */}
+            </Stack>
+          </div>
+
+          {/* ── Secondary — session metadata ─────────────────────────────── */}
+          <div className="w-full lg:flex-[5] h-full overflow-y-auto pr-2 custom-scrollbar">
+            <Card variant="normal">
+              <div className="p-5 border-b border-[var(--border)]">
+                <Heading level={3}>{t("labels.session")} #{session.session_order}</Heading>
+              </div>
+              <div className="p-5">
+                <Stack gap={16}>
+                  <MetaRow label={t("labels.status")}>
+                    <Badge variant={statusBadgeVariant}>{statusLabel}</Badge>
+                  </MetaRow>
+                  <MetaRow label={t("labels.trainingModule")}>
+                    <div className="flex items-center gap-2">
+                      <RefreshCw size={12} className="text-[var(--text-muted)] flex-shrink-0" />
+                      <Text weight={600} className="leading-tight">
+                        {program?.name ?? <span className="opacity-40 italic">{t("messages.unknownProgram")}</span>}
+                      </Text>
+                    </div>
+                  </MetaRow>
+                  <MetaRow label={t("labels.date")}>
+                    <Text weight={600} className="capitalize">{fmtDate(session.date, locale)}</Text>
+                  </MetaRow>
+                  <MetaRow label={t("labels.instructor")}>
+                    <Text weight={600}>{teacher?.name ?? "—"}</Text>
+                  </MetaRow>
+                  <MetaRow label={t("labels.duration")}>
+                    <Text weight={600} className="font-mono">{fmtDuration(session.duration_minutes)}</Text>
+                  </MetaRow>
+                  <MetaRow label={t("labels.order")}>
+                    <Text weight={600} className="font-mono">#{session.session_order}</Text>
+                  </MetaRow>
+                </Stack>
+              </div>
+            </Card>
+          </div>
+
+          {/* ── Tertiary — actions ───────────────────────────────────────── */}
+          <div className="w-full lg:w-fit h-full overflow-y-auto custom-scrollbar">
+            <Card variant="normal" className="w-full lg:w-[200px]">
+              <div className="p-5 border-b border-[var(--border)]">
+                <div className="w-14 h-14 rounded-[var(--radius-main)] bg-[var(--accent-crimson)]/8 text-[var(--accent-crimson)] flex items-center justify-center mx-auto">
+                  <CalendarDays size={24} />
+                </div>
+              </div>
+              <div className="p-2">
+                <button
+                  onClick={() => setEditOpen(true)}
+                  className="flex items-center gap-4 w-full p-3 px-4 rounded-xl transition-all duration-200 hover:bg-[var(--bg-hover)] text-[var(--text-main)] whitespace-nowrap"
+                >
+                  <div className="w-5 shrink-0 flex items-center justify-center">
+                    <Edit2 size={14} className="text-[var(--text-muted)]" />
+                  </div>
+                  <span className="font-bold text-[12px] flex-1 text-left leading-tight">{t("actions.modify")}</span>
+                </button>
+              </div>
+            </Card>
+          </div>
+
+        </div>
+      </Stack>
+
+      {/* ── Edit panel ──────────────────────────────────────────────────────── */}
       {editOpen && (
         <EditPanel
           session={session}
@@ -256,33 +386,59 @@ export default function SessionDetail() {
           }}
         />
       )}
+    </PageWrapper>
+  );
+}
 
-      <style>{`
-        @keyframes panelSlideIn    { from { transform: translateX(100%); } to { transform: translateX(0); } }
-        @keyframes panelBackdropIn { from { opacity: 0; } to { opacity: 1; } }
-      `}</style>
+// ─── StatTile ─────────────────────────────────────────────────────────────────
+
+function StatTile({ icon, label, value, accent }: {
+  icon: React.ReactNode; label: string; value: string; accent?: string;
+}) {
+  return (
+    <Card variant="normal">
+      <div className="p-5">
+        <div className="flex items-center gap-2 mb-3">
+          <span style={{ color: accent ?? "var(--text-muted)" }}>{icon}</span>
+          <Text variant="small" weight={700} className="opacity-50 tracking-[0.15em]">{label}</Text>
+        </div>
+        <div className="font-serif text-4xl leading-none" style={{ color: accent ?? "var(--text-main)" }}>
+          {value}
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+// ─── MetaRow ──────────────────────────────────────────────────────────────────
+
+function MetaRow({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-1">
+      <Text variant="small" weight={700} className="opacity-40 tracking-[0.12em]">{label}</Text>
+      <div>{children}</div>
     </div>
   );
 }
 
-// ─── edit panel ───────────────────────────────────────────────────────────────
+// ─── EditPanel ────────────────────────────────────────────────────────────────
 
-const EditPanel: React.FC<{
+function EditPanel({ session, programs, teachers, onClose, onSaved }: {
   session: { id?: number; program_id: number; teacher_id?: number; date: string; duration_minutes: number; status: string; session_order: number };
   programs: { id?: number; name: string }[];
   teachers: { id?: number; name: string; is_active: boolean }[];
   onClose: () => void;
   onSaved: () => void;
-}> = ({ session, programs, teachers, onClose, onSaved }) => {
+}) {
   const { t } = useTranslation("ate");
-  const [programId, setProgramId] = useState(String(session.program_id));
-  const [teacherId, setTeacherId] = useState(session.teacher_id ? String(session.teacher_id) : "");
-  const [date, setDate]           = useState(session.date);
-  const [duration, setDuration]   = useState(String(session.duration_minutes));
-  const [status, setStatus]       = useState(session.status);
-  const [order, setOrder]         = useState(String(session.session_order));
-  const [saving, setSaving]       = useState(false);
-  const [error, setError]         = useState<string | null>(null);
+  const [programId, setProgramId] = useState<string | number>(session.program_id);
+  const [teacherId, setTeacherId] = useState<string | number>(session.teacher_id ?? "");
+  const [date,      setDate]      = useState(session.date);
+  const [duration,  setDuration]  = useState(String(session.duration_minutes));
+  const [status,    setStatus]    = useState<string | number>(session.status);
+  const [order,     setOrder]     = useState(String(session.session_order));
+  const [saving,    setSaving]    = useState(false);
+  const [error,     setError]     = useState<string | null>(null);
 
   async function save() {
     setSaving(true);
@@ -298,130 +454,103 @@ const EditPanel: React.FC<{
       });
       onSaved();
     } catch (e) {
-      setError(e instanceof Error ? e.message : t("messages.saveError"));
+      setError(e instanceof Error ? e.message : t("actions.saveError"));
       setSaving(false);
     }
   }
 
   return (
     <>
-      <div onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 40, background: "rgba(0,0,0,0.25)", backdropFilter: "blur(2px)", animation: "panelBackdropIn 200ms ease-out" }} />
-      <div style={{
-        position: "fixed", top: 0, right: 0, bottom: 0, zIndex: 50,
-        width: "min(480px, 92vw)", background: T.bg,
-        borderLeft: `1px solid ${T.border}`,
-        boxShadow: "-16px 0 64px rgba(0,0,0,0.12)",
-        overflowY: "auto",
-        animation: "panelSlideIn 280ms cubic-bezier(0.22,1,0.36,1)",
-        display: "flex", flexDirection: "column",
-      }}>
-        <div style={{ padding: "28px 32px 24px", borderBottom: `1px solid ${T.border}`, position: "sticky", top: 0, zIndex: 1, background: T.bg }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-            <div>
-              <div style={{ fontFamily: mono, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.15em", color: T.muted, marginBottom: 4 }}>{t("actions.modify")}</div>
-              <h3 style={{ fontFamily: serif, fontSize: 22, fontWeight: 400, margin: 0, color: T.ink }}>{t("labels.session")} #{session.session_order}</h3>
+      <div
+        onClick={onClose}
+        className="fixed inset-0 z-40 bg-black/25 backdrop-blur-sm"
+        style={{ animation: "panelBackdropIn 200ms ease-out" }}
+      />
+      <div
+        className="fixed top-0 right-0 bottom-0 z-50 flex flex-col bg-[var(--bg-main)] border-l border-[var(--border)] overflow-y-auto"
+        style={{ width: "min(480px, 92vw)", boxShadow: "-16px 0 64px rgba(0,0,0,0.12)", animation: "panelSlideIn 280ms cubic-bezier(0.22,1,0.36,1)" }}
+      >
+        {/* Header */}
+        <div className="flex items-center justify-between p-8 pb-6 border-b border-[var(--border)] sticky top-0 bg-[var(--bg-main)] z-10">
+          <div>
+            <Text variant="small" weight={700} className="opacity-40 tracking-[0.15em] mb-1">{t("actions.modify")}</Text>
+            <Heading level={3}>{t("labels.session")} #{session.session_order}</Heading>
+          </div>
+          <Button variant="ghost" size="sm" onClick={onClose}><X size={16} /></Button>
+        </div>
+
+        {/* Body */}
+        <div className="flex-1 p-8">
+          <Stack gap={20}>
+            <FormGroup label={`${t("labels.trainingModule")} *`}>
+              <Select
+                value={programId}
+                onChange={setProgramId}
+                options={programs.map((p) => ({ value: p.id!, label: p.name }))}
+              />
+            </FormGroup>
+
+            <FormGroup label={t("labels.instructor")}>
+              <Select
+                value={teacherId}
+                onChange={setTeacherId}
+                placeholder={`— ${t("labels.none")} —`}
+                options={teachers.map((tc) => ({ value: tc.id!, label: tc.name }))}
+              />
+            </FormGroup>
+
+            <div className="grid grid-cols-2 gap-4">
+              <FormGroup label={t("labels.date")}>
+                <DateInput value={date} onChange={setDate} />
+              </FormGroup>
+              <FormGroup label={`${t("labels.duration")} (min)`}>
+                <Input type="number" value={duration} onChange={(e) => setDuration(e.target.value)} min={1} />
+              </FormGroup>
             </div>
-            <button onClick={onClose} style={{ width: 36, height: 36, borderRadius: 10, border: `1px solid ${T.border}`, background: T.surface, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", color: T.muted }}>
-              <X size={16} />
-            </button>
-          </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <FormGroup label={t("labels.sessionStatus")}>
+                <Select
+                  value={status}
+                  onChange={setStatus}
+                  options={[
+                    { value: "scheduled", label: t("status.scheduled") },
+                    { value: "completed", label: t("status.completed") },
+                    { value: "cancelled", label: t("status.cancelled") },
+                  ]}
+                />
+              </FormGroup>
+              <FormGroup label={t("labels.order")}>
+                <Input type="number" value={order} onChange={(e) => setOrder(e.target.value)} min={1} />
+              </FormGroup>
+            </div>
+
+            {error && (
+              <div className="text-[12px] text-[var(--danger)] px-4 py-3 rounded-[var(--radius-main)] bg-[var(--danger)]/5 border border-[var(--danger)]/20">
+                {error}
+              </div>
+            )}
+          </Stack>
         </div>
 
-        <div style={{ padding: "28px 32px", display: "flex", flexDirection: "column", gap: 20, flex: 1 }}>
-          <FieldLabel label={`${t("labels.trainingModule")} *`}>
-            <select value={programId} onChange={(e) => setProgramId(e.target.value)} style={selectStyle}>
-              {programs.map((p) => <option key={p.id} value={String(p.id)}>{p.name}</option>)}
-            </select>
-          </FieldLabel>
-
-          <FieldLabel label={t("labels.instructor")}>
-            <select value={teacherId} onChange={(e) => setTeacherId(e.target.value)} style={selectStyle}>
-              <option value="">— {t("labels.none")} —</option>
-              {teachers.map((t) => <option key={t.id} value={String(t.id)}>{t.name}</option>)}
-            </select>
-          </FieldLabel>
-
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
-            <FieldLabel label={t("labels.date")}>
-              <input type="date" value={date} onChange={(e) => setDate(e.target.value)} style={inputStyle} />
-            </FieldLabel>
-            <FieldLabel label={`${t("labels.duration")} (min)`}>
-              <input type="number" value={duration} onChange={(e) => setDuration(e.target.value)} min={1} style={inputStyle} />
-            </FieldLabel>
-          </div>
-
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
-            <FieldLabel label={t("labels.status")}>
-              <select value={status} onChange={(e) => setStatus(e.target.value)} style={selectStyle}>
-                <option value="scheduled">{t("status.scheduled")}</option>
-                <option value="completed">{t("status.completed")}</option>
-                <option value="cancelled">{t("status.cancelled")}</option>
-              </select>
-            </FieldLabel>
-            <FieldLabel label={t("labels.order")}>
-              <input type="number" value={order} onChange={(e) => setOrder(e.target.value)} min={1} style={inputStyle} />
-            </FieldLabel>
-          </div>
-
-          {error && (
-            <div style={{ fontSize: 12, color: "#ef4444", padding: "10px 14px", borderRadius: 8, background: "#fef2f2", border: "1px solid #fecaca" }}>{error}</div>
-          )}
-        </div>
-
-        <div style={{ padding: "20px 32px", borderTop: `1px solid ${T.border}`, display: "flex", gap: 10, justifyContent: "flex-end" }}>
-          <button onClick={onClose} style={{ padding: "10px 20px", borderRadius: 10, border: `1px solid ${T.border}`, background: "transparent", cursor: "pointer", fontSize: 13, color: T.muted }}>{t("actions.cancel")}</button>
-          <button onClick={save} disabled={saving} style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 24px", borderRadius: 10, background: T.ink, color: "#fff", border: "none", cursor: saving ? "not-allowed" : "pointer", fontSize: 13, fontWeight: 600, opacity: saving ? 0.7 : 1 }}>
-            {saving ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}
-            {t("actions.save")}
-          </button>
+        {/* Footer */}
+        <div className="p-8 pt-6 border-t border-[var(--border)] flex gap-3 justify-end">
+          <Button variant="secondary" onClick={onClose}>{t("actions.cancel")}</Button>
+          <Button
+            variant="primary"
+            onClick={save}
+            disabled={saving}
+            leftIcon={saving ? <Loader2 size={13} className="animate-spin" /> : undefined}
+          >
+            {saving ? t("actions.processing") : t("actions.save")}
+          </Button>
         </div>
       </div>
+
+      <style>{`
+        @keyframes panelSlideIn    { from { transform: translateX(100%); } to { transform: translateX(0); } }
+        @keyframes panelBackdropIn { from { opacity: 0; }                 to { opacity: 1; }                }
+      `}</style>
     </>
   );
-};
-
-// ─── sub-components ───────────────────────────────────────────────────────────
-
-const TH: React.CSSProperties = {
-  padding: "11px 20px",
-  fontSize: 10, fontWeight: 800, textTransform: "uppercase",
-  letterSpacing: "0.12em", color: T.muted, textAlign: "left",
-};
-
-const StatTile: React.FC<{ icon: React.ReactNode; label: string; value: string; accent?: string }> = ({ icon, label, value, accent }) => (
-  <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 16, padding: "20px 24px", boxShadow: "0 2px 8px rgba(0,0,0,0.02)" }}>
-    <div style={{ display: "flex", alignItems: "center", gap: 7, marginBottom: 10, color: accent || T.muted }}>
-      {icon}
-      <span style={{ fontFamily: mono, fontSize: 9, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.16em", color: T.muted }}>{label}</span>
-    </div>
-    <div style={{ fontFamily: serif, fontSize: 22, lineHeight: 1, color: accent || T.ink }}>{value}</div>
-  </div>
-);
-
-const FieldLabel: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
-  <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-    <span style={{ fontFamily: mono, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.12em", color: T.muted }}>{label}</span>
-    {children}
-  </label>
-);
-
-const ErrorView: React.FC<{ msg: string; onBack: () => void }> = ({ msg, onBack }) => {
-  const { t } = useTranslation("ate");
-  return (
-    <div style={{ padding: "80px 40px", textAlign: "center" }}>
-      <h2 style={{ fontFamily: serif, fontSize: 32, color: T.primary, margin: "0 0 16px" }}>{msg}</h2>
-      <button onClick={onBack} style={{ display: "inline-flex", alignItems: "center", gap: 8, background: "none", border: "none", cursor: "pointer", fontFamily: mono, fontSize: 11, color: T.muted, textTransform: "uppercase", letterSpacing: "0.1em" }}>
-        <ArrowLeft size={13} /> {t("actions.back")}
-      </button>
-    </div>
-  );
-};
-
-const inputStyle: React.CSSProperties = {
-  width: "100%", padding: "10px 12px", borderRadius: 10,
-  border: `1px solid ${T.border}`, fontFamily: sans,
-  fontSize: 14, color: T.ink, background: "#fff", outline: "none",
-  boxSizing: "border-box",
-};
-
-const selectStyle: React.CSSProperties = { ...inputStyle, cursor: "pointer", appearance: "none" };
+}

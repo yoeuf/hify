@@ -4,7 +4,7 @@ import {
   AlertTriangle, Trash2, Loader2, Check, X,
   LayoutDashboard, Clapperboard, RefreshCw,
   Globe, ChevronRight, Server, Wallet, Languages,
-  Download, Upload,
+  Download, Upload, LogIn,
 } from "lucide-react";
 import { PageWrapper } from "../../components/layout/PageWrapper";
 import { Stack } from "../../components/layout/Stack";
@@ -12,7 +12,7 @@ import { Heading, Text } from "../../components/ui/Typography";
 import { Card } from "../../components/ui/StandardCard";
 import { Button } from "../../components/ui/Button";
 import { useAuthStore } from "../../store/auth";
-import { useSettingsStore } from "../../store/settings";
+import { useSettingsStore, type SessionMode } from "../../store/settings";
 import { mono } from "../../lib/tokens";
 import { useTranslation } from "l_i18n";
 
@@ -107,8 +107,8 @@ export default function SettingsPage() {
   const navigate  = useNavigate();
   const logout    = useAuthStore(s => s.logout);
   const user      = useAuthStore(s => s.user);
-  const { landingPage, autoRefresh, language: storeLanguage,
-          setLandingPage, setAutoRefresh, setLanguage: setStoreLanguage } = useSettingsStore();
+  const { landingPage, autoRefresh, language: storeLanguage, sessionMode,
+          setLandingPage, setAutoRefresh, setLanguage: setStoreLanguage, setSessionMode } = useSettingsStore();
   const { t, changeLanguage, lang: currentLang } = useTranslation("settings");
 
   const [wipeOpen,   setWipeOpen]   = useState(false);
@@ -208,7 +208,6 @@ export default function SettingsPage() {
                   action={<Toggle checked={autoRefresh} onChange={setAutoRefresh} />}
                 />
                 <SettingRow
-                  noBorder
                   icon={<Languages size={16} />}
                   label={t("interfaceLanguage")}
                   description={t("langWarning")}
@@ -223,6 +222,22 @@ export default function SettingsPage() {
                       options={[
                         { val: "fr", label: "Français" },
                         { val: "en", label: "English"  },
+                      ]}
+                    />
+                  }
+                />
+                <SettingRow
+                  noBorder
+                  icon={<LogIn size={16} />}
+                  label={t("sessionMode")}
+                  description={t("sessionModeDesc")}
+                  action={
+                    <SegmentedPick
+                      value={sessionMode}
+                      onChange={v => setSessionMode(v as SessionMode)}
+                      options={[
+                        { val: "each-launch",  label: t("sessionEachLaunch") },
+                        { val: "once-per-day", label: t("sessionOncePerDay") },
                       ]}
                     />
                   }

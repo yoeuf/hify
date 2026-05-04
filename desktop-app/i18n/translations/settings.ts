@@ -151,6 +151,10 @@ type settingsTranslation = {
   cadre: string;
   maitrise: string;
   execution: string;
+  sessionMode: string;
+  sessionModeDesc: string;
+  sessionEachLaunch: string;
+  sessionOncePerDay: string;
 };
 
 export const SETTINGS_EN: settingsTranslation = {
@@ -306,6 +310,10 @@ export const SETTINGS_EN: settingsTranslation = {
   cadre: "Cadre",
   maitrise: "Maitrise",
   execution: "Execution",
+  sessionMode: "Login Session",
+  sessionModeDesc: "How often the app requires a sign-in at launch.",
+  sessionEachLaunch: "Each Launch",
+  sessionOncePerDay: "Once per Day",
 };
 
 export const SETTINGS_FR: settingsTranslation = {
@@ -461,4 +469,8 @@ export const SETTINGS_FR: settingsTranslation = {
   cadre: "Cadre",
   maitrise: "Maîtrise",
   execution: "Exécution",
+  sessionMode: "Session de connexion",
+  sessionModeDesc: "Fréquence de demande du mot de passe au démarrage.",
+  sessionEachLaunch: "À chaque lancement",
+  sessionOncePerDay: "Une fois par jour",
 };

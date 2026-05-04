@@ -131,6 +131,19 @@ pub fn create_jwt(user_id: i64, department_id: i64, secret: &str) -> Result<Stri
     )?)
 }
 
+// ─── Desktop auto-login ────────────────────────────────────────────────────
+// Returns the first active web user so the admin desktop never needs a password.
+// Only reachable on 127.0.0.1:3001, so localhost access is the auth factor.
+
+pub async fn desktop_admin(pool: &SqlitePool) -> Result<Option<WebUserView>> {
+    Ok(sqlx::query_as::<_, WebUserView>(
+        "SELECT id, username, password_plain, department_id, is_active, created_at \
+         FROM web_users WHERE is_active = 1 ORDER BY id LIMIT 1",
+    )
+    .fetch_optional(pool)
+    .await?)
+}
+
 // ─── Manager-scoped reads ───────────────────────────────────────────────────
 
 pub async fn list_my_employees(

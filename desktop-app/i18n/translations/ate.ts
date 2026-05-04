@@ -123,7 +123,13 @@ export const ATE_EN = {
     budgetAnalysis: "Budget Analysis",
     activeInstructors: "Active Instructors",
     sessionHistory: "Session History",
-    session: "Session"
+    session: "Session",
+    attendance: "Attendance",
+    present: "Present",
+    absent: "Absent",
+    employee: "Employee",
+    none: "None",
+    noAttendance: "No attendance records for this session.",
   },
 
   // Messages & Dialogs
@@ -277,7 +283,13 @@ export const ATE_FR = {
     budgetAnalysis: "Analyse Budget",
     activeInstructors: "Formateurs Actifs",
     sessionHistory: "Historique des Sessions",
-    session: "Session"
+    session: "Session",
+    attendance: "Présences",
+    present: "Présent",
+    absent: "Absent",
+    employee: "Agent",
+    none: "Aucun",
+    noAttendance: "Aucune présence enregistrée pour cette session.",
   },
 
   // Messages & Dialogs

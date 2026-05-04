@@ -11,7 +11,8 @@ import {
   ChevronRight,
   Activity,
   Download,
-  Filter
+  UserPlus,
+  Trash2,
 } from "lucide-react";
 import { api } from "../../lib/api";
 import { PageWrapper } from "../../components/layout/PageWrapper";
@@ -23,7 +24,7 @@ import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { Select } from "../../components/ui/Select";
 import PlusRotateButton from "../../components/ui/PlusRotateButton";
-import type { Session, RecurringProgram, Teacher } from "@hify/shared";
+import type { Session, RecurringProgram, Teacher, Employee } from "@hify/shared";
 
 // ─── Statics & Logic ─────────────────────────────────────────────────────────
 
@@ -229,11 +230,11 @@ export default function ATESessions() {
 
       {/* Creation Modal */}
       {showCreate && (
-        <CreateModal 
-          programs={programs} 
-          teachers={teachers} 
-          onClose={() => setShowCreate(false)} 
-          onSaved={() => { queryClient.invalidateQueries({ queryKey: ["sessions"] }); setShowCreate(false); }} 
+        <CreateModal
+          programs={programs}
+          teachers={teachers}
+          onClose={() => setShowCreate(false)}
+          onSaved={() => { queryClient.invalidateQueries({ queryKey: ["sessions"] }); setShowCreate(false); }}
           STATUS_CFG={STATUS_CFG}
         />
       )}
@@ -301,85 +302,190 @@ function SessionRow({ session: s, program: p, teacher: tch, theme, onClick, STAT
   );
 }
 
+type AttendeeEntry = { employee_id: number; present: boolean };
+
 function CreateModal({ programs, teachers, onClose, onSaved, STATUS_CFG }: { programs: RecurringProgram[]; teachers: Teacher[]; onClose: () => void; onSaved: () => void; STATUS_CFG: any }) {
   const { t } = useTranslation("ate");
-  const [programId, setProgramId]     = useState<string | number>("");
-  const [teacherId, setTeacherId]     = useState<string | number>("");
-  const [date, setDate]               = useState(new Date().toISOString().slice(0, 10));
-  const [duration, setDuration]       = useState("60");
-  const [status, setStatus]           = useState<string>("scheduled");
-  const [saving, setSaving]           = useState(false);
+  const [programId, setProgramId] = useState<string | number>("");
+  const [teacherId, setTeacherId] = useState<string | number>("");
+  const [date,      setDate]      = useState(new Date().toISOString().slice(0, 10));
+  const [duration,  setDuration]  = useState("60");
+  const [status,    setStatus]    = useState<string>("scheduled");
+  const [saving,    setSaving]    = useState(false);
+
+  const [attendees,   setAttendees]   = useState<AttendeeEntry[]>([]);
+  const [addEmpId,    setAddEmpId]    = useState<string | number>("");
+  const [addPresent,  setAddPresent]  = useState<string | number>("present");
+
+  const { data: teacherPrograms = [] } = useQuery({ queryKey: ["teacher-programs"], queryFn: api.teacherPrograms.list });
+  const { data: employees       = [] } = useQuery({ queryKey: ["employees"],         queryFn: api.employees.list });
+
+  const eligibleTeachers = useMemo(() => {
+    if (!programId) return [];
+    const linked = new Set(teacherPrograms.filter(tp => tp.program_id === Number(programId)).map(tp => tp.teacher_id));
+    return teachers.filter(t => linked.has(t.id!));
+  }, [programId, teacherPrograms, teachers]);
+
+  const attendeeIds    = useMemo(() => new Set(attendees.map(a => a.employee_id)), [attendees]);
+  const availableEmps  = useMemo(() => employees.filter(e => !attendeeIds.has(e.id!)), [employees, attendeeIds]);
+
+  function handleProgramChange(v: string | number) { setProgramId(v); setTeacherId(""); }
+
+  function addAttendee() {
+    if (!addEmpId) return;
+    setAttendees(prev => [...prev, { employee_id: Number(addEmpId), present: addPresent === "present" }]);
+    setAddEmpId("");
+  }
+
+  function removeAttendee(empId: number) {
+    setAttendees(prev => prev.filter(a => a.employee_id !== empId));
+  }
+
+  function toggleAttendee(empId: number) {
+    setAttendees(prev => prev.map(a => a.employee_id === empId ? { ...a, present: !a.present } : a));
+  }
+
+  const employeeMap = useMemo(() => new Map(employees.map(e => [e.id!, e])), [employees]);
 
   const save = async () => {
     if (!programId || !date) return;
     setSaving(true);
     try {
-      await api.sessions.create({
-        program_id: Number(programId),
-        teacher_id: teacherId ? Number(teacherId) : undefined,
+      const created = await api.sessions.create({
+        program_id:       Number(programId),
+        teacher_id:       teacherId ? Number(teacherId) : undefined,
         date,
         duration_minutes: Number(duration),
-        status: status as any,
-        session_order: 1
+        status:           status as any,
+        session_order:    1,
       });
+      if (attendees.length > 0 && created.id) {
+        await Promise.all(attendees.map(a =>
+          api.sessionAttendances.create({ session_id: created.id!, employee_id: a.employee_id, present: a.present })
+        ));
+      }
       onSaved();
     } finally { setSaving(false); }
   };
 
   return (
-    <div className="fixed inset-0 z-[4000] flex items-center justify-center p-8">
+    <div className="fixed inset-0 z-[4000] flex items-center justify-center p-4">
       <div onClick={onClose} className="absolute inset-0 bg-black/60 backdrop-blur-xl" />
-      <div className="relative w-[500px] bg-white rounded-[40px] shadow-2xl p-10 overflow-hidden animate-in zoom-in-95 duration-500">
-        <div className="flex justify-between items-center mb-10">
+      <div className="relative w-[540px] max-h-[90vh] bg-white rounded-[40px] shadow-2xl overflow-hidden animate-in zoom-in-95 duration-500 flex flex-col">
+
+        {/* Header */}
+        <div className="flex justify-between items-center p-10 pb-6 flex-shrink-0">
           <Heading level={2}>{t("actions.logSession").split(" ")[0]} <span className="text-[var(--accent-crimson)]">{t("actions.logSession").split(" ")[1]}</span></Heading>
           <Button variant="ghost" onClick={onClose} className="text-black/20 hover:text-black"><X size={24} /></Button>
         </div>
 
-        <Stack gap={24}>
-          <div className="space-y-2">
-            <Text weight={700} className="text-[10px] uppercase tracking-widest opacity-40 ml-1">{t("labels.trainingModule")}</Text>
-            <Select 
-              value={programId} 
-              onChange={setProgramId}
-              placeholder={t("messages.selectProgram")}
-              options={programs.map(p => ({value: p.id, label: p.name}))}
-            />
-          </div>
+        {/* Body — scrollable */}
+        <div className="flex-1 overflow-y-auto px-10 pb-10 custom-scrollbar">
+          <Stack gap={20}>
 
-          <div className="space-y-2">
-            <Text weight={700} className="text-[10px] uppercase tracking-widest opacity-40 ml-1">{t("labels.instructor")}</Text>
-            <Select 
-              value={teacherId} 
-              onChange={setTeacherId}
-              placeholder={t("messages.selectInstructor")}
-              options={teachers.map(t => ({value: t.id, label: t.name}))}
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
+            {/* Module */}
             <div className="space-y-2">
-              <Text weight={700} className="text-[10px] uppercase tracking-widest opacity-40 ml-1">{t("labels.date")}</Text>
-              <Input type="date" value={date} onChange={e => setDate(e.target.value)} />
+              <Text weight={700} className="text-[10px] uppercase tracking-widest opacity-40 ml-1">{t("labels.trainingModule")}</Text>
+              <Select value={programId} onChange={handleProgramChange} placeholder={t("messages.selectProgram")} options={programs.map(p => ({value: p.id, label: p.name}))} />
             </div>
+
+            {/* Instructor */}
             <div className="space-y-2">
-              <Text weight={700} className="text-[10px] uppercase tracking-widest opacity-40 ml-1">{t("labels.duration")}</Text>
-              <Input type="number" value={duration} onChange={e => setDuration(e.target.value)} />
+              <Text weight={700} className={`text-[10px] uppercase tracking-widest ml-1 ${programId ? "opacity-40" : "opacity-20"}`}>{t("labels.instructor")}</Text>
+              <Select value={teacherId} onChange={setTeacherId} placeholder={programId ? t("messages.selectInstructor") : t("messages.selectProgram")} options={eligibleTeachers.map(t => ({value: t.id, label: t.name}))} disabled={!programId} />
             </div>
-          </div>
 
-          <div className="space-y-2">
-            <Text weight={700} className="text-[10px] uppercase tracking-widest opacity-40 ml-1">{t("labels.sessionStatus")}</Text>
-            <Select 
-              value={status} 
-              onChange={setStatus}
-              options={Object.keys(STATUS_CFG).map(s => ({value: s, label: STATUS_CFG[s].label}))}
-            />
-          </div>
+            {/* Date + Duration */}
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Text weight={700} className="text-[10px] uppercase tracking-widest opacity-40 ml-1">{t("labels.date")}</Text>
+                <Input type="date" value={date} onChange={e => setDate(e.target.value)} />
+              </div>
+              <div className="space-y-2">
+                <Text weight={700} className="text-[10px] uppercase tracking-widest opacity-40 ml-1">{t("labels.duration")}</Text>
+                <Input type="number" value={duration} onChange={e => setDuration(e.target.value)} />
+              </div>
+            </div>
 
-          <Button onClick={save} disabled={saving} variant="primary" className="w-full h-14 mt-4 shadow-xl shadow-[var(--accent-crimson)]/20">
-             {saving ? t("actions.processing") : t("actions.registerSession")}
-          </Button>
-        </Stack>
+            {/* Status */}
+            <div className="space-y-2">
+              <Text weight={700} className="text-[10px] uppercase tracking-widest opacity-40 ml-1">{t("labels.sessionStatus")}</Text>
+              <Select value={status} onChange={setStatus} options={Object.keys(STATUS_CFG).map(s => ({value: s, label: STATUS_CFG[s].label}))} />
+            </div>
+
+            {/* ── Attendees section ─────────────────────────────────────── */}
+            <div className="pt-2 border-t border-[var(--border)]">
+              <div className="flex items-center justify-between mb-4">
+                <Text weight={700} className="text-[10px] uppercase tracking-widest opacity-40">{t("labels.attendance")}</Text>
+                <Text variant="muted" className="font-mono text-[10px]">{attendees.length} {t("labels.employee").toLowerCase()}{attendees.length !== 1 ? "s" : ""}</Text>
+              </div>
+
+              {/* Attendee list */}
+              {attendees.length > 0 && (
+                <div className="flex flex-col gap-2 mb-3">
+                  {attendees.map(a => {
+                    const emp = employeeMap.get(a.employee_id);
+                    return (
+                      <div key={a.employee_id} className="flex items-center gap-3 px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)]">
+                        <div className="w-6 h-6 rounded-full bg-[var(--accent-crimson)]/10 text-[var(--accent-crimson)] flex items-center justify-center text-[10px] font-bold flex-shrink-0">
+                          {emp?.name.charAt(0) ?? "?"}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <Text weight={600} className="text-[12px] truncate leading-tight">{emp?.name ?? `#${a.employee_id}`}</Text>
+                            {emp?.ate_status === "active"   && <Badge variant="success" className="text-[8px] px-1 py-0">ATE</Badge>}
+                            {emp?.ate_status === "inactive" && <Badge variant="outline" className="text-[8px] px-1 py-0 opacity-50">ATE</Badge>}
+                          </div>
+                        </div>
+                        <button onClick={() => toggleAttendee(a.employee_id)} className="flex-shrink-0">
+                          <Badge variant={a.present ? "success" : "destructive"} className="cursor-pointer text-[9px]">
+                            {a.present ? t("labels.present") : t("labels.absent")}
+                          </Badge>
+                        </button>
+                        <Button variant="ghost" size="sm" onClick={() => removeAttendee(a.employee_id)} className="flex-shrink-0 text-[var(--text-muted)] hover:text-[var(--danger)] p-1">
+                          <Trash2 size={12} />
+                        </Button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Add attendee row */}
+              {availableEmps.length > 0 && (
+                <div className="flex items-center gap-2">
+                  <div className="flex-1">
+                    <Select
+                      value={addEmpId}
+                      onChange={setAddEmpId}
+                      placeholder={t("messages.selectEmployee")}
+                      options={availableEmps.map(e => ({
+                        value: e.id!,
+                        label: e.ate_status === "active" ? `${e.name} ★ ATE` : e.name,
+                      }))}
+                    />
+                  </div>
+                  <Select
+                    value={addPresent}
+                    onChange={setAddPresent}
+                    options={[
+                      { value: "present", label: t("labels.present") },
+                      { value: "absent",  label: t("labels.absent")  },
+                    ]}
+                  />
+                  <Button variant="secondary" size="sm" onClick={addAttendee} disabled={!addEmpId} leftIcon={<UserPlus size={13} />}>
+                    {t("actions.assign")}
+                  </Button>
+                </div>
+              )}
+            </div>
+
+            <Button onClick={save} disabled={saving} variant="primary" className="w-full h-14 shadow-xl shadow-[var(--accent-crimson)]/20">
+              {saving ? t("actions.processing") : t("actions.registerSession")}
+            </Button>
+
+          </Stack>
+        </div>
       </div>
     </div>
   );

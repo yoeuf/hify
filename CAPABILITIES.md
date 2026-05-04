@@ -19,7 +19,6 @@ Hify is a training management system designed for Algerian public-sector organis
 ### 2. Department Management
 - Create and manage organisational departments.
 - Departments are the primary grouping unit for training assignments, budget profiles, and web portal access.
-- Add sub-departments as free-text fields on employees.
 
 ### 3. Training Plan (Budget)
 - Maintain a **training catalog** (title, location, category, internal/external flag).

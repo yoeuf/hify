@@ -13,6 +13,7 @@ export interface AuthUser {
 interface AuthState {
   token: string | null
   user: AuthUser | null
+  lastLoginDate: string | null
   setToken: (token: string) => void
   login: (token: string, user: AuthUser) => void
   logout: () => void
@@ -23,9 +24,10 @@ export const useAuthStore = create<AuthState>()(
     (set) => ({
       token: null,
       user: null,
+      lastLoginDate: null,
       setToken: (token) => set({ token }),
-      login: (token, user) => set({ token, user }),
-      logout: () => set({ token: null, user: null }),
+      login: (token, user) => set({ token, user, lastLoginDate: new Date().toISOString().slice(0, 10) }),
+      logout: () => set({ token: null, user: null, lastLoginDate: null }),
     }),
     { name: 'hify-desktop-auth' }
   )

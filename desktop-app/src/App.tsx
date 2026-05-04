@@ -86,9 +86,65 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boole
   }
 }
 
+function isTokenExpired(token: string): boolean {
+  try {
+    const payload = JSON.parse(atob(token.split(".")[1]));
+    return typeof payload.exp === "number" && payload.exp * 1000 < Date.now();
+  } catch {
+    return true;
+  }
+}
+
 function AppContent() {
   const token       = useAuthStore((s) => s.token);
+  const login       = useAuthStore((s) => s.login);
+  const setToken    = useAuthStore((s) => s.setToken);
   const autoRefresh = useSettingsStore((s) => s.autoRefresh);
+
+  useEffect(() => {
+    const { sessionMode } = useSettingsStore.getState();
+    const { lastLoginDate, logout } = useAuthStore.getState();
+    const today = new Date().toISOString().slice(0, 10);
+
+    if (sessionMode === "each-launch") {
+      logout();
+      return;
+    }
+
+    if (sessionMode === "once-per-day" && lastLoginDate !== today) {
+      logout();
+      return;
+    }
+
+    if (token && !isTokenExpired(token)) return;
+
+    async function autoLogin() {
+      try {
+        const res = await fetch("http://127.0.0.1:3001/api/auth/desktop-token", { method: "POST" });
+        if (!res.ok) return;
+        const { token: newToken } = await res.json();
+        setToken(newToken);
+        const meRes = await fetch("http://127.0.0.1:3001/api/auth/me", {
+          headers: { Authorization: `Bearer ${newToken}` },
+        });
+        if (!meRes.ok) return;
+        const user = await meRes.json();
+        login(newToken, {
+          id: user.id ?? null,
+          username: user.username,
+          department_id: user.department_id ?? null,
+          role: user.username === "admin" ? "admin" : "manager",
+          is_active: user.is_active,
+          created_at: user.created_at,
+        });
+      } catch {
+        // Backend not reachable yet — user will see the login page
+      }
+    }
+
+    autoLogin();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     queryClient.setDefaultOptions({

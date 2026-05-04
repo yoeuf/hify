@@ -89,6 +89,23 @@ pub async fn my_training_histories(
     }
 }
 
+// ─── Desktop auto-login (admin server only, no password required) ─────────
+// Reachable only on 127.0.0.1:3001, so localhost access is the auth factor.
+
+pub async fn desktop_token(State(state): State<AppState>) -> impl IntoResponse {
+    match services::auth::desktop_admin(&state.pool).await {
+        Ok(Some(user)) => {
+            let user_id = user.id.unwrap_or(0);
+            match services::auth::create_jwt(user_id, user.department_id, &state.jwt_secret) {
+                Ok(token) => (StatusCode::OK, Json(LoginResponse { token })).into_response(),
+                Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+            }
+        }
+        Ok(None) => (StatusCode::NOT_FOUND, "No admin user found").into_response(),
+        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+    }
+}
+
 // ─── Web user management (admin server only) ───────────────────────────────
 
 pub async fn list_web_users(State(state): State<AppState>) -> impl IntoResponse {

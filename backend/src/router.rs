@@ -1,7 +1,6 @@
 use axum::{routing::{get, post, put, delete}, Router};
 use tower_http::cors::{Any, CorsLayer};
 use tower_http::trace::TraceLayer;
-use http::HeaderValue;
 use sqlx::SqlitePool;
 
 use crate::handlers;
@@ -123,6 +122,8 @@ fn write_routes() -> Router<AppState> {
         .route("/api/webapp/status", get(handlers::webapp::status))
         .route("/api/webapp/start",  post(handlers::webapp::start))
         .route("/api/webapp/stop",   post(handlers::webapp::stop))
+        // DESKTOP AUTO-LOGIN (admin server only, no password)
+        .route("/api/auth/desktop-token", post(handlers::auth::desktop_token))
         // WEB USER MANAGEMENT (admin only)
         .route("/api/web-users",     get(handlers::auth::list_web_users))
         .route("/api/web-users",     post(handlers::auth::create_web_user))
@@ -131,9 +132,6 @@ fn write_routes() -> Router<AppState> {
 }
 
 pub fn create_public_router(state: AppState) -> Router {
-    let allowed_origin = std::env::var("PUBLIC_CORS_ORIGIN")
-        .unwrap_or_else(|_| "http://localhost:5173".to_string());
-
     let cors = CorsLayer::new()
         .allow_origin(Any)
         .allow_methods([http::Method::GET, http::Method::POST])
