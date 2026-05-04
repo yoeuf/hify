@@ -32,6 +32,7 @@ import {
   trainingFormValid, assignmentFormValid, computeBarSegments
 } from "./components/budget/budgetUtils";
 import type { TrainingForm, AssignmentForm, Instance, BarSegment } from "./components/budget/budgetUtils";
+import { useTranslation } from "l_i18n";
 
 import { BudgetBar } from "./components/budget/BudgetBar";
 import { DeptMultiSelect } from "./components/budget/DeptMultiSelect";
@@ -43,6 +44,7 @@ import { CreateModal } from "./components/budget/CreateModal";
 // ─── Main Budget Component ───────────────────────────────────────────────────
 
 export default function Budget() {
+  const { t } = useTranslation("finance");
   const qc = useQueryClient();
   const [search, setSearch] = useState("");
   const [filterCategory, setFilterCategory] = useState<"all" | "common" | "specific">("all");
@@ -104,7 +106,22 @@ export default function Budget() {
     return true;
   }), [instances, search, filterCategory, filterType, filterDepts]);
 
-  const barSegments = useMemo(() => computeBarSegments(instances, filterCategory, filterType), [instances, filterCategory, filterType]);
+  const barSegments = useMemo(() => {
+    const raw = computeBarSegments(instances, filterCategory, filterType);
+    return raw.map(s => {
+      let label = s.label;
+      if (s.key === "all") label = t("actions.all");
+      else if (s.key === "common") label = t("actions.common");
+      else if (s.key === "specific") label = t("actions.specific");
+      else if (s.key === "internal") label = t("actions.internal");
+      else if (s.key === "external") label = t("actions.external");
+      else if (s.key === "ci") label = `${t("actions.common")}·${t("actions.internal")}`;
+      else if (s.key === "ce") label = `${t("actions.common")}·${t("actions.external")}`;
+      else if (s.key === "si") label = `${t("actions.specific")}·${t("actions.internal")}`;
+      else if (s.key === "se") label = `${t("actions.specific")}·${t("actions.external")}`;
+      return { ...s, label };
+    });
+  }, [instances, filterCategory, filterType, t]);
   const totalBudgetAll = useMemo(() => instances.reduce((s, i) => s + i.totalBudget, 0), [instances]);
   const totalAssignedAll = useMemo(() => instances.reduce((s, i) => s + i.totalAssigned, 0), [instances]);
   const totalQuotaAll = useMemo(() => instances.reduce((s, i) => s + i.totalQuota, 0), [instances]);
@@ -167,7 +184,7 @@ export default function Budget() {
         <Loader2 className="animate-spin text-[var(--accent-crimson)]" size={48} />
         <div className="absolute inset-0 bg-[var(--accent-crimson)] opacity-20 blur-xl animate-pulse" />
       </div>
-      <Text variant="small" weight={700} className="tracking-[0.3em] uppercase text-[var(--text-muted)]">Consolidating Budget…</Text>
+      <Text variant="small" weight={700} className="tracking-[0.3em] uppercase text-[var(--text-muted)]">{t("actions.consolidating")}</Text>
     </div>
   );
 
@@ -178,13 +195,13 @@ export default function Budget() {
         <header className="flex-none pt-2 flex items-end justify-between">
           <div className="flex-1">
             <Heading level={1}>
-              Budget <span className="text-[var(--accent-crimson)]">overview</span>
+              {t("title")} <span className="text-[var(--accent-crimson)]">{t("overview")}</span>
             </Heading>
           </div>
           <div className="flex gap-12 flex-shrink-0 mb-4 pr-6">
-            <StatTile label="Instances" value={instances.length} />
-            <StatTile label="Quotas" value={totalQuotaAll} />
-            <StatTile label="Assigned" value={totalAssignedAll} />
+            <StatTile label={t("stats.instances")} value={instances.length} />
+            <StatTile label={t("stats.quotas")} value={totalQuotaAll} />
+            <StatTile label={t("stats.assigned")} value={totalAssignedAll} />
           </div>
         </header>
 
@@ -204,7 +221,7 @@ export default function Budget() {
                   <Input 
                     value={search} 
                     onChange={e => setSearch(e.target.value)} 
-                    placeholder="Search for a specific training campaign…" 
+                    placeholder={t("actions.searchCampaign")} 
                     className="pl-14 h-12 bg-transparent border-none focus:ring-0 text-base font-medium placeholder:text-[var(--text-muted)] placeholder:opacity-50"
                   />
                   {search && <button onClick={() => setSearch("")} className="absolute right-5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors"><X size={18} /></button>}
@@ -213,7 +230,7 @@ export default function Budget() {
                 <div className="w-px h-8 bg-black/5 mx-1" />
 
                 <div className="flex p-1 bg-[rgba(0,0,0,0.05)] rounded-2xl gap-1">
-                  {([{ v: "all", l: "All" }, { v: "common", l: "Common" }, { v: "specific", l: "Spec." }] as const).map(o => (
+                  {([{ v: "all", l: t("actions.all") }, { v: "common", l: t("actions.common") }, { v: "specific", l: t("actions.specific") }] as const).map(o => (
                     <button 
                       key={o.v} 
                       onClick={() => setFilterCategory(o.v)}
@@ -227,7 +244,7 @@ export default function Budget() {
                 <div className="w-px h-8 bg-black/5 mx-1" />
 
                 <div className="flex p-1 bg-[rgba(0,0,0,0.05)] rounded-2xl gap-1">
-                  {([{ v: "all", l: "All" }, { v: "internal", l: "Int." }, { v: "external", l: "Ext." }] as const).map(o => (
+                  {([{ v: "all", l: t("actions.all") }, { v: "internal", l: t("actions.internal") }, { v: "external", l: t("actions.external") }] as const).map(o => (
                     <button 
                       key={o.v} 
                       onClick={() => setFilterType(o.v)}
@@ -279,15 +296,15 @@ export default function Budget() {
                   </div>
                   <div>
                     <Heading level={2} className="mb-4 text-[var(--text-main)]">
-                      {search || filterCategory !== "all" || filterType !== "all" || filterDepts.length > 0 ? "No active records matching filters" : "Your budget canvas is empty"}
+                      {search || filterCategory !== "all" || filterType !== "all" || filterDepts.length > 0 ? t("messages.noRecords") : t("messages.emptyCanvas")}
                     </Heading>
                     <Text variant="muted" className="max-w-lg mx-auto opacity-60">
-                      Adjust your search parameters or initialize a new training fiscal year to start planning.
+                      {t("messages.adjustSearch")}
                     </Text>
                   </div>
                   {!search && filterCategory === "all" && filterType === "all" && filterDepts.length === 0 && (
                     <Button variant="primary" className="mx-auto h-14 px-10 shadow-2xl shadow-[var(--accent-crimson)]/30" onClick={() => setCreateOpen(true)}>
-                      Initialize First Instance
+                      {t("actions.initializeFirstInstance")}
                     </Button>
                   )}
                 </Stack>
@@ -335,9 +352,9 @@ export default function Budget() {
           onClose={() => setDelInstance(null)} 
           onConfirm={handleDeleteInstance} 
           loading={deletingInst} 
-          title="Archive Instance" 
-          confirmLabel="Purge Records" 
-          description={`Caution: You are about to archive the entire training campaign « ${delInstance?.training.title} ». This will permanently dissociate all department assignments.`} 
+          title={t("actions.archiveInstance")} 
+          confirmLabel={t("actions.purgeRecords")} 
+          description={t("messages.archiveWarning", { title: delInstance?.training.title })} 
         />
         
         <DeleteConfirmDialog 
@@ -345,9 +362,9 @@ export default function Budget() {
           onClose={() => setDelAssign(null)} 
           onConfirm={handleDeleteAssign} 
           loading={deletingA} 
-          title="Remove Department" 
-          confirmLabel="Remove" 
-          description="This will cancel the training assignment for the selected department and reset its allocated quota." 
+          title={t("actions.removeDepartment")} 
+          confirmLabel={t("actions.remove")} 
+          description={t("messages.removeDeptWarning")} 
         />
 
       </Stack>

@@ -5,6 +5,7 @@ import {
   ShieldCheck, Loader2, CheckCircle2,
   XCircle, AlertCircle, X, Briefcase, TrendingUp, Edit2, Check, RotateCcw, User
 } from "lucide-react";
+import { useTranslation } from "l_i18n";
 import { api } from "../../lib/api";
 import { T, serif, mono, sans } from "../../lib/tokens";
 import { useToast } from "../../components/ui/toast-tsx";
@@ -15,19 +16,20 @@ interface EmployeeDetailPanelProps {
   onClose: () => void;
 }
 
-const GRADE_CONFIG: Record<string, { color: string; avatarBg: string; border: string }> = {
-  cadre:     { color: "#3b82f6", avatarBg: "#dbeafe", border: "#93c5fd" },
-  maitrise:  { color: "#10b981", avatarBg: "#d1fae5", border: "#6ee7b7" },
-  execution: { color: "#f59e0b", avatarBg: "#fef3c7", border: "#fcd34d" },
+const GRADE_CONFIG: Record<string, { color: string; avatarBg: string; border: string; labelKey: string }> = {
+  cadre:     { color: "#3b82f6", avatarBg: "#dbeafe", border: "#93c5fd", labelKey: "cadre" },
+  maitrise:  { color: "#10b981", avatarBg: "#d1fae5", border: "#6ee7b7", labelKey: "maitrise" },
+  execution: { color: "#f59e0b", avatarBg: "#fef3c7", border: "#fcd34d", labelKey: "execution" },
 };
 
 const OUTCOME_CONFIG = {
-  completed: { color: "#22c55e", bg: "rgba(34,197,94,0.05)", border: "rgba(34,197,94,0.2)", icon: CheckCircle2, label: "Complété" },
-  absent:    { color: "#ef4444", bg: "rgba(239,68,68,0.05)", border: "rgba(239,68,68,0.2)", icon: XCircle,      label: "Absent"   },
-  partial:   { color: "#f59e0b", bg: "rgba(245,158,11,0.05)", border: "rgba(245,158,11,0.2)", icon: AlertCircle,  label: "Partiel"  },
+  completed: { color: "#22c55e", bg: "rgba(34,197,94,0.05)", border: "rgba(34,197,94,0.2)", icon: CheckCircle2, labelKey: "statusCompleted" },
+  absent:    { color: "#ef4444", bg: "rgba(239,68,68,0.05)", border: "rgba(239,68,68,0.2)", icon: XCircle,      labelKey: "statusAbsent"   },
+  partial:   { color: "#f59e0b", bg: "rgba(245,158,11,0.05)", border: "rgba(245,158,11,0.2)", icon: AlertCircle,  labelKey: "statusPartial"  },
 };
 
 const EmployeeDetailPanel: React.FC<EmployeeDetailPanelProps> = ({ id: employeeId, onClose }) => {
+  const { t } = useTranslation();
   const qc = useQueryClient();
   const toast = useToast();
   const [isEditing, setIsEditing] = useState(false);
@@ -92,10 +94,10 @@ const EmployeeDetailPanel: React.FC<EmployeeDetailPanelProps> = ({ id: employeeI
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["employees"] });
       qc.invalidateQueries({ queryKey: ["employee", employeeId] });
-      toast.success("Profile updated");
+      toast.success(t("employees.profileUpdated"));
       setIsEditing(false);
     },
-    onError: (err: any) => toast.error("Update failed", { description: err.message })
+    onError: (err: any) => toast.error(t("employees.updateFailed"), { description: err.message })
   });
 
   const empHistories = useMemo(() => {
@@ -116,9 +118,9 @@ const EmployeeDetailPanel: React.FC<EmployeeDetailPanelProps> = ({ id: employeeI
   }, [programProgress, programs, employeeId]);
 
   const deptName = useMemo(() => {
-    if (!employee?.department_id) return "Non affecté";
-    return departments.find(d => d.id === employee.department_id)?.name || "Inconnu";
-  }, [departments, employee]);
+    if (!employee?.department_id) return t("employees.unassigned");
+    return departments.find(d => d.id === employee.department_id)?.name || t("employees.unknown");
+  }, [departments, employee, t]);
 
   if (loadingEmp || !employee || !form) {
     return (
@@ -126,7 +128,7 @@ const EmployeeDetailPanel: React.FC<EmployeeDetailPanelProps> = ({ id: employeeI
         <div style={{ position: "absolute", inset: 0, background: "rgba(16,14,12,0.4)", backdropFilter: "blur(8px)" }} />
         <div className="hify-glass" style={{ padding: 40, borderRadius: 24, textAlign: "center", zIndex: 1 }}>
           <Loader2 className="animate-spin" size={32} style={{ color: T.primary, margin: "0 auto 16px" }} />
-          <div style={{ fontFamily: mono, fontSize: 10, fontWeight: 700, letterSpacing: "0.2em", color: T.muted, textTransform: "uppercase" }}>Loading profile…</div>
+          <div style={{ fontFamily: mono, fontSize: 10, fontWeight: 700, letterSpacing: "0.2em", color: T.muted, textTransform: "uppercase" }}>{t("employees.loadingProfile")}</div>
         </div>
       </div>
     );
@@ -169,7 +171,7 @@ const EmployeeDetailPanel: React.FC<EmployeeDetailPanelProps> = ({ id: employeeI
                     <input 
                       value={form.name} 
                       onChange={e => setForm(f => f ? ({ ...f, name: e.target.value }) : null)}
-                      placeholder="Employee Name"
+                      placeholder={t("employees.agentIdentity")}
                       style={{ 
                         fontFamily: serif, fontSize: 32, fontWeight: 400, border: "none", 
                         background: "rgba(0,0,0,0.04)", borderRadius: 12, padding: "4px 12px", 
@@ -180,7 +182,7 @@ const EmployeeDetailPanel: React.FC<EmployeeDetailPanelProps> = ({ id: employeeI
                        <input 
                         value={form.speciality || ""} 
                         onChange={e => setForm(f => f ? ({ ...f, speciality: e.target.value }) : null)}
-                        placeholder="Speciality (e.g. Avionics)"
+                        placeholder={t("employees.specialtyPlaceholder")}
                         style={{ 
                           flex: 1, fontFamily: sans, fontSize: 13, border: "none", 
                           background: "rgba(0,0,0,0.04)", borderRadius: 8, padding: "6px 12px", 
@@ -196,7 +198,7 @@ const EmployeeDetailPanel: React.FC<EmployeeDetailPanelProps> = ({ id: employeeI
                           color: T.ink, outline: "none", fontWeight: 700, height: 32
                         }}
                       >
-                        <option value={0}>No Department</option>
+                        <option value={0}>{t("employees.unassigned")}</option>
                         {departments.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
                       </select>
                     </div>
@@ -204,13 +206,13 @@ const EmployeeDetailPanel: React.FC<EmployeeDetailPanelProps> = ({ id: employeeI
                 ) : (
                   <>
                     <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
-                      <span style={{ padding: "3px 8px", background: gradeCfg.avatarBg, color: gradeCfg.color, borderRadius: 6, fontSize: 9, fontWeight: 900, fontFamily: mono, textTransform: "uppercase" }}>{employee.grade}</span>
-                      {employee.ate_status === "active" && <span style={{ padding: "3px 8px", background: "rgba(34,197,94,0.1)", color: "#22c55e", borderRadius: 6, fontSize: 9, fontWeight: 900, fontFamily: mono, textTransform: "uppercase" }}>ATE Certified</span>}
-                      <span style={{ fontFamily: mono, fontSize: 10, color: T.muted, letterSpacing: "0.1em" }}>REF-{String(employee.id).padStart(4,'0')}</span>
+                      <span style={{ padding: "3px 8px", background: gradeCfg.avatarBg, color: gradeCfg.color, borderRadius: 6, fontSize: 9, fontWeight: 900, fontFamily: mono, textTransform: "uppercase" }}>{t(`employees.${gradeCfg.labelKey as any}`)}</span>
+                      {employee.ate_status === "active" && <span style={{ padding: "3px 8px", background: "rgba(34,197,94,0.1)", color: "#22c55e", borderRadius: 6, fontSize: 9, fontWeight: 900, fontFamily: mono, textTransform: "uppercase" }}>{t("employees.ateCertified")}</span>}
+                      <span style={{ fontFamily: mono, fontSize: 10, color: T.muted, letterSpacing: "0.1em" }}>{t("employees.ref")}-{String(employee.id).padStart(4,'0')}</span>
                     </div>
                     <h1 style={{ fontFamily: serif, fontSize: 48, fontWeight: 400, margin: 0, lineHeight: 1, color: T.ink }}>{employee.name}</h1>
                     <div style={{ fontSize: 14, color: T.muted, marginTop: 6, display: "flex", alignItems: "center", gap: 8 }}>
-                      <Briefcase size={14} /> {employee.speciality || "Aviation Specialist"} · {deptName}
+                      <Briefcase size={14} /> {employee.speciality || t("employees.aviationSpecialist")} · {deptName}
                     </div>
                   </>
                 )}
@@ -227,14 +229,14 @@ const EmployeeDetailPanel: React.FC<EmployeeDetailPanelProps> = ({ id: employeeI
                     }} 
                     style={{ height: 44, padding: "0 20px", borderRadius: 12, border: `1px solid ${T.border}`, background: "#fff", cursor: "pointer", display: "flex", alignItems: "center", gap: 8, color: T.muted, fontFamily: mono, fontSize: 11, fontWeight: 700, textTransform: "uppercase" }}
                   >
-                    <RotateCcw size={16} /> Cancel
+                    <RotateCcw size={16} /> {t("employees.cancel")}
                   </button>
                   <button 
                     onClick={() => handleSave()}
                     disabled={isSaving}
                     style={{ height: 44, padding: "0 24px", borderRadius: 12, border: "none", background: T.primary, cursor: "pointer", display: "flex", alignItems: "center", gap: 8, color: "#fff", fontFamily: mono, fontSize: 11, fontWeight: 700, textTransform: "uppercase", boxShadow: `0 8px 20px ${T.primary}33` }}
                   >
-                    {isSaving ? <Loader2 className="animate-spin" size={16} /> : <Check size={16} />} Save changes
+                    {isSaving ? <Loader2 className="animate-spin" size={16} /> : <Check size={16} />} {t("employees.saveChanges")}
                   </button>
                 </>
               ) : (
@@ -259,11 +261,11 @@ const EmployeeDetailPanel: React.FC<EmployeeDetailPanelProps> = ({ id: employeeI
                 <div className="hify-glass" style={{ padding: 32, borderRadius: 24, border: `1px solid ${T.primary}22`, background: "rgba(227,18,30,0.01)" }}>
                    <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 24 }}>
                     <Edit2 size={20} style={{ color: T.primary }} />
-                    <span style={{ fontSize: 11, fontWeight: 800, color: T.muted, textTransform: "uppercase", letterSpacing: "0.1em" }}>Classification & Status</span>
+                    <span style={{ fontSize: 11, fontWeight: 800, color: T.muted, textTransform: "uppercase", letterSpacing: "0.1em" }}>{t("employees.classificationStatus")}</span>
                   </div>
                   <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
                     <div>
-                      <label style={{ display: "block", fontFamily: mono, fontSize: 9, fontWeight: 800, textTransform: "uppercase", color: T.muted, marginBottom: 12 }}>Grade / Classification</label>
+                      <label style={{ display: "block", fontFamily: mono, fontSize: 9, fontWeight: 800, textTransform: "uppercase", color: T.muted, marginBottom: 12 }}>{t("employees.gradeClassification")}</label>
                       <div style={{ display: "flex", gap: 6, background: "rgba(0,0,0,0.04)", padding: 4, borderRadius: 14 }}>
                         {(["cadre", "maitrise", "execution"] as Grade[]).map(g => (
                           <button
@@ -278,14 +280,14 @@ const EmployeeDetailPanel: React.FC<EmployeeDetailPanelProps> = ({ id: employeeI
                               transition: "all 200ms"
                             }}
                           >
-                            {g}
+                            {t(`employees.${g as any}`)}
                           </button>
                         ))}
                       </div>
                     </div>
 
                     <div>
-                      <label style={{ display: "block", fontFamily: mono, fontSize: 9, fontWeight: 800, textTransform: "uppercase", color: T.muted, marginBottom: 12 }}>ATE Status</label>
+                      <label style={{ display: "block", fontFamily: mono, fontSize: 9, fontWeight: 800, textTransform: "uppercase", color: T.muted, marginBottom: 12 }}>{t("employees.ateStatus")}</label>
                       <div style={{ display: "flex", gap: 6, background: "rgba(0,0,0,0.04)", padding: 4, borderRadius: 14 }}>
                         {(["none", "active", "inactive"] as AteStatus[]).map(s => (
                           <button
@@ -300,7 +302,7 @@ const EmployeeDetailPanel: React.FC<EmployeeDetailPanelProps> = ({ id: employeeI
                               transition: "all 200ms"
                             }}
                           >
-                            {s}
+                            {t(`employees.${s as any}`)}
                           </button>
                         ))}
                       </div>
@@ -313,29 +315,29 @@ const EmployeeDetailPanel: React.FC<EmployeeDetailPanelProps> = ({ id: employeeI
               <div className="hify-glass" style={{ padding: 32, borderRadius: 24, border: "1px solid rgba(0,0,0,0.04)" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 24 }}>
                   <GraduationCap size={20} style={{ color: T.primary }} />
-                  <span style={{ fontSize: 11, fontWeight: 800, color: T.muted, textTransform: "uppercase", letterSpacing: "0.1em" }}>Training History</span>
+                  <span style={{ fontSize: 11, fontWeight: 800, color: T.muted, textTransform: "uppercase", letterSpacing: "0.1em" }}>{t("employees.trainingHistory")}</span>
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                   {empHistories.length > 0 ? empHistories.map((h, i) => {
                     const oc = OUTCOME_CONFIG[h.outcome as keyof typeof OUTCOME_CONFIG] || OUTCOME_CONFIG.partial;
                     const OutcomeIcon = oc.icon;
                     return (
-                      <div key={i} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "16px", background: "rgba(0,0,0,0.02)", borderRadius: 16 }}>
+                      <div key={i} style={{ display: "flex", alignItems: "center", justifySpaceBetween: "space-between", padding: "16px", background: "rgba(0,0,0,0.02)", borderRadius: 16 }}>
                         <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
                           <div style={{ width: 36, height: 36, borderRadius: 10, background: oc.bg, color: oc.color, display: "flex", alignItems: "center", justifyContent: "center", border: `1px solid ${oc.border}` }}>
                             <OutcomeIcon size={18} />
                           </div>
                           <div>
-                            <div style={{ fontWeight: 700, fontSize: 14, color: T.ink }}>{h.training?.title || "Unknown Training"}</div>
-                            <div style={{ fontSize: 11, color: T.muted, marginTop: 2 }}>{h.completion_date ? new Date(h.completion_date).toLocaleDateString("fr-DZ") : "In progress"}</div>
+                            <div style={{ fontWeight: 700, fontSize: 14, color: T.ink }}>{h.training?.title || t("employees.unknownTraining")}</div>
+                            <div style={{ fontSize: 11, color: T.muted, marginTop: 2 }}>{h.completion_date ? new Date(h.completion_date).toLocaleDateString("fr-DZ") : t("employees.inProgress")}</div>
                           </div>
                         </div>
-                        <span style={{ fontSize: 9, fontWeight: 900, textTransform: "uppercase", color: oc.color }}>{oc.label}</span>
+                        <span style={{ fontSize: 9, fontWeight: 900, textTransform: "uppercase", color: oc.color }}>{t(`employees.${oc.labelKey as any}`)}</span>
                       </div>
                     );
                   }) : (
                     <div style={{ padding: "40px", textAlign: "center", border: `1px dashed ${T.border}`, borderRadius: 16 }}>
-                      <p style={{ fontFamily: serif, fontSize: 16, color: T.muted, margin: 0 }}>No training records found</p>
+                      <p style={{ fontFamily: serif, fontSize: 16, color: T.muted, margin: 0 }}>{t("employees.noTrainingRecords")}</p>
                     </div>
                   )}
                 </div>
@@ -343,9 +345,9 @@ const EmployeeDetailPanel: React.FC<EmployeeDetailPanelProps> = ({ id: employeeI
 
               {/* KPI Grid */}
               <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 16 }}>
-                <MiniKPI label="Stages" value={String(empHistories.length)} icon={<GraduationCap size={16} />} />
-                <MiniKPI label="Cert" value={employee.ate_status === "active" ? "ATE" : "STD"} icon={<ShieldCheck size={16} />} />
-                <MiniKPI label="Tenure" value={employee.start_date ? String(new Date().getFullYear() - new Date(employee.start_date).getFullYear()) + "y" : "—"} icon={<TrendingUp size={16} />} />
+                <MiniKPI label={t("employees.stages")} value={String(empHistories.length)} icon={<GraduationCap size={16} />} />
+                <MiniKPI label={t("employees.cert")} value={employee.ate_status === "active" ? "ATE" : "STD"} icon={<ShieldCheck size={16} />} />
+                <MiniKPI label={t("employees.tenure")} value={employee.start_date ? String(new Date().getFullYear() - new Date(employee.start_date).getFullYear()) + t("employees.years") : "—"} icon={<TrendingUp size={16} />} />
               </div>
             </div>
 
@@ -354,7 +356,7 @@ const EmployeeDetailPanel: React.FC<EmployeeDetailPanelProps> = ({ id: employeeI
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24, flexShrink: 0 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                   <Activity size={20} style={{ color: T.primary }} />
-                  <h3 style={{ fontFamily: serif, fontSize: 22, margin: 0 }}>ATE Performance</h3>
+                  <h3 style={{ fontFamily: serif, fontSize: 22, margin: 0 }}>{t("employees.atePerformance")}</h3>
                 </div>
               </div>
               
@@ -372,7 +374,7 @@ const EmployeeDetailPanel: React.FC<EmployeeDetailPanelProps> = ({ id: employeeI
                           <div style={{ height: 6, background: "rgba(0,0,0,0.04)", borderRadius: 3, overflow: "hidden" }}>
                             <div style={{ width: `${pct}%`, height: "100%", background: pct >= 100 ? "#22c55e" : T.primary, borderRadius: 3, transition: "width 1.5s cubic-bezier(0.34, 1.56, 0.64, 1)" }} />
                           </div>
-                          {p.expiry_date && <div style={{ fontSize: 9, color: T.muted, marginTop: 6, fontWeight: 700, textTransform: "uppercase" }}>Expires: {new Date(p.expiry_date).toLocaleDateString()}</div>}
+                          {p.expiry_date && <div style={{ fontSize: 9, color: T.muted, marginTop: 6, fontWeight: 700, textTransform: "uppercase" }}>{t("employees.expires")} {new Date(p.expiry_date).toLocaleDateString()}</div>}
                         </div>
                       );
                     })}
@@ -380,7 +382,7 @@ const EmployeeDetailPanel: React.FC<EmployeeDetailPanelProps> = ({ id: employeeI
                 ) : (
                   <div style={{ padding: "40px 20px", textAlign: "center" }}>
                     <ShieldCheck size={32} style={{ color: T.muted, opacity: 0.1, margin: "0 auto 16px" }} />
-                    <p style={{ fontFamily: serif, fontSize: 16, color: T.muted }}>Agent not ATE certified</p>
+                    <p style={{ fontFamily: serif, fontSize: 16, color: T.muted }}>{t("employees.agentNotCertified")}</p>
                   </div>
                 )}
               </div>

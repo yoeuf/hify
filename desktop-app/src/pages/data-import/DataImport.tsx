@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { 
   FileSpreadsheet, Users, UserCheck, RefreshCw, 
   ChevronRight, ArrowRight, Settings2, UploadCloud, Undo2,
   AlertCircle
 } from "lucide-react";
+import { useTranslation } from "l_i18n";
 import FormationPlanImporter from "../../components/importers/FormationPlanImporter";
 import PersonnelImporter from "../../components/importers/PersonnelImporter";
 import TeachersImporter from "../../components/importers/TeachersImporter";
@@ -27,45 +28,47 @@ import {
 type TabType = "formation" | "personnel" | "teachers" | "recurring";
 type StageType = "config" | "import";
 
-const DEFAULT_MAPPINGS: Record<TabType, Record<string, string>> = {
-  formation: {
-    title: "Nature & Spécialité",
-    location: "Lieu",
-    duration: "Durée Jrs",
-    quota_cadre: "Cadre",
-    quota_maitrise: "Maitrise",
-    quota_execution: "Execution",
-    budget: "Budget DA",
-  },
-  personnel: {
-    name: "Nom",
-    speciality: "Spécialité",
-    grade: "Rang",
-    department_id: "ID Direction",
-    ate_status: "ATE",
-    is_active: "Actif",
-    start_date: "Date d'Entrée",
-    sub_department: "ID Département",
-    job_title: "Poste de Travail",
-    birth_date: "Date de Naissance",
-    diploma: "Diplôme",
-    diploma_date: "Date du Diplôme",
-  },
-  teachers: {
-    name: "Nom",
-    email: "Email",
-    phone: "Téléphone",
-  },
-  recurring: {
-    name: "Nom",
-    hours: "Heures",
-    recurrence: "Récurrence",
-    target_group: "Groupe",
-  }
-};
-
 const DataImport: React.FC = () => {
   const toast = useToast();
+  const { t } = useTranslation("dataImport");
+  
+  const DEFAULT_MAPPINGS: Record<TabType, Record<string, string>> = useMemo(() => ({
+    formation: {
+      title: t("titleField"),
+      location: t("locationField"),
+      duration: t("durationField"),
+      quota_cadre: t("cadreField"),
+      quota_maitrise: t("maitriseField"),
+      quota_execution: t("executionField"),
+      budget: t("budgetField"),
+    },
+    personnel: {
+      name: t("nameField"),
+      speciality: t("specialityField"),
+      grade: t("gradeField"),
+      department_id: t("departmentIdField"),
+      ate_status: t("ateStatusField"),
+      is_active: t("isActiveField"),
+      start_date: t("startDateField"),
+      sub_department: t("subDepartmentIdField"),
+      job_title: t("jobTitleField"),
+      birth_date: t("birthDateField"),
+      diploma: t("diplomaField"),
+      diploma_date: t("diplomaDateField"),
+    },
+    teachers: {
+      name: t("nameField"),
+      email: t("emailField"),
+      phone: t("phoneField"),
+    },
+    recurring: {
+      name: t("nameField"),
+      hours: t("hoursField"),
+      recurrence: t("recurrenceField"),
+      target_group: t("groupField"),
+    }
+  }), [t]);
+
   const [activeTab, setActiveTab] = useState<TabType>("formation");
   const [stage, setStage] = useState<StageType>("config");
   const [mappings, setMappings] = useState(DEFAULT_MAPPINGS);
@@ -87,10 +90,10 @@ const DataImport: React.FC = () => {
   }, [mappings]);
 
   const TAB_OPTIONS: { value: TabType; label: string; icon: React.ReactNode; desc: string }[] = [
-    { value: "formation",  label: "Plan de Formation",   icon: <FileSpreadsheet size={18} />, desc: "Budgets et catalogue annuel" },
-    { value: "personnel",  label: "Personnel",           icon: <Users size={18} />,           desc: "Effectif et grades" },
-    { value: "teachers",   label: "Formateurs",          icon: <UserCheck size={18} />,       desc: "Base de données externes" },
-    { value: "recurring",  label: "Prog. Récurrents",    icon: <RefreshCw size={18} />,       desc: "Programmes ATE standard" },
+    { value: "formation",  label: t("formationPlan"),      icon: <FileSpreadsheet size={18} />, desc: t("formationPlanDesc") },
+    { value: "personnel",  label: t("personnel"),          icon: <Users size={18} />,           desc: t("personnelDesc") },
+    { value: "teachers",   label: t("teachers"),           icon: <UserCheck size={18} />,       desc: t("teachersDesc") },
+    { value: "recurring",  label: t("recurringPrograms"), icon: <RefreshCw size={18} />,       desc: t("recurringProgramsDesc") },
   ];
 
   const updateMapping = (key: string, value: string) => {
@@ -108,7 +111,7 @@ const DataImport: React.FC = () => {
       ...prev,
       [activeTab]: DEFAULT_MAPPINGS[activeTab]
     }));
-    toast.info("Mappage réinitialisé", { description: "Les colonnes par défaut ont été restaurées." });
+    toast.info(t("toastMappingReset"), { description: t("toastMappingResetDesc") });
   };
 
   // Validation
@@ -124,16 +127,16 @@ const DataImport: React.FC = () => {
         {/* Header Section (Static) */}
         <header className="flex-none">
           <Heading level={1}>
-            Importation <span className="text-[var(--accent-crimson)]">{TAB_OPTIONS.find(o => o.value === activeTab)?.label}</span>
+            {t("importation")} <span className="text-[var(--accent-crimson)]">{TAB_OPTIONS.find(o => o.value === activeTab)?.label}</span>
           </Heading>
           
           <div className="flex items-center gap-3 mt-4">
             <div className={`flex items-center gap-2 text-[13px] font-bold ${stage === "config" ? "text-[var(--accent-crimson)]" : "text-[var(--text-muted)]"}`}>
-              <Settings2 size={14} /> Configuration
+              <Settings2 size={14} /> {t("configuration")}
             </div>
             <ArrowRight size={14} className="text-[var(--border-strong)]" />
             <div className={`flex items-center gap-2 text-[13px] font-bold ${stage === "import" ? "text-[var(--accent-crimson)]" : "text-[var(--text-muted)]"}`}>
-              <UploadCloud size={14} /> Importation
+              <UploadCloud size={14} /> {t("importation")}
             </div>
           </div>
         </header>
@@ -146,9 +149,9 @@ const DataImport: React.FC = () => {
             {stage === "config" ? (
               <Stack gap={24}>
                 <div className="flex items-center justify-between">
-                  <Heading level={3}>Mappage des colonnes</Heading>
+                  <Heading level={3}>{t("columnMapping")}</Heading>
                   <Button variant="ghost" size="sm" onClick={resetMapping}>
-                    Réinitialiser
+                    {t("reset")}
                   </Button>
                 </div>
                 
@@ -156,8 +159,8 @@ const DataImport: React.FC = () => {
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead>Champ Interne</TableHead>
-                        <TableHead>Colonne Excel</TableHead>
+                        <TableHead>{t("internalField")}</TableHead>
+                        <TableHead>{t("excelColumn")}</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -175,7 +178,7 @@ const DataImport: React.FC = () => {
                                   value={label}
                                   isError={isDuplicate || isEmpty}
                                   onChange={(e) => updateMapping(key, e.target.value)}
-                                  placeholder="Entrez le nom de la colonne..."
+                                  placeholder={t("enterColumnPlaceholder")}
                                 />
                                 {(isDuplicate || isEmpty) && (
                                   <div className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--accent-crimson)]">
@@ -195,7 +198,7 @@ const DataImport: React.FC = () => {
               <Stack gap={24}>
                 <div>
                   <Button variant="secondary" size="sm" onClick={() => setStage("config")} leftIcon={<Undo2 size={14} />}>
-                    Retour à la configuration
+                    {t("backToConfig")}
                   </Button>
                 </div>
                 <div className="max-w-[900px]">
@@ -231,7 +234,7 @@ const DataImport: React.FC = () => {
           {/* Template Preview Column - Internal Scroll */}
           <div className="w-full lg:flex-[5] lg:min-w-[320px] h-full overflow-y-auto pr-2 custom-scrollbar">
             <Stack gap={16}>
-              <Text variant="small">Aperçu</Text>
+              <Text variant="small">{t("preview")}</Text>
               <Card variant="normal">
                 <Card.Content>
                   <Stack gap={10}>
@@ -242,7 +245,7 @@ const DataImport: React.FC = () => {
                         </div>
                         <div>
                           <Text weight={700} className={duplicates.includes(label) ? "text-[var(--accent-crimson)]" : ""}>
-                            {label || "Non défini"}
+                            {label || t("notDefined")}
                           </Text>
                           <Text variant="muted" className="text-[11px]">{key}</Text>
                         </div>
@@ -258,7 +261,7 @@ const DataImport: React.FC = () => {
                       onClick={() => setStage("import")}
                       rightIcon={<ArrowRight size={18} />}
                     >
-                      {isValid ? "Valider le mappage" : "Mappage invalide"}
+                      {isValid ? t("validateMapping") : t("invalidMapping")}
                     </Button>
                   )}
                 </Card.Content>
@@ -269,7 +272,7 @@ const DataImport: React.FC = () => {
           {/* Sidebar Column - Internal Scroll */}
           <div className="w-full lg:w-fit h-full overflow-y-auto pr-2 custom-scrollbar">
             <Stack gap={16}>
-              <Text variant="small">Menu</Text>
+              <Text variant="small">{t("menu")}</Text>
               <Card className="w-full overflow-hidden">
                 <div className="p-2">
                   {TAB_OPTIONS.map((opt) => {

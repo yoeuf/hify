@@ -4,6 +4,7 @@ import { RefreshCw, ShieldCheck, ShieldAlert, ShieldX, AlertCircle } from "lucid
 import { api } from "../../../lib/api";
 import { T, serif, sans, mono } from "../../../lib/tokens";
 import { Section } from "./TrainingSection";
+import { useTranslation } from "l_i18n";
 
 const STALE = 5 * 60 * 1000;
 
@@ -14,6 +15,7 @@ const IN_6M = new Date(Date.now() + 6 * 30 * 24 * 60 * 60 * 1000).toISOString().
 
 export function RecurringSection() {
   const [mode, setMode] = useState<Mode>("expired");
+  const { t } = useTranslation();
 
   const { data: programs = [], isLoading: l1 } = useQuery({ queryKey: ["recurring-programs"], queryFn: api.recurringPrograms.list, staleTime: STALE });
   const { data: progress = [], isLoading: l2 } = useQuery({ queryKey: ["program-progress"],  queryFn: api.programProgress.list,  staleTime: STALE });
@@ -66,14 +68,18 @@ export function RecurringSection() {
             transition: "all 150ms",
           }}
         >
-          {m === "expired" ? "Expirés" : "< 6 mois"}
+          {m === "expired" ? t("dashboard.recurringExpired") : t("dashboard.recurringSoon")}
         </button>
       ))}
     </div>
   );
 
+  const empWord  = grouped.length === 1 ? t("dashboard.recurringEmployee")     : t("dashboard.recurringEmployees");
+  const habWord  = listItems.length === 1 ? t("dashboard.recurringHabilitation") : t("dashboard.recurringHabilitations");
+  const modeWord = mode === "expired" ? t("dashboard.recurringExpiredLabel")    : t("dashboard.recurringExpiringLabel");
+
   return (
-    <Section icon={<RefreshCw size={18} />} title="Programmes ATE" subtitle="Suivi des habilitations récurrentes" action={toggle}>
+    <Section icon={<RefreshCw size={18} />} title={t("dashboard.recurringTitle")} subtitle={t("dashboard.recurringSubtitle")} action={toggle}>
       {loading ? (
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           {[80, 50, 70].map((w, i) => <div key={i} style={{ height: 20, borderRadius: 8, width: `${w}%`, background: "var(--border)" }} />)}
@@ -82,10 +88,10 @@ export function RecurringSection() {
         <div style={{ display: "flex", gap: 24 }}>
           {/* Left: stats */}
           <div style={{ display: "flex", flexDirection: "column", gap: 12, minWidth: 200 }}>
-            <StatRow icon={<RefreshCw size={14} />} color="#3b82f6" label="Programmes ATE" value={atePrograms.length} />
-            <StatRow icon={<ShieldCheck size={14} />} color="var(--color-ok)" label="Habilitations valides" value={valid.length} />
-            <StatRow icon={<AlertCircle size={14} />} color="var(--color-warn)" label="Expirent < 6 mois" value={expiringSoon.length} />
-            <StatRow icon={<ShieldX size={14} />} color="var(--danger)" label="Habilitations expirées" value={expired.length} />
+            <StatRow icon={<RefreshCw size={14} />} color="#3b82f6" label={t("dashboard.recurringPrograms")} value={atePrograms.length} />
+            <StatRow icon={<ShieldCheck size={14} />} color="var(--color-ok)" label={t("dashboard.recurringValid")} value={valid.length} />
+            <StatRow icon={<AlertCircle size={14} />} color="var(--color-warn)" label={t("dashboard.recurringExpiringSoon")} value={expiringSoon.length} />
+            <StatRow icon={<ShieldX size={14} />} color="var(--danger)" label={t("dashboard.recurringExpiredCount")} value={expired.length} />
           </div>
 
           {/* Right: list */}
@@ -94,7 +100,7 @@ export function RecurringSection() {
               fontSize: 10, fontFamily: mono, fontWeight: 700, textTransform: "uppercase",
               letterSpacing: "0.14em", color: T.muted, marginBottom: 10,
             }}>
-              {grouped.length} employé{grouped.length !== 1 ? "s" : ""} · {listItems.length} habilitation{listItems.length !== 1 ? "s" : ""} {mode === "expired" ? "expirées" : "expirant bientôt"}
+              {grouped.length} {empWord} · {listItems.length} {habWord} {modeWord}
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 6, maxHeight: 320, overflowY: "auto" }}>
               {grouped.slice(0, 80).map(([empId, items]) => {
@@ -102,8 +108,8 @@ export function RecurringSection() {
                 const isExpired = mode === "expired";
                 const dotColor = isExpired ? "var(--danger)" : "var(--color-warn)";
                 const tagBg    = isExpired ? "rgba(239,68,68,0.1)" : "rgba(245,158,11,0.1)";
+                const moduleWord = items.length > 1 ? t("dashboard.recurringModules") : t("dashboard.recurringModule");
 
-                // earliest expiry date among this employee's items
                 const earliestExpiry = items
                   .map(i => i.expiry_date ?? "")
                   .filter(Boolean)
@@ -117,19 +123,16 @@ export function RecurringSection() {
                   }}>
                     <div style={{ width: 6, height: 6, borderRadius: "50%", background: dotColor, flexShrink: 0 }} />
 
-                    {/* Name */}
                     <span style={{ fontFamily: sans, fontSize: 12, fontWeight: 600, color: T.ink, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                      {emp?.name ?? `Employé #${empId}`}
+                      {emp?.name ?? `#${empId}`}
                     </span>
 
-                    {/* Earliest expiry date */}
                     <span style={{ fontFamily: mono, fontSize: 10, fontWeight: 700, color: dotColor, flexShrink: 0 }}>
                       {earliestExpiry}
                     </span>
 
-                    {/* Module count */}
                     <span style={{ fontFamily: mono, fontSize: 10, fontWeight: 800, color: dotColor, padding: "2px 8px", borderRadius: 99, background: tagBg, flexShrink: 0 }}>
-                      {items.length} module{items.length > 1 ? "s" : ""}
+                      {items.length} {moduleWord}
                     </span>
                   </div>
                 );
@@ -137,12 +140,12 @@ export function RecurringSection() {
               {grouped.length === 0 && (
                 <div style={{ textAlign: "center", padding: 32, color: T.muted, fontFamily: sans, fontSize: 13 }}>
                   <ShieldCheck size={32} style={{ margin: "0 auto 8px", color: "var(--color-ok)", display: "block" }} />
-                  Aucun élément dans cette catégorie
+                  {t("dashboard.recurringNoItems")}
                 </div>
               )}
               {grouped.length > 50 && (
                 <div style={{ textAlign: "center", padding: "8px 0", fontFamily: sans, fontSize: 11, color: T.muted }}>
-                  … et {grouped.length - 50} autres employés
+                  … {t("dashboard.recurringMoreEmployees").replace("{n}", String(grouped.length - 50))}
                 </div>
               )}
             </div>

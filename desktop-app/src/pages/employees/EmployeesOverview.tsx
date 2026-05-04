@@ -15,6 +15,7 @@ import {
   Check,
   Briefcase
 } from "lucide-react";
+import { useTranslation } from "l_i18n";
 import { api } from "../../lib/api";
 import PlusRotateButton from "../../components/ui/PlusRotateButton";
 import { Card } from "../../components/ui/card";
@@ -33,17 +34,18 @@ import { useToast } from "../../components/ui/toast-tsx";
 import type { Department, Grade } from "@hify/shared";
 
 // ─── Per-grade accent palette ───────────────────────────────────────────
-const GRADE_CONFIG: Record<string, { color: string; theme: any; label: string }> = {
-  cadre:      { color: "#3b82f6", theme: { L: 0.98, C: 0.01, H: 220 }, label: "Cadre" },
-  maitrise:   { color: "var(--success)", theme: { L: 0.98, C: 0.01, H: 160 }, label: "Maîtrise" },
-  "maîtrise": { color: "var(--success)", theme: { L: 0.98, C: 0.01, H: 160 }, label: "Maîtrise" },
-  execution:  { color: "var(--color-warn)", theme: { L: 0.98, C: 0.01, H: 45  }, label: "Exécution" },
-  "exécution":{ color: "var(--color-warn)", theme: { L: 0.98, C: 0.01, H: 45  }, label: "Exécution" },
+const GRADE_CONFIG: Record<string, { color: string; theme: any; labelKey: string }> = {
+  cadre:      { color: "#3b82f6", theme: { L: 0.98, C: 0.01, H: 220 }, labelKey: "cadre" },
+  maitrise:   { color: "var(--success)", theme: { L: 0.98, C: 0.01, H: 160 }, labelKey: "maitrise" },
+  "maîtrise": { color: "var(--success)", theme: { L: 0.98, C: 0.01, H: 160 }, labelKey: "maitrise" },
+  execution:  { color: "var(--color-warn)", theme: { L: 0.98, C: 0.01, H: 45  }, labelKey: "execution" },
+  "exécution":{ color: "var(--color-warn)", theme: { L: 0.98, C: 0.01, H: 45  }, labelKey: "execution" },
 };
 
 const fmt = (n: number) => new Intl.NumberFormat("en-US").format(n);
 
 const EmployeesPage: React.FC = () => {
+  const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const qc = useQueryClient();
   const toast = useToast();
@@ -102,7 +104,7 @@ const EmployeesPage: React.FC = () => {
           <Loader2 className="animate-spin text-[var(--accent-crimson)]" size={48} strokeWidth={1.5} />
           <div className="absolute inset-0 bg-[var(--accent-crimson)] opacity-20 blur-xl animate-pulse" />
         </div>
-        <Text variant="small" weight={700} className="tracking-[0.3em] uppercase text-[var(--text-muted)]">Scanning Workforce…</Text>
+        <Text variant="small" weight={700} className="tracking-[0.3em] uppercase text-[var(--text-muted)]">{t("employees.scanningWorkforce")}</Text>
       </div>
     );
   }
@@ -114,21 +116,21 @@ const EmployeesPage: React.FC = () => {
         <header className="flex-none pt-2 flex items-end justify-between">
           <div className="flex-1">
             <Heading level={1}>
-              {deptFilter.length === 1 ? "Direction " : "Personnel "}
-              <span className="text-[var(--accent-crimson)]">Overview</span>
+              {deptFilter.length === 1 ? t("employees.direction") : t("employees.personnel")}{" "}
+              <span className="text-[var(--accent-crimson)]">{t("employees.overview")}</span>
             </Heading>
             {deptFilter.length > 0 && (
               <div className="flex items-center gap-3 mt-4 px-4 py-2 bg-[rgba(227,18,30,0.06)] rounded-xl w-fit group transition-all hover:bg-[rgba(227,18,30,0.1)]">
                 <Text variant="small" weight={700} className="text-[var(--accent-crimson)]">
-                  {deptFilter.length === 1 ? (deptMap.get(deptFilter[0]) || "Unknown") : `${deptFilter.length} Directions Selected`}
+                  {deptFilter.length === 1 ? (deptMap.get(deptFilter[0]) || t("employees.unknown")) : t("employees.directionsSelected", { count: deptFilter.length })}
                 </Text>
                 <button onClick={clearDeptFilter} className="text-[var(--accent-crimson)] opacity-50 hover:opacity-100 transition-opacity"><X size={14} /></button>
               </div>
             )}
           </div>
           <div className="flex gap-12 flex-shrink-0 mb-4 pr-6">
-            <HeaderStat label="Total Agents" value={fmt(employees.length)} />
-            <HeaderStat label="Active Match" value={fmt(filteredEmployees.length)} />
+            <HeaderStat label={t("employees.totalAgents")} value={fmt(employees.length)} />
+            <HeaderStat label={t("employees.activeMatch")} value={fmt(filteredEmployees.length)} />
           </div>
         </header>
 
@@ -144,7 +146,7 @@ const EmployeesPage: React.FC = () => {
                   <Input 
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    placeholder="Search for an agent or speciality…"
+                    placeholder={t("employees.searchPlaceholder")}
                     className="pl-14 h-12 bg-transparent border-none focus:ring-0 text-base font-medium placeholder:text-[var(--text-muted)] placeholder:opacity-50"
                   />
                   {searchTerm && <button onClick={() => setSearchTerm("")} className="absolute right-5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors"><X size={18} /></button>}
@@ -159,7 +161,7 @@ const EmployeesPage: React.FC = () => {
                       onClick={() => setGradeFilter(o)}
                       className={`px-5 py-2 rounded-xl text-[10px] font-black uppercase tracking-[0.15em] transition-all duration-300 ${gradeFilter === o ? "bg-white text-[var(--text-main)] shadow-lg shadow-black/5" : "text-[var(--text-muted)] hover:text-[var(--text-main)]"}`}
                     >
-                      {o === "ALL" ? "All" : o.charAt(0) + o.slice(1).toLowerCase().replace('i', 'î')}
+                      {o === "ALL" ? t("employees.all") : t(`employees.${o.toLowerCase() as any}`)}
                     </button>
                   ))}
                 </div>
@@ -171,7 +173,7 @@ const EmployeesPage: React.FC = () => {
                   className={`h-11 px-6 rounded-xl text-[10px] font-black uppercase tracking-[0.1em] transition-all duration-500 flex items-center gap-3 ${ateFilter ? "bg-[var(--color-ok)]/10 text-[var(--color-ok)] border-[var(--color-ok)]/30 shadow-[0_0_20px_rgba(34,197,94,0.2)]" : "bg-black/5 text-[var(--text-muted)] border-transparent"}`}
                   style={{ border: '1px solid' }}
                 >
-                  <ShieldCheck size={16} className={ateFilter ? "animate-pulse" : ""} /> ATE
+                  <ShieldCheck size={16} className={ateFilter ? "animate-pulse" : ""} /> {t("employees.ateFilter")}
                 </button>
 
                 <div className="w-px h-8 bg-black/5 mx-1" />
@@ -214,16 +216,16 @@ const EmployeesPage: React.FC = () => {
                     <div className="absolute inset-0 bg-[radial-gradient(circle,var(--primary-soft)_0%,transparent_80%)] blur-3xl animate-pulse" />
                   </div>
                   <div>
-                    <Heading level={2} italic className="mb-4 opacity-80">Agent not found</Heading>
+                    <Heading level={2} italic className="mb-4 opacity-80">{t("employees.agentNotFound")}</Heading>
                     <Text variant="muted" className="max-w-md mx-auto leading-relaxed">
-                      No matching records in the directory. Refine your filters or initialize a new personnel record.
+                      {t("employees.emptyHint")}
                     </Text>
                   </div>
                   <button 
                     onClick={() => { setSearchTerm(""); setGradeFilter("ALL"); setDeptFilter([]); setAteFilter(false); }}
                     className="mx-auto h-14 px-10 rounded-[20px] bg-black/5 hover:bg-black/10 text-[10px] font-black uppercase tracking-[0.2em] transition-all"
                   >
-                    Clear All Filters
+                    {t("employees.clearFilters")}
                   </button>
                 </Stack>
               </div>
@@ -245,7 +247,7 @@ const EmployeesPage: React.FC = () => {
             onSaved={async (data) => {
               await api.employees.create(data);
               qc.invalidateQueries({ queryKey: ["employees"] });
-              toast.success("Personnel Created", { description: `"${data.name}" has been successfully added to the directory.` });
+              toast.success(t("employees.personnelCreated"), { description: t("employees.personnelCreatedDesc", { name: data.name }) });
               setCreateOpen(false);
             }}
           />
@@ -265,6 +267,7 @@ const HeaderStat: React.FC<{ label: string; value: string }> = ({ label, value }
 );
 
 const EmpRow: React.FC<{ employee: any; deptName?: string; onClick: () => void }> = ({ employee: e, deptName, onClick }) => {
+  const { t } = useTranslation();
   const cfg = GRADE_CONFIG[e.grade?.toLowerCase() || ""] || GRADE_CONFIG.execution;
   
   return (
@@ -276,34 +279,34 @@ const EmpRow: React.FC<{ employee: any; deptName?: string; onClick: () => void }
         
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-3 mb-1">
-            <Text variant="small" weight={700} className="opacity-40">ID-{String(e.id).padStart(4,'0')}</Text>
-            {e.ate_status === "active" && <Badge variant="success" className="h-5 px-3 text-[7px] font-black uppercase">ATE</Badge>}
+            <Text variant="small" weight={700} className="opacity-40">{t("employees.id")}-{String(e.id).padStart(4,'0')}</Text>
+            {e.ate_status === "active" && <Badge variant="success" className="h-5 px-3 text-[7px] font-black uppercase">{t("employees.ateFilter")}</Badge>}
           </div>
           <Heading level={3} className="truncate">{e.name}</Heading>
         </div>
 
         <div className="flex gap-12 items-center shrink-0">
           <div className="min-w-[120px]">
-            <Text variant="small" weight={700} className="opacity-30 mb-2">Grade</Text>
+            <Text variant="small" weight={700} className="opacity-30 mb-2">{t("employees.grade")}</Text>
             <div className="flex items-center gap-2">
               <div className="w-2 h-2 rounded-full shadow-[0_0_8px_currentcolor]" style={{ color: cfg.color, backgroundColor: cfg.color }} />
-              <Text weight={700} className="text-sm" style={{ color: cfg.color }}>{cfg.label}</Text>
+              <Text weight={700} className="text-sm" style={{ color: cfg.color }}>{t(`employees.${cfg.labelKey as any}`)}</Text>
             </div>
           </div>
           
           <div className="min-w-[200px]">
-            <Text variant="small" weight={700} className="opacity-30 mb-2">Unit</Text>
+            <Text variant="small" weight={700} className="opacity-30 mb-2">{t("employees.unit")}</Text>
             <div className="flex items-center gap-2">
               <Building2 size={14} className="opacity-30" />
-              <Text weight={700} className="text-sm truncate">{deptName || "Unassigned"}</Text>
+              <Text weight={700} className="text-sm truncate">{deptName || t("employees.unassigned")}</Text>
             </div>
           </div>
 
           <div className="min-w-[140px]">
-            <Text variant="small" weight={700} className="opacity-30 mb-2">Speciality</Text>
+            <Text variant="small" weight={700} className="opacity-30 mb-2">{t("employees.speciality")}</Text>
             <div className="flex items-center gap-2">
               <Briefcase size={14} className="opacity-30" />
-              <Text weight={700} className="text-sm truncate">{e.speciality || "Generalist"}</Text>
+              <Text weight={700} className="text-sm truncate">{e.speciality || t("employees.generalist")}</Text>
             </div>
           </div>
         </div>
@@ -315,6 +318,7 @@ const EmpRow: React.FC<{ employee: any; deptName?: string; onClick: () => void }
 };
 
 const EmpCard: React.FC<{ employee: any; deptName?: string; onClick: () => void }> = ({ employee: e, deptName, onClick }) => {
+  const { t } = useTranslation();
   const cfg = GRADE_CONFIG[e.grade?.toLowerCase() || ""] || GRADE_CONFIG.execution;
   
   return (
@@ -327,28 +331,28 @@ const EmpCard: React.FC<{ employee: any; deptName?: string; onClick: () => void 
           {e.ate_status === "active" && (
             <div className="px-3 py-1.5 bg-[var(--color-ok)]/10 text-[var(--color-ok)] rounded-xl flex items-center gap-2 shadow-[0_0_15px_rgba(34,197,94,0.1)]">
               <ShieldCheck size={14} />
-              <Text weight={700} className="text-[10px] tracking-widest uppercase">ATE</Text>
+              <Text weight={700} className="text-[10px] tracking-widest uppercase">{t("employees.ateFilter")}</Text>
             </div>
           )}
         </div>
 
         <div className="flex-1 min-w-0 mb-4">
           <div className="flex items-center gap-2 mb-1">
-            <Text variant="small" weight={700} className="opacity-30">ID-{e.id}</Text>
+            <Text variant="small" weight={700} className="opacity-30">{t("employees.id")}-{e.id}</Text>
             <div className="w-1 h-1 rounded-full bg-black/10" />
-            <Text variant="small" weight={700} style={{ color: cfg.color }}>{cfg.label}</Text>
+            <Text variant="small" weight={700} style={{ color: cfg.color }}>{t(`employees.${cfg.labelKey as any}`)}</Text>
           </div>
           <Heading level={4} className="line-clamp-2 leading-tight mb-2">{e.name}</Heading>
           <div className="flex items-center gap-2 text-[var(--text-muted)]">
             <Building2 size={13} className="opacity-30" />
-            <Text weight={600} className="text-xs truncate">{deptName || "Unassigned"}</Text>
+            <Text weight={600} className="text-xs truncate">{deptName || t("employees.unassigned")}</Text>
           </div>
         </div>
 
         <div className="mt-auto pt-4 border-t border-black/5 flex items-center justify-between">
-          <Text weight={700} className="text-xs opacity-60 italic">{e.speciality || "Generalist"}</Text>
+          <Text weight={700} className="text-xs opacity-60 italic">{e.speciality || t("employees.generalist")}</Text>
           <div className="flex items-center gap-1 group" style={{ color: cfg.color }}>
-            <Text variant="small" weight={700} className="text-[10px]">Profile</Text>
+            <Text variant="small" weight={700} className="text-[10px]">{t("employees.profile")}</Text>
             <ChevronRight size={14} className="transition-transform group-hover:translate-x-1" />
           </div>
         </div>
@@ -360,6 +364,7 @@ const EmpCard: React.FC<{ employee: any; deptName?: string; onClick: () => void 
 // ─── Custom Modal & Controls ──────────────────────────────────────────────────
 
 const DeptMultiSelect: React.FC<{ departments: Department[]; value: number[]; onChange: (v:number[])=>void }> = ({ departments, value, onChange }) => {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   return (
     <div className="relative">
@@ -367,7 +372,7 @@ const DeptMultiSelect: React.FC<{ departments: Department[]; value: number[]; on
         onClick={() => setOpen(!open)}
         className={`h-11 px-5 rounded-xl text-[10px] font-black uppercase tracking-[0.1em] transition-all flex items-center gap-3 border ${value.length > 0 ? "bg-[rgba(227,18,30,0.06)] text-[var(--accent-crimson)] border-[var(--accent-crimson)]/30" : "bg-black/5 text-[var(--text-muted)] border-transparent"}`}
       >
-        <Building2 size={14} /> {value.length === 0 ? "Directions" : `${value.length} Units`}
+        <Building2 size={14} /> {value.length === 0 ? t("employees.directions") : t("employees.unitsSelected", { count: value.length })}
         <ChevronDown size={12} className={`transition-transform duration-500 ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
@@ -379,7 +384,7 @@ const DeptMultiSelect: React.FC<{ departments: Department[]; value: number[]; on
                 onClick={() => onChange([])} 
                 className="w-full p-3 mb-2 rounded-xl bg-[rgba(227,18,30,0.06)] text-[var(--accent-crimson)] font-black text-[9px] uppercase tracking-[0.15em] text-left"
               >
-                Clear Selection
+                {t("employees.clearSelection")}
               </button>
             )}
             {departments.map(d => {
@@ -409,6 +414,7 @@ const CreateEmployeeDialog: React.FC<{
   onClose: () => void;
   onSaved: (data: any) => Promise<void>;
 }> = ({ departments, onClose, onSaved }) => {
+  const { t } = useTranslation();
   const [form, setForm] = useState({
     name: "", grade: "execution", department_id: undefined as number | undefined,
     speciality: "", ate_status: "none", start_date: "", is_active: true,
@@ -434,14 +440,14 @@ const CreateEmployeeDialog: React.FC<{
               <div className="w-14 h-14 rounded-3xl bg-[var(--accent-crimson)] flex items-center justify-center text-white shadow-xl shadow-[var(--accent-crimson)]/20">
                 <Users size={32} strokeWidth={1.5} />
               </div>
-              <Heading level={2} className="text-3xl tracking-tight">Workforce Registry</Heading>
+              <Heading level={2} className="text-3xl tracking-tight">{t("employees.workforceRegistry")}</Heading>
             </div>
 
             <div className="w-px h-10 bg-black/10" />
 
             <div className="flex items-center gap-3 px-5 py-2 rounded-2xl bg-black/5 border border-black/5">
               <Text variant="small" weight={900} className="uppercase tracking-[0.15em] opacity-40">
-                Onboarding Portal
+                {t("employees.onboardingPortal")}
               </Text>
             </div>
           </div>
@@ -454,18 +460,18 @@ const CreateEmployeeDialog: React.FC<{
         <div className="p-12 flex-1 min-h-0 overflow-y-auto custom-scrollbar">
           <div className="max-w-2xl mx-auto py-6">
             <Stack gap={40}>
-              <FormGroup label="Agent Identity">
+              <FormGroup label={t("employees.agentIdentity")}>
                 <Input 
                   autoFocus 
                   value={form.name} 
                   onChange={e => setForm({...form, name: e.target.value})} 
-                  placeholder="Enter full name (e.g. John Doe)" 
+                  placeholder={t("employees.namePlaceholder")}
                   className="text-3xl font-serif h-20 rounded-3xl bg-black/[0.02] border-transparent focus:bg-white shadow-inner focus:shadow-2xl transition-all duration-500 px-8"
                 />
               </FormGroup>
 
               <div className="grid grid-cols-2 gap-12">
-                <FormGroup label="Hierarchical Grade">
+                <FormGroup label={t("employees.hierarchicalGrade")}>
                   <div className="flex p-1.5 bg-black/[0.04] rounded-2xl gap-1">
                     {(["cadre", "maitrise", "execution"] as const).map(g => (
                       <button 
@@ -473,43 +479,43 @@ const CreateEmployeeDialog: React.FC<{
                         onClick={() => setForm({...form, grade: g})}
                         className={`flex-1 py-3.5 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] transition-all duration-300 ${form.grade === g ? "bg-white text-[var(--accent-crimson)] shadow-lg shadow-black/5 scale-[1.01]" : "text-[var(--text-muted)] hover:text-[var(--text-main)]"}`}
                       >
-                        {g}
+                        {t(`employees.${g as any}`)}
                       </button>
                     ))}
                   </div>
                 </FormGroup>
-                <FormGroup label="ATE Qualification">
+                <FormGroup label={t("employees.ateQualification")}>
                   <Select 
                     value={form.ate_status} 
                     onChange={v => setForm({...form, ate_status: v})} 
                     options={[
-                      { value: "none", label: "None" },
-                      { value: "active", label: "Active ATE" },
-                      { value: "inactive", label: "Inactive" }
+                      { value: "none", label: t("employees.none") },
+                      { value: "active", label: t("employees.activeAte") },
+                      { value: "inactive", label: t("employees.inactive") }
                     ]}
                   />
                 </FormGroup>
               </div>
 
-              <FormGroup label="Primary Assignment">
+              <FormGroup label={t("employees.primaryAssignment")}>
                 <Select 
                   value={form.department_id} 
                   onChange={v => setForm({...form, department_id: v as number})} 
-                  placeholder="Select Department / Direction"
+                  placeholder={t("employees.deptPlaceholder")}
                   options={departments.map(d => ({ value: d.id!, label: d.name }))}
                 />
               </FormGroup>
 
               <div className="grid grid-cols-2 gap-12">
-                <FormGroup label="Speciality / Role">
+                <FormGroup label={t("employees.role")}>
                   <Input 
                     value={form.speciality} 
                     onChange={e => setForm({...form, speciality: e.target.value})} 
-                    placeholder="e.g. Navigation" 
+                    placeholder={t("employees.rolePlaceholder")}
                     className="h-14 font-bold"
                   />
                 </FormGroup>
-                <FormGroup label="Start Date">
+                <FormGroup label={t("employees.startDate")}>
                   <DateInput 
                     value={form.start_date} 
                     onChange={v => setForm({...form, start_date: v})} 
@@ -520,8 +526,8 @@ const CreateEmployeeDialog: React.FC<{
 
               <div className="flex items-center justify-between p-6 rounded-3xl bg-black/[0.02] border border-[var(--border)] mt-4">
                 <Stack gap={4}>
-                  <Text variant="small" weight={800} className="uppercase tracking-widest">Active Status</Text>
-                  <Text variant="muted" size="xs">Currently engaged in operations</Text>
+                  <Text variant="small" weight={800} className="uppercase tracking-widest">{t("employees.activeStatus")}</Text>
+                  <Text variant="muted" size="xs">{t("employees.activeStatusDesc")}</Text>
                 </Stack>
                 <button 
                   onClick={() => setForm({...form, is_active: !form.is_active})}
@@ -532,7 +538,7 @@ const CreateEmployeeDialog: React.FC<{
               </div>
 
               <div className="flex gap-6 mt-6 pt-10 border-t border-[var(--border)]">
-                <Button variant="ghost" className="flex-1 h-14 uppercase font-black text-[10px] tracking-widest" onClick={onClose}>Discard</Button>
+                <Button variant="ghost" className="flex-1 h-14 uppercase font-black text-[10px] tracking-widest" onClick={onClose}>{t("employees.discard")}</Button>
                 <Button 
                   variant="primary" 
                   className="flex-[2.5] h-14 shadow-xl shadow-[var(--accent-crimson)]/20 text-sm font-black tracking-widest" 
@@ -540,7 +546,7 @@ const CreateEmployeeDialog: React.FC<{
                   disabled={saving || !isValid} 
                   isLoading={saving}
                 >
-                  Commit to Workforce
+                  {t("employees.commit")}
                 </Button>
               </div>
             </Stack>

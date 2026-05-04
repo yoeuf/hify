@@ -14,6 +14,7 @@ import { Button } from "../../components/ui/Button";
 import { useAuthStore } from "../../store/auth";
 import { useSettingsStore } from "../../store/settings";
 import { mono } from "../../lib/tokens";
+import { useTranslation } from "l_i18n";
 
 // ─── Fetch helper ─────────────────────────────────────────────────────────────
 
@@ -106,8 +107,9 @@ export default function SettingsPage() {
   const navigate  = useNavigate();
   const logout    = useAuthStore(s => s.logout);
   const user      = useAuthStore(s => s.user);
-  const { landingPage, autoRefresh, language,
-          setLandingPage, setAutoRefresh, setLanguage } = useSettingsStore();
+  const { landingPage, autoRefresh, language: storeLanguage,
+          setLandingPage, setAutoRefresh, setLanguage: setStoreLanguage } = useSettingsStore();
+  const { t, changeLanguage, lang: currentLang } = useTranslation("settings");
 
   const [wipeOpen,   setWipeOpen]   = useState(false);
   const [importing,  setImporting]  = useState(false);
@@ -151,7 +153,7 @@ export default function SettingsPage() {
       await apiFetch("/api/system/import", { method: "POST", body: JSON.stringify(backup) });
       setImportDone(true);
     } catch (err) {
-      setImportErr(err instanceof Error ? err.message : "Erreur lors de la restauration.");
+      setImportErr(err instanceof Error ? err.message : t("restoreBackup"));
     } finally {
       setImporting(false);
     }
@@ -164,7 +166,7 @@ export default function SettingsPage() {
         {/* ── Pinned header ─────────────────────────────────────────────── */}
         <header className="flex-none">
           <Heading level={1}>
-            Paramètres <span className="text-[var(--accent-crimson)]">Système</span>
+            {t("systemSettings").split(" ")[0]} <span className="text-[var(--accent-crimson)]">{t("systemSettings").split(" ")[1]}</span>
           </Heading>
         </header>
 
@@ -174,13 +176,13 @@ export default function SettingsPage() {
 
             {/* ── Navigation ────────────────────────────────────────────── */}
             <Stack gap={16}>
-              <SectionLabel>Navigation</SectionLabel>
+              <SectionLabel>{t("navigation")}</SectionLabel>
               <Card variant="normal">
                 <SettingRow
                   noBorder
                   icon={<Clapperboard size={16} />}
-                  label="Page d'accueil"
-                  description="Écran affiché après la connexion."
+                  label={t("homePage")}
+                  description={t("homePageDesc")}
                   action={
                     <SegmentedPick
                       value={landingPage}
@@ -197,23 +199,27 @@ export default function SettingsPage() {
 
             {/* ── Données & Langue ──────────────────────────────────────── */}
             <Stack gap={16}>
-              <SectionLabel>Préférences</SectionLabel>
+              <SectionLabel>{t("preferences")}</SectionLabel>
               <Card variant="normal">
                 <SettingRow
                   icon={<RefreshCw size={16} />}
-                  label="Actualisation automatique"
-                  description="Recharge les données en arrière-plan toutes les 30 secondes."
+                  label={t("autoRefresh")}
+                  description={t("autoRefreshDesc")}
                   action={<Toggle checked={autoRefresh} onChange={setAutoRefresh} />}
                 />
                 <SettingRow
                   noBorder
                   icon={<Languages size={16} />}
-                  label="Langue de l'interface"
-                  description="La traduction complète sera disponible dans une prochaine version."
+                  label={t("interfaceLanguage")}
+                  description={t("langWarning")}
                   action={
                     <SegmentedPick
-                      value={language}
-                      onChange={v => setLanguage(v as "fr" | "en")}
+                      value={currentLang}
+                      onChange={v => {
+                        const l = v as "fr" | "en";
+                        setStoreLanguage(l);
+                        changeLanguage(l);
+                      }}
                       options={[
                         { val: "fr", label: "Français" },
                         { val: "en", label: "English"  },
@@ -226,12 +232,12 @@ export default function SettingsPage() {
 
             {/* ── Infrastructure ────────────────────────────────────────── */}
             <Stack gap={16}>
-              <SectionLabel>Infrastructure</SectionLabel>
+              <SectionLabel>{t("infrastructure")}</SectionLabel>
               <Card variant="normal">
                 <SettingRow
                   icon={<Globe size={16} />}
-                  label="Portail web"
-                  description="Gérez le portail public, les déploiements et son statut."
+                  label={t("webPortal")}
+                  description={t("webPortalDesc")}
                   action={
                     <Button
                       variant="secondary"
@@ -239,15 +245,15 @@ export default function SettingsPage() {
                       rightIcon={<ChevronRight size={14} />}
                       onClick={() => navigate("/settings/webapp")}
                     >
-                      Gérer
+                      {t("manage")}
                     </Button>
                   }
                 />
                 <SettingRow
                   noBorder
                   icon={<Wallet size={16} />}
-                  label="Profils budgétaires"
-                  description="Taux de per diem, frais de mission et profils de transport."
+                  label={t("budgetProfiles")}
+                  description={t("budgetProfilesDesc")}
                   action={
                     <Button
                       variant="secondary"
@@ -255,7 +261,7 @@ export default function SettingsPage() {
                       rightIcon={<ChevronRight size={14} />}
                       onClick={() => navigate("/settings/budget-profiles")}
                     >
-                      Configurer
+                      {t("configure")}
                     </Button>
                   }
                 />
@@ -265,16 +271,16 @@ export default function SettingsPage() {
             {/* ── Compte ────────────────────────────────────────────────── */}
             {user && (
               <Stack gap={16}>
-                <SectionLabel>Compte</SectionLabel>
+                <SectionLabel>{t("account")}</SectionLabel>
                 <Card variant="normal">
                   <SettingRow
                     noBorder
                     icon={<Server size={16} />}
                     label={user.username}
-                    description={`Rôle : ${user.role === "admin" ? "Administrateur" : "Gestionnaire"}`}
+                    description={user.role === "admin" ? t("roleAdmin") : t("roleManager")}
                     action={
                       <Button variant="danger" size="sm" onClick={() => { logout(); navigate("/login"); }}>
-                        Déconnexion
+                        {t("logout")}
                       </Button>
                     }
                   />
@@ -284,12 +290,12 @@ export default function SettingsPage() {
 
             {/* ── Sauvegarde & Restauration ─────────────────────────────── */}
             <Stack gap={16}>
-              <SectionLabel>Sauvegarde &amp; Restauration</SectionLabel>
+              <SectionLabel>{t("backupRestore")}</SectionLabel>
               <Card variant="normal">
                 <SettingRow
                   icon={<Download size={16} />}
-                  label="Exporter la base de données"
-                  description="Télécharge un fichier JSON contenant l'intégralité des données."
+                  label={t("exportDb")}
+                  description={t("exportDbDesc")}
                   action={
                     <Button
                       variant="secondary"
@@ -298,25 +304,25 @@ export default function SettingsPage() {
                       onClick={handleExport}
                       disabled={exporting}
                     >
-                      {exporting ? "Export…" : "Exporter"}
+                      {exporting ? t("exporting") : t("export")}
                     </Button>
                   }
                 />
                 <SettingRow
                   noBorder
                   icon={<Upload size={16} />}
-                  label="Restaurer depuis une sauvegarde"
-                  description="Remplace toutes les données par celles du fichier de sauvegarde."
+                  label={t("restoreBackup")}
+                  description={t("restoreBackupDesc")}
                   action={
                     <div className="flex items-center gap-3">
                       {importDone && (
                         <span className="flex items-center gap-1 text-[11px] font-bold text-green-600">
-                          <Check size={12} /> Restauré
+                          <Check size={12} /> {t("restored")}
                         </span>
                       )}
                       {importErr && (
                         <span className="flex items-center gap-1 text-[11px] font-bold text-red-500" title={importErr}>
-                          <AlertTriangle size={12} /> Erreur
+                          <AlertTriangle size={12} /> {t("error")}
                         </span>
                       )}
                       <input
@@ -333,7 +339,7 @@ export default function SettingsPage() {
                         onClick={() => { setImportDone(false); setImportErr(null); importRef.current?.click(); }}
                         disabled={importing}
                       >
-                        {importing ? "Restauration…" : "Restaurer"}
+                        {importing ? t("restoring") : t("restore")}
                       </Button>
                     </div>
                   }
@@ -343,7 +349,7 @@ export default function SettingsPage() {
 
             {/* ── Zone dangereuse ───────────────────────────────────────── */}
             <Stack gap={16}>
-              <SectionLabel>Zone dangereuse</SectionLabel>
+              <SectionLabel>{t("dangerousZone")}</SectionLabel>
               <div style={{
                 borderRadius: "var(--radius-main)",
                 background: "#fef2f2",
@@ -354,14 +360,14 @@ export default function SettingsPage() {
                   <div className="flex items-center gap-2">
                     <AlertTriangle size={14} style={{ color: "#ef4444" }} />
                     <span style={{ fontFamily: mono, fontSize: 10, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.18em", color: "#ef4444" }}>
-                      Action irréversible
+                      {t("irreversibleAction")}
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-6">
                     <Stack gap={4}>
-                      <Heading level={4} className="text-[#991b1b]">Réinitialiser la base de données</Heading>
+                      <Heading level={4} className="text-[#991b1b]">{t("resetDb")}</Heading>
                       <Text variant="muted" className="text-[#b91c1c]">
-                        Supprime <strong>toutes les données</strong> — agents, formations, sessions, directions, utilisateurs web et configurations. Cette action est <strong>irréversible</strong>.
+                        {t("resetDbDesc").split("**")[0]}<strong>{t("resetDbDesc").split("**")[1]}</strong>{t("resetDbDesc").split("**")[2]}<strong>{t("resetDbDesc").split("**")[3]}</strong>.
                       </Text>
                     </Stack>
                     <Button
@@ -371,7 +377,7 @@ export default function SettingsPage() {
                       onClick={() => setWipeOpen(true)}
                       className="flex-shrink-0"
                     >
-                      Tout supprimer
+                      {t("deleteAll")}
                     </Button>
                   </div>
                 </Stack>
@@ -402,6 +408,7 @@ export default function SettingsPage() {
 type WipePhase = "confirm" | "running" | "done" | "error";
 
 const WipeModal: React.FC<{ onClose: () => void; onDone: () => void }> = ({ onClose, onDone }) => {
+  const { t } = useTranslation("settings");
   const [phase, setPhase]     = useState<WipePhase>("confirm");
   const [input, setInput]     = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -415,7 +422,7 @@ const WipeModal: React.FC<{ onClose: () => void; onDone: () => void }> = ({ onCl
       await apiFetch("/api/system/wipe", { method: "POST" });
       setPhase("done");
     } catch (e) {
-      setErrorMsg(e instanceof Error ? e.message : "Erreur lors du formatage.");
+      setErrorMsg(e instanceof Error ? e.message : t("error"));
       setPhase("error");
     }
   }
@@ -435,11 +442,11 @@ const WipeModal: React.FC<{ onClose: () => void; onDone: () => void }> = ({ onCl
               <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
                 <AlertTriangle size={20} style={{ color: "#fff" }} />
                 <span style={{ fontFamily: mono, fontSize: 10, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.18em", color: "rgba(255,255,255,0.8)" }}>
-                  Action irréversible
+                  {t("irreversibleAction")}
                 </span>
               </div>
               <h2 style={{ fontFamily: "Georgia, serif", fontSize: 28, fontWeight: 400, margin: 0, color: "#fff" }}>
-                Réinitialiser la base de données
+                {t("wipeConfirmTitle")}
               </h2>
             </div>
             {phase === "confirm" && (
@@ -454,10 +461,10 @@ const WipeModal: React.FC<{ onClose: () => void; onDone: () => void }> = ({ onCl
             {phase === "confirm" && (
               <>
                 <p style={{ fontFamily: "Manrope, sans-serif", fontSize: 14, color: "#374151", lineHeight: 1.6, margin: "0 0 24px" }}>
-                  Cette opération va effacer <strong>l'intégralité des données</strong> de la base :
+                  {t("wipeConfirmBody").split("**")[0]}<strong>{t("wipeConfirmBody").split("**")[1]}</strong>{t("wipeConfirmBody").split("**")[2]}
                 </p>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, marginBottom: 28 }}>
-                  {["Agents", "Directions", "Formations", "Sessions ATE", "Formateurs", "Profils budgétaires", "Historiques", "Utilisateurs web", "Configurations", "Journaux"].map(item => (
+                  {t("wipeDataList").split(", ").map(item => (
                     <div key={item} style={{ display: "flex", alignItems: "center", gap: 7, fontFamily: "Manrope, sans-serif", fontSize: 13, color: "#6b7280" }}>
                       <div style={{ width: 5, height: 5, borderRadius: "50%", background: "#ef4444", flexShrink: 0 }} />
                       {item}
@@ -465,7 +472,7 @@ const WipeModal: React.FC<{ onClose: () => void; onDone: () => void }> = ({ onCl
                   ))}
                 </div>
                 <p style={{ fontFamily: "Manrope, sans-serif", fontSize: 13, color: "#6b7280", margin: "0 0 16px" }}>
-                  Pour confirmer, tapez <strong style={{ color: "#ef4444", fontFamily: mono }}>{PHRASE}</strong> ci-dessous :
+                  {t("wipeTypePhrase").replace("{phrase}", "")}<strong style={{ color: "#ef4444", fontFamily: mono }}>{PHRASE}</strong> :
                 </p>
                 <input
                   value={input}
@@ -482,9 +489,9 @@ const WipeModal: React.FC<{ onClose: () => void; onDone: () => void }> = ({ onCl
                   }}
                 />
                 <div style={{ display: "flex", gap: 10, marginTop: 20, justifyContent: "flex-end" }}>
-                  <Button variant="secondary" onClick={onClose}>Annuler</Button>
+                  <Button variant="secondary" onClick={onClose}>{t("cancel")}</Button>
                   <Button variant="danger" leftIcon={<Trash2 size={13} />} disabled={!confirmed} onClick={runWipe}>
-                    Tout supprimer définitivement
+                    {t("deletePermanently")}
                   </Button>
                 </div>
               </>
@@ -495,10 +502,10 @@ const WipeModal: React.FC<{ onClose: () => void; onDone: () => void }> = ({ onCl
                 <Loader2 size={48} className="animate-spin" style={{ color: "#ef4444" }} />
                 <div style={{ textAlign: "center" }}>
                   <div style={{ fontFamily: "Manrope, sans-serif", fontSize: 16, fontWeight: 600, color: "#374151", marginBottom: 8 }}>
-                    Formatage de la base de données…
+                    {t("wipingDb")}
                   </div>
                   <p style={{ fontFamily: "Manrope, sans-serif", fontSize: 13, color: "#6b7280", margin: 0 }}>
-                    Veuillez patienter pendant la suppression de toutes les ressources.
+                    {t("pleaseWaitWipe")}
                   </p>
                 </div>
               </div>
@@ -510,26 +517,26 @@ const WipeModal: React.FC<{ onClose: () => void; onDone: () => void }> = ({ onCl
                   <Check size={26} style={{ color: "#16a34a" }} />
                 </div>
                 <div style={{ textAlign: "center" }}>
-                  <div style={{ fontFamily: "Georgia, serif", fontSize: 22, color: "#111827", marginBottom: 6 }}>Base réinitialisée</div>
+                  <div style={{ fontFamily: "Georgia, serif", fontSize: 22, color: "#111827", marginBottom: 6 }}>{t("baseReset")}</div>
                   <div style={{ fontFamily: "Manrope, sans-serif", fontSize: 13, color: "#6b7280" }}>
-                    Toutes les données ont été supprimées. Vous allez être déconnecté.
+                    {t("wipeDoneDesc")}
                   </div>
                 </div>
-                <Button variant="primary" onClick={onDone}>Se déconnecter</Button>
+                <Button variant="primary" onClick={onDone}>{t("logout")}</Button>
               </div>
             )}
 
             {phase === "error" && (
               <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                 <div style={{ padding: "14px 18px", borderRadius: 10, background: "#fef2f2", border: "1px solid #fecaca", fontFamily: "Manrope, sans-serif", fontSize: 13, color: "#b91c1c" }}>
-                  <strong>Erreur lors de la suppression :</strong> {errorMsg}
+                  <strong>{t("wipeError")}</strong> {errorMsg}
                 </div>
                 <p style={{ fontFamily: "Manrope, sans-serif", fontSize: 13, color: "#6b7280", margin: 0 }}>
-                  Certaines données ont peut-être été supprimées. Rechargez l'application et recommencez si nécessaire.
+                  {t("wipeErrorHint")}
                 </p>
                 <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
-                  <Button variant="secondary" onClick={onClose}>Fermer</Button>
-                  <Button variant="secondary" onClick={() => { setPhase("confirm"); setInput(""); setErrorMsg(null); }}>Réessayer</Button>
+                  <Button variant="secondary" onClick={onClose}>{t("close")}</Button>
+                  <Button variant="secondary" onClick={() => { setPhase("confirm"); setInput(""); setErrorMsg(null); }}>{t("retry")}</Button>
                 </div>
               </div>
             )}

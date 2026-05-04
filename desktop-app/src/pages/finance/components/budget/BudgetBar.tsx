@@ -29,25 +29,27 @@ import TrashShakeButton from "../../../../components/ui/TrashShakeButton";
 
 import { fmt } from "./budgetUtils";
 import type { BarSegment } from "./budgetUtils";
+import { useTranslation } from "l_i18n";
 // ─── BudgetBar ────────────────────────────────────────────────────────────────
 
 export const BudgetBar: React.FC<{ segments: BarSegment[]; totalBudget: number; totalAssigned: number; totalQuota: number }> = ({ segments, totalBudget, totalAssigned, totalQuota }) => {
+  const { t } = useTranslation("finance");
   const [hovered, setHovered] = useState(false);
   return (
     <div className="mb-12 relative" onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}>
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2.5">
           <div className="w-2 h-2 rounded-full bg-[var(--accent-crimson)] shadow-[0_0_10px_rgba(228,36,28,0.4)]" />
-          <Text variant="small" weight={700} className="tracking-[0.15em] text-[var(--text-main)] uppercase">Budget Distribution</Text>
+          <Text variant="small" weight={700} className="tracking-[0.15em] text-[var(--text-main)] uppercase">{t("labels.budgetDistribution")}</Text>
         </div>
         <div className="flex gap-6">
           {totalBudget > 0 && (
             <span className="font-mono text-[13px] text-[var(--text-muted)]">
-              <span className="font-extrabold text-[var(--text-main)]">{fmt(totalBudget)}</span> DA
+              <span className="font-extrabold text-[var(--text-main)]">{fmt(totalBudget)}</span> {t("labels.da")}
             </span>
           )}
           <span className="font-mono text-[13px] text-[var(--text-muted)]">
-            <span className="font-extrabold text-[var(--text-main)]">{totalAssigned}</span>/{totalQuota} assigned
+            <span className="font-extrabold text-[var(--text-main)]">{totalAssigned}</span>/{totalQuota} {t("labels.assigned_plural")}
           </span>
         </div>
       </div>

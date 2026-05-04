@@ -11,6 +11,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@ui': path.resolve(__dirname, '../packages/ui/src'),
+      'l_i18n': path.resolve(__dirname, 'src/lib/lt.tsx'),
     },
   },
   server: {

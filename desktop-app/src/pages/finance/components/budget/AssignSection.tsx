@@ -29,6 +29,7 @@ import TrashShakeButton from "../../../../components/ui/TrashShakeButton";
 
 import { fmt, STATUS_CFG, parseQuota, qTotal, ALL_STATUSES, GRADE_CFG, GRADES } from "./budgetUtils";
 import type { Instance } from "./budgetUtils";
+import { useTranslation } from "l_i18n";
 // ─── AssignSection ────────────────────────────────────────────────────────────
 
 export const AssignSection: React.FC<{
@@ -37,6 +38,8 @@ export const AssignSection: React.FC<{
   gradeFilter: Grade | "all"; onGradeFilter: (g: Grade | "all") => void;
   qc: ReturnType<typeof useQueryClient>;
 }> = ({ assignment: a, dept, employees, histories, gradeFilter, onGradeFilter, qc }) => {
+  const { t } = useTranslation("finance");
+  const { t: rT } = useTranslation("reports");
   const [status, setStatus] = useState<AssignmentStatus>(a.status);
   const [updSt, setUpdSt] = useState(false);
   const [showRealModal, setShowRealModal] = useState(false);
@@ -124,16 +127,16 @@ export const AssignSection: React.FC<{
         <Card theme="bone" width={480} height={560} className="relative shadow-2xl animate-in zoom-in-95 duration-300">
           <div className="p-10 flex flex-col h-full">
             <div className="mb-8">
-              <Text variant="small" weight={700} className="mb-2 uppercase tracking-widest opacity-60">Budget Réalisé</Text>
+              <Text variant="small" weight={700} className="mb-2 uppercase tracking-widest opacity-60">{t("labels.realizedBudget")}</Text>
               <Heading level={2} className="leading-tight">{dept?.name ?? "Sous-direction"}</Heading>
             </div>
 
             <Stack gap={16} className="flex-1 overflow-y-auto pr-2 custom-scrollbar">
               {([
-                { key: "cout_stage",    label: "Frais de stage" },
-                { key: "frais_mission", label: "Frais de mission" },
-                { key: "frais_hebt_rest", label: "Hébergement & restauration" },
-                { key: "frais_formation", label: "Frais de formation" },
+                { key: "cout_stage",    label: rT("labels.stageFees") },
+                { key: "frais_mission", label: rT("labels.missionFees") },
+                { key: "frais_hebt_rest", label: rT("labels.accommodationFees") },
+                { key: "frais_formation", label: rT("labels.trainingFees") },
               ] as const).map(({ key, label }) => (
                 <div key={key}>
                   <Text variant="small" weight={700} className="mb-2 block opacity-80">{label}</Text>
@@ -146,7 +149,7 @@ export const AssignSection: React.FC<{
                       placeholder="0.00"
                       className="h-12 bg-white/50 border-[var(--border)] focus:border-[var(--accent-crimson)] text-lg font-bold pr-14"
                     />
-                    <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[11px] font-bold uppercase tracking-wider opacity-30">DA</span>
+                    <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[11px] font-bold uppercase tracking-wider opacity-30">{t("labels.da")}</span>
                   </div>
                 </div>
               ))}
@@ -158,18 +161,18 @@ export const AssignSection: React.FC<{
                   .reduce((s, v) => s + (parseFloat(v) || 0), 0);
                 return total > 0 ? (
                   <div className="flex justify-between items-center p-5 rounded-2xl bg-black/[0.03] border border-black/[0.05] mb-6 shadow-inner">
-                    <Text variant="small" weight={700} className="uppercase tracking-widest opacity-60">Total cumulé</Text>
-                    <Text weight={700} className="font-mono text-2xl text-[var(--accent-crimson)]">{fmt(total)} DA</Text>
+                    <Text variant="small" weight={700} className="uppercase tracking-widest opacity-60">{t("labels.totalCumulative")}</Text>
+                    <Text weight={700} className="font-mono text-2xl text-[var(--accent-crimson)]">{fmt(total)} {t("labels.da")}</Text>
                   </div>
                 ) : null;
               })()}
 
               <div className="flex gap-4">
                 <Button variant="ghost" className="flex-1 h-14 uppercase font-black text-[10px] tracking-widest" onClick={() => { setShowRealModal(false); doSave(); }}>
-                  Passer
+                  {t("actions.skip")}
                 </Button>
                 <Button variant="primary" className="flex-[2] h-14 shadow-lg shadow-[var(--accent-crimson)]/20" onClick={confirmReal}>
-                  Confirmer le budget
+                  {t("actions.confirmBudget")}
                 </Button>
               </div>
             </div>
@@ -183,7 +186,7 @@ export const AssignSection: React.FC<{
         <div className="flex items-center gap-3">
           <div className="w-1.5 h-6 rounded-full bg-[var(--accent-crimson)] opacity-20" />
           <Text variant="small" weight={700} className="tracking-[0.2em] uppercase text-[var(--text-muted)]">
-            Assignments · <span className="text-[var(--text-main)]">{dept?.name ?? `#${a.department_id}`}</span>
+            {t("labels.assignments")} · <span className="text-[var(--text-main)]">{dept?.name ?? `#${a.department_id}`}</span>
           </Text>
         </div>
         <div className="flex items-center gap-4">
@@ -192,14 +195,14 @@ export const AssignSection: React.FC<{
               value={status} 
               onChange={val => setStatus(val as AssignmentStatus)} 
               disabled={updSt}
-              options={ALL_STATUSES.map(s => ({ value: s, label: STATUS_CFG[s].label }))}
+              options={ALL_STATUSES.map(s => ({ value: s, label: t(`status.${s}` as any) }))}
               className={`h-10 text-[11px] font-black uppercase tracking-widest border-current transition-all ${isDirty ? "animate-pulse" : ""}`}
               style={{ color: STATUS_CFG[status].color, backgroundColor: STATUS_CFG[status].bg }}
             />
           </div>
           {isDirty && !updSt && (
             <Button variant="primary" className="h-10 px-6 animate-in zoom-in-95" onClick={handleSaveClick} leftIcon={<Check size={16} />}>
-              Save State
+              {t("actions.saveState")}
             </Button>
           )}
           {updSt && <Loader2 size={16} className="animate-spin text-[var(--accent-crimson)]" />}
@@ -220,7 +223,7 @@ export const AssignSection: React.FC<{
             >
               {full ? <Check size={12} style={{ color: gc.color }} /> : <div className="w-1 h-1 rounded-full bg-[var(--text-muted)]" />}
               <Text weight={full ? 700 : 500} className="uppercase tracking-widest" style={{ color: full ? gc.color : undefined }}>
-                {gc.label} {cnt}/{cap}
+                {t(`grades.${g}` as any)} {cnt}/{cap}
               </Text>
             </div>
           );
@@ -237,7 +240,7 @@ export const AssignSection: React.FC<{
               ${gradeFilter === g ? "bg-white text-[var(--text-main)] shadow-xl shadow-black/5" : "text-[var(--text-muted)] hover:text-[var(--text-main)]"}
             `}
           >
-            {g === "all" ? "All Grades" : GRADE_CFG[g as Grade].label}
+            {g === "all" ? t("labels.allGrades") : t(`grades.${g as Grade}` as any)}
           </button>
         ))}
       </div>
@@ -254,7 +257,7 @@ export const AssignSection: React.FC<{
               <div className="flex items-center gap-6 mb-6">
                 <div className="flex items-center gap-3">
                   <div className="w-2 h-2 rounded-full shadow-[0_0_8px_currentcolor]" style={{ backgroundColor: gc.color, color: gc.color }} />
-                  <Heading level={3}>{gc.label}</Heading>
+                  <Heading level={3}>{t(`grades.${grade}` as any)}</Heading>
                 </div>
                 <div className="flex-1 h-px bg-[rgba(0,0,0,0.08)]" />
                 <Text weight={700} className="font-mono tracking-widest" style={{ color: full ? gc.color : "var(--text-muted)" }}>
@@ -263,7 +266,7 @@ export const AssignSection: React.FC<{
               </div>
               
               {emps.length === 0 ? (
-                <Text variant="muted" className="italic py-4 text-center border-2 border-dashed border-[rgba(0,0,0,0.04)] rounded-2xl">No active employees found for this grade.</Text>
+                <Text variant="muted" className="italic py-4 text-center border-2 border-dashed border-[rgba(0,0,0,0.04)] rounded-2xl">{t("messages.noEmployeesForGrade")}</Text>
               ) : (
                 <div className="flex flex-wrap gap-3">
                   {emps.map(emp => {

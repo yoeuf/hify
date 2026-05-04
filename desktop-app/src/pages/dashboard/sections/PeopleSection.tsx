@@ -5,6 +5,7 @@ import { api } from "../../../lib/api";
 import { useAuthStore } from "../../../store/auth";
 import { T, serif, sans, mono } from "../../../lib/tokens";
 import { Section } from "./TrainingSection";
+import { useTranslation } from "l_i18n";
 
 const STALE = 5 * 60 * 1000;
 
@@ -17,9 +18,6 @@ interface WebUser {
   created_at: string | null;
 }
 
-const GRADE_LABEL: Record<string, string> = {
-  cadre: "Cadre", maitrise: "Maîtrise", execution: "Exécution",
-};
 const GRADE_COLOR: Record<string, string> = {
   cadre: "#3b82f6", maitrise: "#8b5cf6", execution: "#6b7280",
 };
@@ -32,6 +30,13 @@ function formatTs(ts: string | null) {
 
 export function PeopleSection({ yearValue }: { yearValue: number }) {
   const token = useAuthStore((s) => s.token);
+  const { t } = useTranslation();
+
+  const GRADE_LABEL: Record<string, string> = {
+    cadre: t("dashboard.gradeExecutive"),
+    maitrise: t("dashboard.gradeSupervisor"),
+    execution: t("dashboard.gradeWorker"),
+  };
 
   const { data: employees = [], isLoading: l1 } = useQuery({
     queryKey: ["employees"],
@@ -65,7 +70,11 @@ export function PeopleSection({ yearValue }: { yearValue: number }) {
   );
 
   return (
-    <Section icon={<UserPlus size={18} />} title="Personnel" subtitle={`Nouveaux arrivants ${yearValue} & accès web`}>
+    <Section
+      icon={<UserPlus size={18} />}
+      title={t("dashboard.peopleTitle")}
+      subtitle={`${t("dashboard.peopleSubtitlePrefix")} ${yearValue} ${t("dashboard.peopleSubtitleSuffix")}`}
+    >
       {loading ? (
         <div style={{ display: "flex", gap: 24 }}>
           <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 10 }}>
@@ -80,12 +89,12 @@ export function PeopleSection({ yearValue }: { yearValue: number }) {
           {/* New employees */}
           <div>
             <div style={{ fontFamily: mono, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.14em", color: T.muted, marginBottom: 12 }}>
-              {newEmployees.length} nouveaux employés en {yearValue}
+              {newEmployees.length} {t("dashboard.peopleNewIn")} {yearValue}
             </div>
             {newEmployees.length === 0 ? (
               <div style={{ textAlign: "center", padding: "32px 0", color: T.muted }}>
                 <UserPlus size={28} style={{ margin: "0 auto 8px", display: "block" }} />
-                <span style={{ fontFamily: sans, fontSize: 13 }}>Aucun nouvel employé cette année</span>
+                <span style={{ fontFamily: sans, fontSize: 13 }}>{t("dashboard.peopleNoNew")}</span>
               </div>
             ) : (
               <div style={{ display: "flex", flexDirection: "column", gap: 6, maxHeight: 360, overflowY: "auto" }}>
@@ -124,7 +133,7 @@ export function PeopleSection({ yearValue }: { yearValue: number }) {
           {/* Web users */}
           <div>
             <div style={{ fontFamily: mono, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.14em", color: T.muted, marginBottom: 12 }}>
-              Derniers accès web
+              {t("dashboard.peopleWebAccess")}
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {webUsers.slice(0, 8).map((wu) => (
@@ -150,7 +159,7 @@ export function PeopleSection({ yearValue }: { yearValue: number }) {
               {webUsers.length === 0 && (
                 <div style={{ textAlign: "center", padding: "24px 0", color: T.muted }}>
                   <Monitor size={24} style={{ margin: "0 auto 8px", display: "block" }} />
-                  <span style={{ fontFamily: sans, fontSize: 12 }}>Aucun utilisateur web</span>
+                  <span style={{ fontFamily: sans, fontSize: 12 }}>{t("dashboard.peopleNoWebUser")}</span>
                 </div>
               )}
             </div>

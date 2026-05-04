@@ -11,6 +11,7 @@ import { api } from "../../lib/api";
 import { useAuthStore } from "../../store/auth";
 import { PlaneButton } from "../../components/ui/CollectionButtons";
 import { Heading, Text } from "../../components/ui/Typography";
+import { useTranslation } from "l_i18n";
 
 type Section = "departments" | "ate" | "realisations" | "formation";
 
@@ -121,6 +122,7 @@ export default function NavigationHub() {
   const [hoveredSection, setHoveredSection] = useState<Section | null>(null);
   const navigate = useNavigate();
   const logout = useAuthStore((s) => s.logout);
+  const { t } = useTranslation();
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
 
@@ -223,19 +225,19 @@ export default function NavigationHub() {
     { label: string; path: string; icon: React.ComponentType<any>; accent?: string }[]
   > = {
     ate: [
-      { label: "Overview",  path: "/ate",            icon: LayoutGrid    },
-      { label: "Budget",    path: "/ate/budget",     icon: BarChart2     },
-      { label: "Teachers",  path: "/ate/teachers",   icon: GraduationCap },
-      { label: "Employees", path: "/ate/employees",  icon: Users         },
+      { label: t("home.ate"),  path: "/ate",            icon: LayoutGrid    },
+      { label: t("home.budget", "Budget"),    path: "/ate/budget",     icon: BarChart2     },
+      { label: t("home.teachers", "Teachers"),  path: "/ate/teachers",   icon: GraduationCap },
+      { label: t("home.employees", "Employees"), path: "/ate/employees",  icon: Users         },
     ],
     formation: [
-      { label: "New Program", path: "/import",    icon: Plus,         accent: "#10b981" },
+      { label: t("home.newProgram", "New Program"), path: "/import",    icon: Plus,         accent: "#10b981" },
     ],
     realisations: [
-      { label: "Monthly",   path: "/realisation/month", icon: Calendar    },
-      { label: "Annual",    path: "/realisation/year",  icon: TrendingUp  },
-      { label: "Tracking",  path: "/realisation",       icon: Target      },
-      { label: "Reports",   path: "/reports",           icon: FileText    },
+      { label: t("home.monthly", "Monthly"),   path: "/realisation/month", icon: Calendar    },
+      { label: t("home.annual", "Annual"),    path: "/realisation/year",  icon: TrendingUp  },
+      { label: t("home.tracking", "Tracking"),  path: "/realisation",       icon: Target      },
+      { label: t("home.reports", "Reports"),   path: "/reports",           icon: FileText    },
     ],
   };
 
@@ -265,7 +267,7 @@ export default function NavigationHub() {
             ))}
             <motion.div variants={itemVariants}>
               <PlaneButton
-                label="All Units"
+                label={t("home.allUnits")}
                 onClick={() => navigate("/departments")}
                 size="sm"
                 variant="solid"
@@ -354,7 +356,7 @@ export default function NavigationHub() {
           >
             <LogOut size={13} style={{ color: "var(--accent-crimson)" }} />
             <span className="text-xs font-semibold text-white/70 group-hover:text-white tracking-wider uppercase transition-colors">
-              Sign Out
+              {t("home.signOut")}
             </span>
           </button>
 
@@ -369,7 +371,7 @@ export default function NavigationHub() {
           >
             <LayoutDashboard size={13} className="text-white/40 group-hover:text-white/70 transition-colors" />
             <span className="text-xs font-semibold text-white/50 group-hover:text-white/80 tracking-wider uppercase transition-colors">
-              Dashboard
+              {t("home.dashboard")}
             </span>
           </Link>
         </div>
@@ -444,7 +446,7 @@ export default function NavigationHub() {
                     color: isActive ? "#fff" : isHovered ? "rgba(255,255,255,0.6)" : "rgba(255,255,255,0.25)",
                   }}
                 >
-                  {section.label}
+                  {t(`home.${section.id === 'departments' ? 'units' : section.id}`)}
                 </span>
                 <motion.div
                   initial={false}
@@ -513,10 +515,10 @@ export default function NavigationHub() {
               className="text-[10px] font-bold tracking-[0.5em] uppercase"
               style={{ color: "var(--accent-crimson)", opacity: 0.8 }}
             >
-              {SECTIONS.find((s) => s.id === activeTab)?.sublabel}
+              {t(`home.${activeTab === 'departments' ? 'organizationalUnits' : activeTab === 'ate' ? 'analysisTools' : activeTab === 'formation' ? 'trainingPrograms' : 'performanceTracking'}`)}
             </span>
             <span className="text-4xl font-black text-white tracking-tight">
-              {SECTIONS.find((s) => s.id === activeTab)?.label}
+              {t(`home.${activeTab === 'departments' ? 'units' : activeTab}`)}
             </span>
           </motion.div>
         </AnimatePresence>
@@ -546,7 +548,7 @@ export default function NavigationHub() {
             ))}
           </div>
           <span className="text-[9px] tracking-[0.4em] text-white/20 uppercase font-medium">
-            Scroll or Space to navigate
+            {t("home.scrollHint")}
           </span>
         </div>
       </main>

@@ -1,7 +1,6 @@
 import React, { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, GraduationCap, Building2, Calendar, TrendingUp, TrendingDown, Minus } from "lucide-react";
-import { DateInput } from "../../components/ui/DateInput";
+import { ChevronDown, GraduationCap, Building2, Calendar, ChevronRight, TrendingUp, TrendingDown, Minus } from "lucide-react";
 import { T } from "../../lib/tokens";
 import { api } from "../../lib/api";
 import type { Training, TrainingAssignment, Department } from "@hify/shared";
@@ -91,11 +90,8 @@ const getBudgetNote = (pct: number): BudgetNote => {
 
 const BudgetBlock: React.FC<{ assignment: TrainingAssignment }> = ({ assignment: a }) => {
   const estimated      = a.budget_override;
-  const subFieldsSet   = COST_ITEMS.some(t => a[t.key] != null);
-  const hasAny         = subFieldsSet || a.realized_frais_formation != null;
-  // Use the explicit total field when available; fall back to summing sub-fields
-  const fraisFormation = a.realized_frais_formation
-    ?? COST_ITEMS.reduce((s, t) => s + (a[t.key] ?? 0), 0);
+  const hasAny         = COST_ITEMS.some(t => a[t.key] != null);
+  const fraisFormation = COST_ITEMS.reduce((s, t) => s + (a[t.key] ?? 0), 0);
   const variance       = estimated != null && hasAny ? fraisFormation - estimated : null;
   const pct            = estimated != null && estimated > 0 && hasAny
     ? ((fraisFormation - estimated) / estimated) * 100
@@ -315,7 +311,7 @@ const AccordionSection: React.FC<AccordionProps> = ({ group, assignments, depart
   const totalReal = completedWithReal.reduce((s, a) => s + (a.realized_budget ?? 0), 0);
 
   return (
-    <Card variant="normal" className={`transition-all duration-300 ${isExpanded ? "border-[var(--accent-crimson)]" : ""}`}>
+    <Card variant="normal" className={`overflow-hidden transition-all duration-300 ${isExpanded ? "border-[var(--accent-crimson)]" : ""}`}>
       <div
         onClick={onToggle}
         className={`flex items-center justify-between p-5 cursor-pointer select-none transition-colors duration-200 ${isExpanded ? "bg-[var(--bg-elevated)]" : ""}`}
@@ -380,20 +376,20 @@ interface FlatViewProps {
   assignments: TrainingAssignment[];
   departments: Department[];
   trainingMap: Map<number, Training>;
-  fromDate?: string; // YYYY-MM-DD
-  toDate?: string;   // YYYY-MM-DD
+  fromMonth?: number;
+  toMonth?: number;
 }
 
-const FlatView: React.FC<FlatViewProps> = ({ assignments, departments, trainingMap, fromDate, toDate }) => {
+const FlatView: React.FC<FlatViewProps> = ({ assignments, departments, trainingMap, fromMonth, toMonth }) => {
   const filtered = useMemo(() => {
-    if (!fromDate || !toDate) return assignments;
-    const from = new Date(fromDate).getTime();
-    const to   = new Date(toDate).getTime();
+    if (fromMonth == null || toMonth == null) return assignments;
     return assignments.filter(a => {
-      const end = new Date(a.end_date!).getTime();
-      return end >= from && end <= to;
+      if (a.end_date == null) return false;
+      const endMonth = new Date(a.end_date).getMonth() + 1;
+      if (a.start_month == null) return endMonth >= fromMonth && endMonth <= toMonth;
+      return a.start_month <= toMonth && endMonth >= fromMonth;
     });
-  }, [assignments, fromDate, toDate]);
+  }, [assignments, fromMonth, toMonth]);
 
   const byMonth = useMemo(() => {
     const map = new Map<number | null, TrainingAssignment[]>();
@@ -407,11 +403,12 @@ const FlatView: React.FC<FlatViewProps> = ({ assignments, departments, trainingM
   }, [filtered]);
 
   const months = useMemo(() => {
+    const lo = fromMonth ?? 1, hi = toMonth ?? 12;
     const result: (number | null)[] = [];
-    for (let m = 1; m <= 12; m++) if ((byMonth.get(m)?.length ?? 0) > 0) result.push(m);
+    for (let m = lo; m <= hi; m++) if ((byMonth.get(m)?.length ?? 0) > 0) result.push(m);
     if ((byMonth.get(null)?.length ?? 0) > 0) result.push(null);
     return result;
-  }, [byMonth]);
+  }, [byMonth, fromMonth, toMonth]);
 
   if (months.length === 0) {
     return (
@@ -422,7 +419,7 @@ const FlatView: React.FC<FlatViewProps> = ({ assignments, departments, trainingM
   }
 
   return (
-    <Card variant="normal" className="">
+    <Card variant="normal" className="overflow-hidden">
       <Stack gap={0}>
         {months.map((month, idx) => {
           const monthAssignments = byMonth.get(month)!;
@@ -464,8 +461,8 @@ const RealisationPage: React.FC = () => {
   const [category, setCategory]           = useState<CategoryFilter>("all");
   const [selectedYearId, setSelectedYearId] = useState<number | null>(null);
   const [expandedSections, setExpandedSections] = useState<Set<number>>(new Set());
-  const [fromDate, setFromDate]           = useState<string>("");
-  const [toDate, setToDate]               = useState<string>("");
+  const [fromMonth, setFromMonth]         = useState<number>(1);
+  const [toMonth, setToMonth]             = useState<number>(12);
 
   const { data: years       = [] } = useQuery({ queryKey: ["years"],               queryFn: api.years.list });
   const { data: departments = [] } = useQuery({ queryKey: ["departments"],          queryFn: api.departments.list });
@@ -484,13 +481,12 @@ const RealisationPage: React.FC = () => {
   const baseAssignments = useMemo(() => {
     return assignments.filter(a => {
       if (a.end_date == null) return false;
-      // In custom mode the date pickers cover the range, so skip year_id filtering
-      if (period !== "custom" && activeYearId != null && a.year_id !== activeYearId) return false;
+      if (activeYearId != null && a.year_id !== activeYearId) return false;
       if (category === "all") return true;
       const t = trainingMap.get(a.training_id);
       return t?.category === (category === "specific" ? "specific" : "common");
     });
-  }, [assignments, activeYearId, category, trainingMap, period]);
+  }, [assignments, activeYearId, category, trainingMap]);
 
   const toggleSection = (idx: number) => {
     setExpandedSections(prev => {
@@ -522,8 +518,8 @@ const RealisationPage: React.FC = () => {
         <div className="flex-1 overflow-y-auto pr-4 custom-scrollbar">
           <Stack gap={24}>
             {/* ── Filters ─────────────────────────────────────────────────────── */}
-            {/* Plain div instead of Card so the date-picker popup is never clipped */}
-            <div style={{ borderRadius: "var(--radius-main)", background: "var(--bg-card)", border: "1px solid var(--border)", boxShadow: "var(--shadow-sm)", padding: "20px 24px" }}>
+            <Card variant="normal">
+              <Card.Content>
                 <div className="flex items-center gap-6 flex-wrap">
                   {/* Period tabs */}
                   <div className="flex bg-[var(--bg-elevated)] p-1 rounded-[14px] border border-[var(--border)] gap-1">
@@ -541,26 +537,35 @@ const RealisationPage: React.FC = () => {
                     ))}
                   </div>
 
-                  {/* Year select — hidden in custom mode since the date pickers cover year too */}
-                  {period !== "custom" && (
-                    <div className="flex items-center gap-3">
-                      <Calendar size={14} className="text-[var(--text-muted)]" />
-                      <Select
-                        value={activeYearId ?? ""}
-                        onChange={(val) => setSelectedYearId(Number(val))}
-                        className="min-w-[120px]"
-                        options={years.map(y => ({ value: y.id, label: String(y.value) }))}
-                      />
-                    </div>
-                  )}
+                  {/* Year select */}
+                  <div className="flex items-center gap-3">
+                    <Calendar size={14} className="text-[var(--text-muted)]" />
+                    <Select
+                      value={activeYearId ?? ""}
+                      onChange={(val) => setSelectedYearId(Number(val))}
+                      className="min-w-[120px]"
+                      options={years.map(y => ({ value: y.id, label: String(y.value) }))}
+                    />
+                  </div>
 
-                  {/* Custom date range */}
+                  {/* Custom range */}
                   {period === "custom" && (
-                    <div className="flex items-center gap-3">
-                      <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase">Du</span>
-                      <DateInput value={fromDate} onChange={setFromDate} />
-                      <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase">Au</span>
-                      <DateInput value={toDate} onChange={setToDate} />
+                    <div className="flex items-center gap-3 px-4 py-2 bg-[var(--bg-elevated)] rounded-xl border border-[var(--border)]">
+                      <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase">De</span>
+                      <Select
+                        value={fromMonth}
+                        onChange={(val) => setFromMonth(Number(val))}
+                        className="min-w-[130px]"
+                        options={MOIS.map((m, i) => ({ value: i + 1, label: m }))}
+                      />
+                      <ChevronRight size={14} className="text-[var(--text-muted)]" />
+                      <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase">À</span>
+                      <Select
+                        value={toMonth}
+                        onChange={(val) => setToMonth(Number(val))}
+                        className="min-w-[130px]"
+                        options={MOIS.map((m, i) => ({ value: i + 1, label: m })).filter(o => o.value >= fromMonth)}
+                      />
                     </div>
                   )}
                 </div>
@@ -588,7 +593,8 @@ const RealisationPage: React.FC = () => {
                     ))}
                   </div>
                 </div>
-            </div>
+              </Card.Content>
+            </Card>
 
             {/* ── Summary stats ────────────────────────────────────────────────── */}
             {!isLoading && <StatBar assignments={baseAssignments} />}
@@ -603,8 +609,8 @@ const RealisationPage: React.FC = () => {
                 assignments={baseAssignments}
                 departments={departments}
                 trainingMap={trainingMap}
-                fromDate={period === "custom" ? fromDate : undefined}
-                toDate={period === "custom" ? toDate : undefined}
+                fromMonth={period === "custom" ? fromMonth : undefined}
+                toMonth={period === "custom" ? toMonth : undefined}
               />
             ) : (
               <Stack gap={12}>

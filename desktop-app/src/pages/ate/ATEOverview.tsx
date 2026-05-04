@@ -24,6 +24,7 @@ import { Badge } from "../../components/ui/Badge";
 import { Input } from "../../components/ui/Input";
 import { Button } from "../../components/ui/Button";
 import type { ProgramProgress } from "@hify/shared";
+import { useTranslation } from "l_i18n";
 
 // ── Status Logic ──────────────────────────────────────────────────────────────
 type Status = "certified" | "expiring" | "overdue" | "norecord";
@@ -103,13 +104,6 @@ function getStatus(progress: ProgramProgress | undefined): Status {
   return "certified";
 }
 
-const STATUS_CFG: Record<Status, { color: string; theme: any; label: string }> = {
-  certified: { color: "var(--color-ok)",   theme: { L: 0.98, C: 0.02, H: 160 }, label: "Certifié" },
-  expiring:  { color: "var(--color-warn)", theme: { L: 0.98, C: 0.02, H: 45  }, label: "Expiring" },
-  overdue:   { color: "var(--danger)",     theme: { L: 0.98, C: 0.02, H: 15  }, label: "Échu" },
-  norecord:  { color: "var(--text-muted)", theme: { L: 0.98, C: 0.01, H: 0   }, label: "Missing" },
-};
-
 const getShortcut = (name: string) => {
   const words = name.split(/[ /]/);
   if (words.length > 1) return (words[0].charAt(0) + words[1].charAt(0) + (words[2]?.charAt(0) || "")).toUpperCase();
@@ -118,11 +112,19 @@ const getShortcut = (name: string) => {
 
 // ── Main Page ─────────────────────────────────────────────────────────────────
 export default function ATE() {
+  const { t, language } = useTranslation("ate");
   const queryClient = useQueryClient();
   const [search, setSearch]       = useState("");
   const [filter, setFilter]       = useState<"ALL" | "OVERDUE" | "EXPIRING" | "CERTIFIED">("ALL");
   const [selected, setSelected]   = useState<CellInfo | null>(null);
   const [syncing, setSyncing]     = useState(false);
+
+  const STATUS_CFG: Record<Status, { color: string; theme: any; label: string }> = useMemo(() => ({
+    certified: { color: "var(--color-ok)",   theme: { L: 0.98, C: 0.02, H: 160 }, label: t("status.certified") },
+    expiring:  { color: "var(--color-warn)", theme: { L: 0.98, C: 0.02, H: 45  }, label: t("status.expiring") },
+    overdue:   { color: "var(--danger)",     theme: { L: 0.98, C: 0.02, H: 15  }, label: t("status.overdue") },
+    norecord:  { color: "var(--text-muted)", theme: { L: 0.98, C: 0.01, H: 0   }, label: t("status.norecord") },
+  }), [t]);
 
   // Data Loading (with robust mock fallbacks for demonstration)
   const { data: _employees } = useQuery({ queryKey: ["employees"], queryFn: api.employees.list });
@@ -200,7 +202,7 @@ export default function ATE() {
           <Loader2 className="animate-spin text-[var(--accent-crimson)]" size={48} strokeWidth={1.5} />
           <div className="absolute inset-0 bg-[var(--accent-crimson)] opacity-20 blur-xl animate-pulse" />
         </div>
-        <Text variant="small" weight={700} className="tracking-[0.3em] uppercase text-[var(--text-muted)]">Scanning Compliance Matrix…</Text>
+        <Text variant="small" weight={700} className="tracking-[0.3em] uppercase text-[var(--text-muted)]">{t("actions.scanning")}</Text>
       </div>
     );
   }
@@ -211,14 +213,14 @@ export default function ATE() {
         {/* === Pinned Header === */}
           <div className="flex-none pt-2 flex items-end justify-between">
             <Heading level={1}>
-              Compliance <span className="text-[var(--accent-crimson)]">Matrix</span>
+              {t("title").split(" ")[0]} <span className="text-[var(--accent-crimson)]">{t("matrixSubtitle")}</span>
             </Heading>
 
             <div className="flex items-center gap-10 mb-4 pr-6">
               <div className="flex gap-12 items-center">
-                <StatTile label="Technicians" value={kpis?.ates || 0} />
-                <StatTile label="Compliance" value={`${kpis?.compPct || 0}%`} color="text-[var(--color-ok)]" />
-                <StatTile label="Overdue" value={kpis?.overdue || 0} color="text-[var(--danger)]" />
+                <StatTile label={t("stats.technicians")} value={kpis?.ates || 0} />
+                <StatTile label={t("stats.compliance")} value={`${kpis?.compPct || 0}%`} color="text-[var(--color-ok)]" />
+                <StatTile label={t("stats.overdue")} value={kpis?.overdue || 0} color="text-[var(--danger)]" />
               </div>
             </div>
           </div>
@@ -233,7 +235,7 @@ export default function ATE() {
               <Input 
                 value={search} 
                 onChange={e => setSearch(e.target.value)} 
-                placeholder="Search for a technician or module…" 
+                placeholder={t("filters.searchTechnician")} 
                 className="pl-14 h-12 bg-transparent border-none focus:ring-0 text-base font-medium"
               />
             </div>
@@ -247,7 +249,7 @@ export default function ATE() {
                   onClick={() => setFilter(f)}
                   className={`px-5 py-2 rounded-xl text-[10px] font-black uppercase tracking-[0.15em] transition-all duration-300 ${filter === f ? "bg-white text-[var(--text-main)] shadow-lg shadow-black/5 scale-105" : "text-[var(--text-muted)] hover:text-[var(--text-main)]"}`}
                 >
-                  {f === "ALL" ? "Tous" : f === "OVERDUE" ? "Échus" : f === "EXPIRING" ? "Expiring" : "Certifiés"}
+                  {f === "ALL" ? t("filters.all") : f === "OVERDUE" ? t("stats.overdue") : f === "EXPIRING" ? t("status.expiring") : t("status.certified") + "s"}
                 </button>
               ))}
             </div>
@@ -263,7 +265,7 @@ export default function ATE() {
                 <Download size={14} />
               </div>
               <Text weight={700} className="text-[9px] font-mono uppercase tracking-[0.2em] text-black/40 group-hover:text-black transition-colors">
-                Export Matrix
+                {t("actions.exportMatrix")}
               </Text>
             </Button>
           </div>
@@ -275,7 +277,7 @@ export default function ATE() {
                 <thead className="sticky top-0 z-[40]">
                   <tr className="h-[60px]">
                     <th className="sticky left-0 top-0 z-[50] bg-white/95 backdrop-blur-xl px-4 py-2 text-left border-b border-r border-black/5 w-[140px] align-bottom">
-                      <Text variant="small" weight={700} className="text-[9px] tracking-[0.2em] opacity-40 uppercase">Technician</Text>
+                      <Text variant="small" weight={700} className="text-[9px] tracking-[0.2em] opacity-40 uppercase">{t("labels.technician")}</Text>
                     </th>
                     {(programs || []).map(mod => (
                       <th key={mod.id} className="bg-white/95 backdrop-blur-xl border-b border-black/5 relative align-bottom p-0 overflow-visible">
@@ -306,7 +308,7 @@ export default function ATE() {
                         const cfg = STATUS_CFG[status];
                         
                         const dateLabel = p?.expiry_date 
-                          ? new Date(p.expiry_date).toLocaleDateString("fr-FR", { month: "2-digit", year: "2-digit" })
+                          ? new Date(p.expiry_date).toLocaleDateString(language === "fr" ? "fr-FR" : "en-US", { month: "2-digit", year: "2-digit" })
                           : "—";
 
                         return (
@@ -337,12 +339,12 @@ export default function ATE() {
                       <Activity size={84} className="text-[var(--accent-crimson)] opacity-5" />
                       <div className="absolute inset-0 bg-[radial-gradient(circle,rgba(228,36,28,0.2)_0%,transparent_80%)] blur-3xl animate-pulse" />
                     </div>
-                    <Heading level={2} italic className="opacity-80">No structural matches</Heading>
+                    <Heading level={2} italic className="opacity-80">{t("labels.noMatchesFound")}</Heading>
                     <button 
                       onClick={() => setSearch("")}
                       className="mx-auto h-14 px-10 rounded-[20px] bg-black/5 hover:bg-black/10 text-[10px] font-black uppercase tracking-[0.2em] transition-all"
                     >
-                      Reset Filter
+                      {t("actions.resetFilter")}
                     </button>
                   </Stack>
                 </div>
@@ -361,7 +363,7 @@ export default function ATE() {
           </div>
         </div>
 
-        {selected && <DetailModal cell={selected} onClose={() => setSelected(null)} />}
+        {selected && <DetailModal cell={selected} onClose={() => setSelected(null)} STATUS_CFG={STATUS_CFG} />}
       </Stack>
     </PageWrapper>
   );
@@ -387,13 +389,14 @@ type CellInfo = {
   requiredHours?: number;
 };
 
-function DetailModal({ cell, onClose }: { cell: CellInfo; onClose: () => void }) {
+function DetailModal({ cell, onClose, STATUS_CFG }: { cell: CellInfo; onClose: () => void; STATUS_CFG: any }) {
+  const { t, language } = useTranslation("ate");
   const cfg = STATUS_CFG[cell.status];
   const expiry = cell.expiryDate
-    ? new Date(cell.expiryDate).toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" })
+    ? new Date(cell.expiryDate).toLocaleDateString(language === "fr" ? "fr-FR" : "en-US", { day: "2-digit", month: "long", year: "numeric" })
     : null;
   const hours = cell.hoursCount !== undefined
-    ? `${Math.round(cell.hoursCount / 60)}h / ${cell.requiredHours}h requis`
+    ? `${Math.round(cell.hoursCount / 60)}h / ${cell.requiredHours}h ${t("time.requis")}`
     : null;
 
   return (
@@ -408,7 +411,7 @@ function DetailModal({ cell, onClose }: { cell: CellInfo; onClose: () => void })
                 <Activity size={24} />
               </div>
               <div>
-                <Text variant="small" weight={700} className="text-black/30 tracking-[0.1em] mb-1 uppercase">Module Analysis</Text>
+                <Text variant="small" weight={700} className="text-black/30 tracking-[0.1em] mb-1 uppercase">{t("labels.moduleAnalysis")}</Text>
                 <Heading level={3} className="text-black">{cell.employeeName}</Heading>
               </div>
             </div>
@@ -416,26 +419,26 @@ function DetailModal({ cell, onClose }: { cell: CellInfo; onClose: () => void })
           </div>
 
           <div className="py-6 px-8 rounded-2xl bg-gray-50 border border-black/[0.03] mb-8">
-             <Text weight={700} className="text-[10px] uppercase tracking-widest mb-1 text-black/40">Technical Subject</Text>
+             <Text weight={700} className="text-[10px] uppercase tracking-widest mb-1 text-black/40">{t("labels.technicalSubject")}</Text>
              <Heading level={4} className="text-black">{cell.moduleName}</Heading>
           </div>
 
           <Stack gap={10}>
             <div className="flex items-center justify-between p-5 rounded-xl border border-black/5">
-              <Text variant="small" weight={700} className="text-black/40 uppercase tracking-widest">Status</Text>
+              <Text variant="small" weight={700} className="text-black/40 uppercase tracking-widest">{t("labels.status")}</Text>
               <Badge variant={cell.status === "certified" ? "success" : cell.status === "overdue" ? "destructive" : "default"}>{cfg.label}</Badge>
             </div>
             
             {expiry && (
               <div className="flex items-center justify-between p-5 rounded-xl border border-black/5">
-                <Text variant="small" weight={700} className="text-black/40 uppercase tracking-widest">Expiration</Text>
+                <Text variant="small" weight={700} className="text-black/40 uppercase tracking-widest">{t("labels.expiration")}</Text>
                 <Text weight={700} className="text-sm text-black">{expiry}</Text>
               </div>
             )}
 
             {hours && (
               <div className="flex items-center justify-between p-5 rounded-xl border border-black/5">
-                <Text variant="small" weight={700} className="text-black/40 uppercase tracking-widest">Progress</Text>
+                <Text variant="small" weight={700} className="text-black/40 uppercase tracking-widest">{t("labels.progress")}</Text>
                 <Text weight={700} className="text-sm text-black">{hours}</Text>
               </div>
             )}

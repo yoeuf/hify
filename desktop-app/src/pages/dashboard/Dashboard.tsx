@@ -9,11 +9,13 @@ import { TrainingSection } from "./sections/TrainingSection";
 import { RecurringSection } from "./sections/RecurringSection";
 import { SessionsSection } from "./sections/SessionsSection";
 import { PeopleSection } from "./sections/PeopleSection";
+import { useTranslation } from "l_i18n";
 
 const CURRENT_YEAR = new Date().getFullYear();
 
 export default function Dashboard() {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const { t } = useTranslation();
 
   const { data: yearList = [] } = useQuery({
     queryKey: ["years"],
@@ -37,13 +39,13 @@ export default function Dashboard() {
         <header className="flex-none pt-2 flex items-end justify-between">
           <div className="flex items-end gap-6">
             <Heading level={1}>
-              Vue <span className="text-[var(--accent-crimson)]">d'ensemble</span>
+              {t("dashboard.titleMain")} <span className="text-[var(--accent-crimson)]">{t("dashboard.titleAccent")}</span>
             </Heading>
 
             {resolvedYear && isCurrentYear && (
               <div className="mb-4 flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--primary-soft)] border border-[var(--primary-soft)]">
                 <span className="text-[var(--accent-crimson)] text-[10px] font-extrabold uppercase tracking-[0.15em]">
-                  Année Active
+                  {t("dashboard.activeYear")}
                 </span>
               </div>
             )}
@@ -84,8 +86,8 @@ export default function Dashboard() {
           {!resolvedYear ? (
             <div className="py-32 text-center">
               <Stack gap={16}>
-                <Heading level={2}>Aucun exercice fiscal</Heading>
-                <Text variant="muted">Importez un plan de formation pour créer un exercice.</Text>
+                <Heading level={2}>{t("dashboard.noFiscalYear")}</Heading>
+                <Text variant="muted">{t("dashboard.importHint")}</Text>
               </Stack>
             </div>
           ) : (
@@ -97,11 +99,11 @@ export default function Dashboard() {
                     <LayoutDashboard size={14} />
                   </div>
                   <Text weight={700} size="sm">
-                    Tableau de bord de l'exercice <span className="text-[var(--accent-crimson)] font-extrabold">{resolvedYear.value}</span>
+                    {t("dashboard.boardOf")} <span className="text-[var(--accent-crimson)] font-extrabold">{resolvedYear.value}</span>
                   </Text>
                 </div>
                 <Text variant="muted" size="xs" weight={600} className="uppercase tracking-widest">
-                  Dernière mise à jour: {new Date().toLocaleDateString()}
+                  {t("dashboard.lastUpdated")}: {new Date().toLocaleDateString()}
                 </Text>
               </div>
 

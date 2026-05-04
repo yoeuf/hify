@@ -13,6 +13,7 @@ import TrashShakeButton from "../../../../components/ui/TrashShakeButton";
 import { GRADE_CFG, GRADES, fmt, CAT_CFG, parseQuota, qTotal } from "./budgetUtils";
 import type { Instance } from "./budgetUtils";
 import { AssignSection } from "./AssignSection";
+import { useTranslation } from "l_i18n";
 
 export interface DetailPanelProps {
   instance: Instance;
@@ -29,6 +30,7 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({
   instance: inst, employees, histories, deptMap,
   onClose, qc, onDeleteInstance, onDeleteAssign,
 }) => {
+  const { t: trans } = useTranslation("finance");
   const [selAssign, setSelAssign] = useState<TrainingAssignment | null>(null);
   const [empGradeFilter, setEmpGradeFilter] = useState<Grade | "all">("all");
 
@@ -81,17 +83,17 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({
                 </div>
                 <div>
                   <Text variant="small" weight={700} className="mb-3 tracking-[0.25em] uppercase opacity-40">
-                    Training Campaign Analysis
+                    {trans("labels.trainingCampaignAnalysis")}
                   </Text>
                   <Heading level={1} className="text-6xl tracking-tight leading-none mb-6">
                     {t.title}
                   </Heading>
                   <div className="flex gap-3 flex-wrap">
                     <Badge variant="outline" className="h-7 px-4 text-[10px] font-black uppercase tracking-widest border-current" style={{ color: cfg.color }}>
-                      {t.category}
+                      {trans(`categories.${t.category as "common" | "specific"}`)}
                     </Badge>
                     <Badge variant="outline" className="h-7 px-4 text-[10px] font-black uppercase tracking-widest border-current" style={{ color: t.is_internal ? "var(--success)" : "var(--color-warn)" }}>
-                      {t.is_internal ? "Internal" : "External"}
+                      {t.is_internal ? trans("categories.internal") : trans("categories.external")}
                     </Badge>
                     {t.location && (
                       <Badge variant="outline" className="h-7 px-4 text-[10px] font-black uppercase tracking-widest bg-black/5 border-transparent">
@@ -108,26 +110,26 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({
 
             <div className="flex gap-16 items-end mt-12 flex-wrap">
               <div className="shrink-0">
-                <Text variant="small" weight={700} className="mb-3 uppercase tracking-widest opacity-40">Year</Text>
+                <Text variant="small" weight={700} className="mb-3 uppercase tracking-widest opacity-40">{trans("stats.year")}</Text>
                 <Text weight={700} className="font-mono text-4xl leading-none">{inst.year.value}</Text>
               </div>
               {inst.totalBudget > 0 && (
                 <div className="shrink-0">
-                  <Text variant="small" weight={700} className="mb-3 uppercase tracking-widest opacity-40">Budget Utilization</Text>
+                  <Text variant="small" weight={700} className="mb-3 uppercase tracking-widest opacity-40">{trans("stats.budgetUtilization")}</Text>
                   <Text weight={700} className="font-mono text-3xl leading-none">
-                    {fmt(inst.totalBudget)} <span className="text-sm opacity-30">DA</span>
+                    {fmt(inst.totalBudget)} <span className="text-sm opacity-30">{trans("labels.da")}</span>
                   </Text>
                 </div>
               )}
               <div className="shrink-0">
-                <Text variant="small" weight={700} className="mb-3 uppercase tracking-widest opacity-40">Global Capacity</Text>
+                <Text variant="small" weight={700} className="mb-3 uppercase tracking-widest opacity-40">{trans("stats.globalCapacity")}</Text>
                 <Text weight={700} className="font-mono text-3xl leading-none">
                   {inst.totalAssigned}<span className="text-lg opacity-20"> / {inst.totalQuota}</span>
                 </Text>
               </div>
               <div className="flex-1 pb-2 min-w-[200px]">
                 <div className="flex justify-between mb-4">
-                  <Text weight={700} className="uppercase tracking-[0.2em] text-[10px] opacity-40">Consolidation Progress</Text>
+                  <Text weight={700} className="uppercase tracking-[0.2em] text-[10px] opacity-40">{trans("stats.consolidationProgress")}</Text>
                   <Text weight={700} className="font-mono text-xl" style={{ color: cfg.color }}>{pct}%</Text>
                 </div>
                 <div className="h-3 rounded-full bg-black/5 overflow-hidden p-0.5">
@@ -145,10 +147,10 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({
             <div className="flex items-center justify-between mb-10">
               <div className="flex items-center gap-4">
                 <div className="w-2 h-6 rounded-full bg-current opacity-20" style={{ color: cfg.color }} />
-                <Text variant="small" weight={700} className="tracking-[0.2em] uppercase opacity-40">Departmental Quotas</Text>
+                <Text variant="small" weight={700} className="tracking-[0.2em] uppercase opacity-40">{trans("stats.departmentalQuotas")}</Text>
               </div>
               <TrashShakeButton
-                label="Decommission Instance"
+                label={trans("actions.decommissionInstance")}
                 onClick={onDeleteInstance}
                 style={{ height: 36, padding: "0 20px", borderRadius: 14, fontFamily: mono, fontSize: 10, fontWeight: 900, letterSpacing: "0.15em", textTransform: "uppercase" }}
               />
@@ -180,7 +182,7 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({
                         <div className="min-w-0">
                           <Heading level={4} className="truncate text-xl mb-1">{dept?.name ?? `#${a.department_id}`}</Heading>
                           <Text variant="muted" weight={700} className="font-mono tracking-widest uppercase opacity-50 text-xs">
-                            {a.duration_days} Days
+                            {a.duration_days} {a.duration_days > 1 ? trans("labels.days_plural") : trans("labels.days")}
                           </Text>
                         </div>
                         <button

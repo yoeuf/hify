@@ -11,6 +11,7 @@ import {
   Edit2,
   X
 } from "lucide-react";
+import { useTranslation } from "l_i18n";
 import { api } from "../../lib/api";
 import { T, serif, sans, mono } from "../../lib/tokens";
 import TrashShakeButton from "../../components/ui/TrashShakeButton";
@@ -25,6 +26,7 @@ export interface DepartmentDetailPanelProps {
 }
 
 const DepartmentDetailPanel: React.FC<DepartmentDetailPanelProps> = ({ id, onClose }) => {
+  const { t } = useTranslation("departments");
   const customDepts = useCustomDepartments();
 
   // ── Edit State ───────────────────────────────────────────────────────────
@@ -91,14 +93,14 @@ const DepartmentDetailPanel: React.FC<DepartmentDetailPanelProps> = ({ id, onClo
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["departments"] });
-      toast.success("Department removed", { description: "The department and its local records have been cleared." });
+      toast.success(t("departmentRemoved"), { description: t("departmentRemovedDesc") });
       onClose();
     },
     onError: (err: any) => {
-      toast.error("Cannot delete department", {
+      toast.error(t("cannotDelete"), {
         description: err.message.includes("FOREIGN KEY")
-          ? "This department still has employees, training records, or linked manager accounts. Please reassign them first."
-          : "An unexpected error occurred during deletion."
+          ? t("cannotDeleteDesc")
+          : t("unexpectedError")
       });
     }
   });
@@ -152,7 +154,7 @@ const DepartmentDetailPanel: React.FC<DepartmentDetailPanelProps> = ({ id, onClo
       <div style={{ position: "fixed", inset: 0, zIndex: 3000, display: "flex", alignItems: "center", justifyContent: "center" }}>
         <div style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.15)", backdropFilter: "blur(4px)" }} />
         <div className="hify-glass" style={{ position: "relative", padding: "40px 80px", borderRadius: 24, fontFamily: mono, color: T.primary }}>
-          LOADING ANALYTICS...
+          {t("loadingAnalytics")}
         </div>
       </div>
     );
@@ -179,7 +181,7 @@ const DepartmentDetailPanel: React.FC<DepartmentDetailPanelProps> = ({ id, onClo
               <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
                 <Building2 size={24} style={{ color: T.primary }} />
                 <span style={{ fontFamily: sans, fontSize: 12, fontWeight: 800, color: T.primary, textTransform: "uppercase", letterSpacing: "0.2em" }}>
-                  Department Detail · {id}
+                  {t("departmentDetail")} · {id}
                 </span>
               </div>
 
@@ -202,8 +204,8 @@ const DepartmentDetailPanel: React.FC<DepartmentDetailPanelProps> = ({ id, onClo
             <div style={{ display: "flex", gap: 12, flexShrink: 0 }}>
               {!isEditing && (
                 <>
-                  <button onClick={handleEdit} style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 18px", borderRadius: 12, background: "#fff", border: "1px solid rgba(0,0,0,0.06)", cursor: "pointer", fontFamily: sans, fontSize: 13, fontWeight: 600, color: T.ink2 }}><Edit2 size={16} /> Edit</button>
-                  <TrashShakeButton onClick={() => setDeleteDialogOpen(true)} label="Delete" compact style={{ height: 40 }} />
+                  <button onClick={handleEdit} style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 18px", borderRadius: 12, background: "#fff", border: "1px solid rgba(0,0,0,0.06)", cursor: "pointer", fontFamily: sans, fontSize: 13, fontWeight: 600, color: T.ink2 }}><Edit2 size={16} /> {t("edit")}</button>
+                  <TrashShakeButton onClick={() => setDeleteDialogOpen(true)} label={t("delete")} compact style={{ height: 40 }} />
                 </>
               )}
               <button onClick={onClose} style={{ width: 40, height: 40, borderRadius: 12, border: `1px solid ${T.border}`, background: "#fff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", color: T.muted }}><X size={20} /></button>
@@ -218,7 +220,7 @@ const DepartmentDetailPanel: React.FC<DepartmentDetailPanelProps> = ({ id, onClo
                   <div>
                     <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
                       <CircleDollarSign size={20} style={{ color: T.primary }} />
-                      <span style={{ fontSize: 11, fontWeight: 800, color: T.muted, textTransform: "uppercase", letterSpacing: "0.1em" }}>Budget Execution</span>
+                      <span style={{ fontSize: 11, fontWeight: 800, color: T.muted, textTransform: "uppercase", letterSpacing: "0.1em" }}>{t("budgetExecution")}</span>
                     </div>
                     <div style={{ fontSize: 42, fontFamily: serif, color: T.ink, lineHeight: 1 }}>
                       {fmt(stats?.usedBudget || 0)} <span style={{ fontSize: 18, color: T.muted }}>/ {fmt(stats?.consolidatedBudget || 0)} DA</span>
@@ -235,20 +237,20 @@ const DepartmentDetailPanel: React.FC<DepartmentDetailPanelProps> = ({ id, onClo
 
               {/* KPI Grid */}
               <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 16 }}>
-                <MiniKPI label="Execution" value={`${Math.round(stats?.planExecutionRate || 0)}%`} icon={<TrendingUp size={16} />} />
-                <MiniKPI label="ATE Status" value={`${Math.round(stats?.atePercentage || 0)}%`} icon={<UserCheck size={16} />} />
-                <MiniKPI label="Urgency" value={`${Math.round(stats?.urgencyFactor || 0)}%`} icon={<Flame size={16} />} />
+                <MiniKPI label={t("execution")} value={`${Math.round(stats?.planExecutionRate || 0)}%`} icon={<TrendingUp size={16} />} />
+                <MiniKPI label={t("ateStatus")} value={`${Math.round(stats?.atePercentage || 0)}%`} icon={<UserCheck size={16} />} />
+                <MiniKPI label={t("urgency")} value={`${Math.round(stats?.urgencyFactor || 0)}%`} icon={<Flame size={16} />} />
               </div>
 
               {/* Achievements */}
               <div className="hify-glass" style={{ padding: 24, borderRadius: 24, border: "1px solid rgba(0,0,0,0.04)" }}>
-                <h3 style={{ fontFamily: serif, fontSize: 20, margin: "0 0 20px" }}>Training Achievements</h3>
+                <h3 style={{ fontFamily: serif, fontSize: 20, margin: "0 0 20px" }}>{t("trainingAchievements")}</h3>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 10 }}>
                   {stats?.recentAssignments.map((a, i) => (
                     <div key={i} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 18px", background: "rgba(0,0,0,0.02)", borderRadius: 16 }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                         <GraduationCap size={18} style={{ color: T.muted }} />
-                        <div style={{ fontSize: 14, fontWeight: 700, color: T.ink }}>{trainings?.find(t => t.id === a.training_id)?.title || "Training"}</div>
+                        <div style={{ fontSize: 14, fontWeight: 700, color: T.ink }}>{trainings?.find(t => t.id === a.training_id)?.title || t("training")}</div>
                       </div>
                       <div style={{ fontSize: 12, fontWeight: 800, color: T.primary, fontFamily: mono }}>{fmt(a.budget_override || 0)} DA</div>
                     </div>
@@ -260,8 +262,8 @@ const DepartmentDetailPanel: React.FC<DepartmentDetailPanelProps> = ({ id, onClo
             {/* Personnel Column */}
             <div className="hify-glass" style={{ padding: 24, borderRadius: 24, border: "1px solid rgba(0,0,0,0.04)", display: "flex", flexDirection: "column", height: "100%", overflow: "hidden" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20, flexShrink: 0 }}>
-                <h3 style={{ fontFamily: serif, fontSize: 22, margin: 0 }}>Personnel</h3>
-                <span style={{ fontSize: 11, color: T.muted, fontWeight: 700, fontFamily: mono }}>{stats?.totalHeadcount} TOTAL</span>
+                <h3 style={{ fontFamily: serif, fontSize: 22, margin: 0 }}>{t("personnel")}</h3>
+                <span style={{ fontSize: 11, color: T.muted, fontWeight: 700, fontFamily: mono }}>{stats?.totalHeadcount} {t("total")}</span>
               </div>
               <div style={{ flex: 1, overflowY: "auto", display: "flex", flexDirection: "column", gap: 10 }} className="custom-scrollbar">
                 {stats?.deptEmployees.map((emp) => (
@@ -284,9 +286,9 @@ const DepartmentDetailPanel: React.FC<DepartmentDetailPanelProps> = ({ id, onClo
         open={deleteDialogOpen} 
         onClose={() => setDeleteDialogOpen(false)} 
         onConfirm={handleDelete} 
-        title="Delete department" 
-        description={`Are you sure you want to delete "${department.name}"? This action cannot be undone if it has no dependencies.`} 
-        confirmLabel="Delete" 
+        title={t("deleteDepartment")} 
+        description={t("deleteConfirm").replace("{name}", department.name)} 
+        confirmLabel={t("delete")} 
         loading={isDeleting}
       />
       <style>{`

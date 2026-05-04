@@ -4,6 +4,7 @@ import {
   Building2, CalendarDays, BookOpen, X, Plus, Circle,
 } from "lucide-react";
 import { Button, Badge, Card } from "@hify/ui";
+import { useTranslation } from "l_i18n";
 import { PlaneFlybyButton } from "../ui/CollectionButtons";
 import CheckDrawButton from "../ui/CheckDrawButton";
 import ReturnButton from "../ui/ReturnButton";
@@ -49,6 +50,7 @@ const T = {
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
 const QueueCard: React.FC<{ q: QueuedPlan; onRemove: () => void }> = ({ q, onRemove }) => {
+  const { t } = useTranslation("dataImport");
   const isParsing = q.plan === undefined && q.parseError === undefined;
   const isError = q.parseError !== undefined;
 
@@ -66,7 +68,7 @@ const QueueCard: React.FC<{ q: QueuedPlan; onRemove: () => void }> = ({ q, onRem
         <div style={{ fontSize: 13, fontWeight: 600, color: T.ink, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
           {q.fileName}
         </div>
-        {isParsing && <div style={{ fontSize: 12, color: T.muted }}>Analyse en cours…</div>}
+        {isParsing && <div style={{ fontSize: 12, color: T.muted }}>{t("parsing")}</div>}
         {q.plan && (
           <div style={{ fontSize: 12, color: T.muted }}>
             {q.plan.departmentName} · {q.plan.year} · {q.plan.formations.length} formation{q.plan.formations.length !== 1 ? "s" : ""}
@@ -115,12 +117,13 @@ const ImportStatusRow: React.FC<{ fileName: string; status: FileStatus; isCurren
 );
 
 const ResultCard: React.FC<{ fr: FileResult }> = ({ fr }) => {
+  const { t } = useTranslation("dataImport");
   const r = fr.result;
   if (!r) {
     return (
       <div style={{ padding: "12px 16px", border: `1px solid ${T.error}44`, borderRadius: 12, background: T.error + "08" }}>
         <div style={{ fontSize: 13, fontWeight: 600, color: T.error, marginBottom: 4 }}>{fr.fileName}</div>
-        <div style={{ fontSize: 12, color: T.error }}>Erreur fatale : {fr.fatalError}</div>
+        <div style={{ fontSize: 12, color: T.error }}>{t("criticalError")} : {fr.fatalError}</div>
       </div>
     );
   }
@@ -133,14 +136,14 @@ const ResultCard: React.FC<{ fr: FileResult }> = ({ fr }) => {
       </div>
       <div style={{ fontSize: 12, color: T.ink2, lineHeight: 1.7, paddingLeft: 22 }}>
         <span style={{ fontWeight: 600 }}>{r.department.name}</span> · {r.year.value}
-        {" · "}{r.trainingsCreated} créée{r.trainingsCreated !== 1 ? "s" : ""} / {r.trainingsReused} réutilisée{r.trainingsReused !== 1 ? "s" : ""}
-        {" · "}{r.assignmentsCreated} affect. créée{r.assignmentsCreated !== 1 ? "s" : ""}
-        {r.assignmentsSkipped > 0 && <>, {r.assignmentsSkipped} ignorée{r.assignmentsSkipped !== 1 ? "s" : ""}</>}
+        {" · "}{r.trainingsCreated} {t("created").toLowerCase()}{r.trainingsCreated !== 1 ? "s" : ""} / {r.trainingsReused} {t("reused").toLowerCase()}{r.trainingsReused !== 1 ? "s" : ""}
+        {" · "}{r.assignmentsCreated} {t("assignments").toLowerCase()} {t("created").toLowerCase()}{r.assignmentsCreated !== 1 ? "s" : ""}
+        {r.assignmentsSkipped > 0 && <>, {r.assignmentsSkipped} {t("skippedCount").toLowerCase().split(" ")[1]}{r.assignmentsSkipped !== 1 ? "s" : ""}</>}
       </div>
       {r.errors.length > 0 && (
         <div style={{ marginTop: 8, paddingLeft: 22, fontSize: 11, color: T.error }}>
           {r.errors.slice(0, 3).map((e, i) => <div key={i}>• {e}</div>)}
-          {r.errors.length > 3 && <div>… et {r.errors.length - 3} autre{r.errors.length - 3 > 1 ? "s" : ""}</div>}
+          {r.errors.length > 3 && <div>… {t("othersRows").replace("{count}", String(r.errors.length - 3)).toLowerCase()}</div>}
         </div>
       )}
     </div>
@@ -158,6 +161,7 @@ const SummaryTile: React.FC<{ icon: React.ReactNode; label: string; value: strin
 // ─── Main component ───────────────────────────────────────────────────────────
 
 const FormationPlanImporter: React.FC<{ onComplete?: () => void; columnMapping?: Partial<FormationMapping> }> = ({ onComplete, columnMapping }) => {
+  const { t } = useTranslation("dataImport");
   const [stage, setStage] = useState<Stage>("idle");
   const [queued, setQueued] = useState<QueuedPlan[]>([]);
   const [dragOver, setDragOver] = useState(false);
@@ -189,9 +193,9 @@ const FormationPlanImporter: React.FC<{ onComplete?: () => void; columnMapping?:
       try {
         const parsed = await parseFormationPlan(xls[i], columnMapping);
         let parseError: string | undefined;
-        if (!parsed.departmentName) parseError = "Nom de la sous-direction introuvable.";
-        else if (!parsed.year) parseError = "Exercice budgétaire introuvable.";
-        else if (parsed.formations.length === 0) parseError = "Aucune formation détectée.";
+        if (!parsed.departmentName) parseError = t("noDataDetected").replace("{type}", t("department").toLowerCase());
+        else if (!parsed.year) parseError = t("noDataDetected").replace("{type}", t("budget").toLowerCase());
+        else if (parsed.formations.length === 0) parseError = t("noDataDetected").replace("{type}", t("formationPlan").toLowerCase());
 
         setQueued(prev => prev.map(q => q.id === id
           ? { ...q, plan: parseError ? undefined : parsed, parseError }
@@ -199,7 +203,7 @@ const FormationPlanImporter: React.FC<{ onComplete?: () => void; columnMapping?:
         ));
       } catch (err) {
         setQueued(prev => prev.map(q => q.id === id
-          ? { ...q, parseError: `Erreur de lecture : ${err instanceof Error ? err.message : String(err)}` }
+          ? { ...q, parseError: `${t("fileReadError")} : ${err instanceof Error ? err.message : String(err)}` }
           : q
         ));
       }
@@ -229,18 +233,18 @@ const FormationPlanImporter: React.FC<{ onComplete?: () => void; columnMapping?:
   async function importOnePlan(plan: PlanFormation, onProgress: (p: number, label: string) => void): Promise<ImportResult> {
     const errors: string[] = [];
 
-    onProgress(0, "Sous-direction…");
+    onProgress(0, t("department") + "…");
     const existingDepts = await api.departments.list();
     let department = existingDepts.find(d => d.name.toLowerCase().trim() === plan.departmentName!.toLowerCase().trim());
     const departmentCreated = !department;
     if (!department) department = await api.departments.create({ name: plan.departmentName! });
-    onProgress(10, "Exercice budgétaire…");
+    onProgress(10, t("budget") + "…");
 
     const existingYears = await api.years.list();
     let year = existingYears.find(y => y.value === plan.year);
     const yearCreated = !year;
     if (!year) year = await api.years.create({ value: plan.year! });
-    onProgress(20, "Formations et affectations…");
+    onProgress(20, t("formationPlan") + "…");
 
     const existingTrainings = await api.trainings.list();
     const trainingIndex = new Map(existingTrainings.map(t => [t.title.toLowerCase().trim(), t]));
@@ -280,7 +284,7 @@ const FormationPlanImporter: React.FC<{ onComplete?: () => void; columnMapping?:
       } catch (err) {
         errors.push(`Ligne ${f.row} (${f.title}) : ${err instanceof Error ? err.message : "erreur inconnue"}`);
       }
-      onProgress(20 + Math.round(((i + 1) / plan.formations.length) * 80), "Formations et affectations…");
+      onProgress(20 + Math.round(((i + 1) / plan.formations.length) * 80), t("formationPlan") + "…");
     }
 
     return {
@@ -362,19 +366,19 @@ const FormationPlanImporter: React.FC<{ onComplete?: () => void; columnMapping?:
       {compact ? (
         <>
           <Plus size={14} style={{ color: T.muted }} />
-          <span style={{ fontSize: 13, color: T.muted, fontWeight: 500 }}>Ajouter d'autres fichiers</span>
+          <span style={{ fontSize: 13, color: T.muted, fontWeight: 500 }}>{t("addMoreFiles")}</span>
         </>
       ) : (
         <>
           <div style={{ width: 64, height: 64, borderRadius: "50%", background: "rgba(24,22,15,0.03)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 20px", color: T.muted }}>
             <Upload size={32} />
           </div>
-          <h4 style={{ margin: "0 0 8px", fontSize: 16, fontWeight: 600 }}>Cliquez ou glissez vos fichiers</h4>
-          <p style={{ margin: 0, fontSize: 14, color: T.muted }}>Format « Budget Annuel de Formation » (.xlsx / .xls) — plusieurs fichiers acceptés</p>
+          <h4 style={{ margin: "0 0 8px", fontSize: 16, fontWeight: 600 }}>{t("clickOrDrag")}</h4>
+          <p style={{ margin: 0, fontSize: 14, color: T.muted }}>{t("planSupportDesc")}</p>
           <div style={{ marginTop: 24, display: "flex", justifyContent: "center", gap: 8, flexWrap: "wrap" }}>
-            <Badge variant="secondary">Sous-direction</Badge>
-            <Badge variant="secondary">Exercice</Badge>
-            <Badge variant="secondary">Formations</Badge>
+            <Badge variant="secondary">{t("department")}</Badge>
+            <Badge variant="secondary">{t("budget")}</Badge>
+            <Badge variant="secondary">{t("formationPlan")}</Badge>
             <Badge variant="secondary">Multi-fichiers</Badge>
           </div>
         </>
@@ -403,16 +407,16 @@ const FormationPlanImporter: React.FC<{ onComplete?: () => void; columnMapping?:
               <FileSpreadsheet size={20} />
             </div>
             <div style={{ minWidth: 0 }}>
-              <h3 style={{ margin: 0, fontFamily: "Instrument Serif", fontSize: 24, fontWeight: 400 }}>Import Plan de Formation</h3>
+              <h3 style={{ margin: 0, fontFamily: "Instrument Serif", fontSize: 24, fontWeight: 400 }}>{t("importFormation")}</h3>
               <p style={{ margin: 0, fontSize: 13, color: T.muted }}>
                 {stage === "queue"
-                  ? `${queued.length} fichier${queued.length !== 1 ? "s" : ""} en file${parsingCount > 0 ? ` · ${parsingCount} en cours d'analyse` : ""}`
-                  : "Plusieurs fichiers Excel acceptés simultanément."}
+                  ? `${queued.length} fichier${queued.length !== 1 ? "s" : ""} en file${parsingCount > 0 ? ` · ${parsingCount} ${t("parsing").toLowerCase()}` : ""}`
+                  : t("updatePlanDesc")}
               </p>
             </div>
           </div>
           <Button variant="secondary" size="sm" onClick={() => { const a = document.createElement("a"); a.href = "/EXCEL_IMPORT_GUIDE.md"; a.download = "Guide_Plan_Formation.md"; a.click(); }} leftIcon={<Download size={14} />}>
-            Guide
+            {t("guide")}
           </Button>
         </div>
       </div>
@@ -434,10 +438,10 @@ const FormationPlanImporter: React.FC<{ onComplete?: () => void; columnMapping?:
             <DropZone compact />
 
             <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 12, paddingTop: 8 }}>
-              <ReturnButton onClick={reset} label="Annuler" />
+              <ReturnButton onClick={reset} label={t("cancel")} />
               <CheckDrawButton
                 onClick={() => { if (validCount > 0 && parsingCount === 0) runImport(); }}
-                label={parsingCount > 0 ? "Analyse en cours…" : `Importer ${validCount} fichier${validCount !== 1 ? "s" : ""}`}
+                label={parsingCount > 0 ? t("parsing") : t("importFilesCount").replace("{count}", String(validCount))}
               />
             </div>
 
@@ -454,9 +458,9 @@ const FormationPlanImporter: React.FC<{ onComplete?: () => void; columnMapping?:
           <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
             <div style={{ textAlign: "center", marginBottom: 8 }}>
               <Loader2 size={40} style={{ color: T.primary, margin: "0 auto 16px" }} className="animate-spin" />
-              <h4 style={{ margin: "0 0 4px", fontSize: 18, fontWeight: 600 }}>Importation en cours</h4>
+              <h4 style={{ margin: "0 0 4px", fontSize: 18, fontWeight: 600 }}>{t("importingTitle")}</h4>
               <p style={{ margin: 0, fontSize: 13, color: T.muted }}>
-                Fichier {importingIndex + 1} sur {importQueue.length}
+                {t("fileCount").replace("{index}", String(importingIndex + 1)).replace("{total}", String(importQueue.length))}
               </p>
             </div>
 
@@ -473,7 +477,7 @@ const FormationPlanImporter: React.FC<{ onComplete?: () => void; columnMapping?:
               ))}
             </div>
 
-            <div style={{ textAlign: "center", fontSize: 12, color: T.muted }}>{fileProgress}% pour le fichier en cours</div>
+            <div style={{ textAlign: "center", fontSize: 12, color: T.muted }}>{fileProgress}% {t("parsing").split(" ")[0].toLowerCase()}</div>
           </div>
         )}
 
@@ -486,14 +490,14 @@ const FormationPlanImporter: React.FC<{ onComplete?: () => void; columnMapping?:
                   ? <CheckCircle2 size={32} style={{ color: T.success }} />
                   : <AlertCircle size={32} style={{ color: T.error }} />}
               </div>
-              <h4 style={{ margin: "0 0 4px", fontSize: 20, fontWeight: 600 }}>Importation terminée</h4>
+              <h4 style={{ margin: "0 0 4px", fontSize: 20, fontWeight: 600 }}>{t("importComplete")}</h4>
             </div>
 
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10 }}>
-              <SummaryTile icon={<FileSpreadsheet size={16} />} label="Fichiers traités" value={String(totals.files)} />
-              <SummaryTile icon={<BookOpen size={16} />} label="Formations créées" value={String(totals.formations)} />
-              <SummaryTile icon={<Building2 size={16} />} label="Affectations créées" value={String(totals.assignments)} />
-              {totals.errors > 0 && <SummaryTile icon={<AlertCircle size={16} />} label="Erreurs" value={String(totals.errors)} />}
+              <SummaryTile icon={<FileSpreadsheet size={16} />} label={t("filesProcessed")} value={String(totals.files)} />
+              <SummaryTile icon={<BookOpen size={16} />} label={t("formationsCreated")} value={String(totals.formations)} />
+              <SummaryTile icon={<Building2 size={16} />} label={t("assignmentsCreated")} value={String(totals.assignments)} />
+              {totals.errors > 0 && <SummaryTile icon={<AlertCircle size={16} />} label={t("errorsCount").split(" ")[0]} value={String(totals.errors)} />}
             </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -501,7 +505,7 @@ const FormationPlanImporter: React.FC<{ onComplete?: () => void; columnMapping?:
             </div>
 
             <div style={{ textAlign: "center", paddingTop: 8 }}>
-              <PlaneFlybyButton onClick={reset} label="Importer d'autres fichiers" />
+              <PlaneFlybyButton onClick={reset} label={t("importMoreFiles")} />
             </div>
           </div>
         )}

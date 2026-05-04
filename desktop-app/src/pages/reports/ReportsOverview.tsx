@@ -13,43 +13,17 @@ import { Badge } from "../../components/ui/Badge";
 import { Input } from "../../components/ui/Input";
 import { Select } from "../../components/ui/Select";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "../../components/ui/Table";
+import { useTranslation } from "l_i18n";
 
 // ─── Types & constants ────────────────────────────────────────────────────────
 
 type PeriodType = "mois" | "trimestre" | "semestre" | "annee" | "custom";
 type CategoryFilter = "all" | "specific" | "common";
 
-const MOIS = [
-  "Janvier", "Février", "Mars", "Avril", "Mai", "Juin",
-  "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre",
-];
-
 type PeriodGroup = { label: string; range?: string; months: number[] };
 
-const GROUPINGS: Record<Exclude<PeriodType, "annee" | "custom">, PeriodGroup[]> = {
-  mois: MOIS.map((label, i) => ({ label, months: [i + 1] })),
-  trimestre: [
-    { label: "1er Trimestre", range: "Jan – Mar", months: [1, 2, 3] },
-    { label: "2ème Trimestre", range: "Avr – Jun", months: [4, 5, 6] },
-    { label: "3ème Trimestre", range: "Jul – Sep", months: [7, 8, 9] },
-    { label: "4ème Trimestre", range: "Oct – Déc", months: [10, 11, 12] },
-  ],
-  semestre: [
-    { label: "1er Semestre", range: "Jan – Jun", months: [1, 2, 3, 4, 5, 6] },
-    { label: "2ème Semestre", range: "Jul – Déc", months: [7, 8, 9, 10, 11, 12] },
-  ],
-};
-
-const PERIOD_TABS: { value: PeriodType; label: string }[] = [
-  { value: "mois", label: "Mois" },
-  { value: "trimestre", label: "Trimestre" },
-  { value: "semestre", label: "Semestre" },
-  { value: "annee", label: "Année entière" },
-  { value: "custom", label: "Période" },
-];
-
-const fmtDA = (n: number) =>
-  new Intl.NumberFormat("fr-DZ", { maximumFractionDigits: 0 }).format(n) + " DA";
+const fmtDA = (n: number, locale: string) =>
+  new Intl.NumberFormat(locale === "fr" ? "fr-DZ" : "en-US", { maximumFractionDigits: 0 }).format(n) + " DA";
 
 const assignmentInMonths = (a: TrainingAssignment, months: number[]): boolean => {
   if (a.start_month == null || a.end_date == null) return false;
@@ -60,14 +34,16 @@ const assignmentInMonths = (a: TrainingAssignment, months: number[]): boolean =>
 
 // ─── Budget breakdown block ───────────────────────────────────────────────────
 
-const BUDGET_TYPES = [
-  { key: "realized_cout_stage"     as const, label: "Frais de stage" },
-  { key: "realized_frais_mission"  as const, label: "Frais de mission" },
-  { key: "realized_frais_hebt_rest" as const, label: "Hébergement & rest." },
-  { key: "realized_frais_formation" as const, label: "Frais de formation" },
-];
-
 const BudgetBlock: React.FC<{ assignment: TrainingAssignment }> = ({ assignment: a }) => {
+  const { t, language } = useTranslation("reports");
+  
+  const BUDGET_TYPES = [
+    { key: "realized_cout_stage"     as const, label: t("labels.stageFees") },
+    { key: "realized_frais_mission"  as const, label: t("labels.missionFees") },
+    { key: "realized_frais_hebt_rest" as const, label: t("labels.accommodationFees") },
+    { key: "realized_frais_formation" as const, label: t("labels.trainingFees") },
+  ];
+
   const estimated = a.budget_override;
   const hasAny = BUDGET_TYPES.some(t => a[t.key] != null);
   const realizedTotal = BUDGET_TYPES.reduce((s, t) => s + (a[t.key] ?? 0), 0);
@@ -83,7 +59,7 @@ const BudgetBlock: React.FC<{ assignment: TrainingAssignment }> = ({ assignment:
             <div key={key} className="flex items-center justify-between gap-2">
               <span className="text-[10px] font-mono text-[var(--text-muted)] whitespace-nowrap">{label}</span>
               <span className={`text-[11px] font-mono font-bold ${val != null ? 'text-[var(--text-main)]' : 'text-[var(--text-muted)] italic'}`}>
-                {val != null ? fmtDA(val) : "—"}
+                {val != null ? fmtDA(val, language) : "—"}
               </span>
             </div>
           );
@@ -94,31 +70,31 @@ const BudgetBlock: React.FC<{ assignment: TrainingAssignment }> = ({ assignment:
       <div className={`flex items-center gap-6 ${hasAny ? 'pt-2 border-t border-[var(--border)]' : ''}`}>
         {estimated != null && (
           <div className="text-right">
-            <Text variant="small">Estimé</Text>
-            <p className="text-[13px] font-mono font-bold text-[var(--text-secondary)]">{fmtDA(estimated)}</p>
+            <Text variant="small">{t("stats.estimated")}</Text>
+            <p className="text-[13px] font-mono font-bold text-[var(--text-secondary)]">{fmtDA(estimated, language)}</p>
           </div>
         )}
         {hasAny && (
           <div className="text-right">
-            <Text variant="small">Réalisé</Text>
-            <p className="text-[13px] font-mono font-bold text-[var(--text-main)]">{fmtDA(realizedTotal)}</p>
+            <Text variant="small">{t("stats.realized")}</Text>
+            <p className="text-[13px] font-mono font-bold text-[var(--text-main)]">{fmtDA(realizedTotal, language)}</p>
           </div>
         )}
         {variance != null && (
           <div className="text-right">
-            <Text variant="small">Écart</Text>
+            <Text variant="small">{t("stats.variance")}</Text>
             <div className="flex items-center gap-1 justify-end">
               {variance > 0 ? <TrendingUp size={11} className="text-[var(--accent-crimson)]" />
                 : variance < 0 ? <TrendingDown size={11} className="text-[var(--color-ok)]" />
                 : <Minus size={11} className="text-[var(--text-muted)]" />}
               <p className={`text-[13px] font-mono font-bold ${variance > 0 ? 'text-[var(--accent-crimson)]' : variance < 0 ? 'text-[var(--color-ok)]' : 'text-[var(--text-muted)]'}`}>
-                {variance === 0 ? "0 DA" : `${variance > 0 ? "+" : ""}${fmtDA(variance)}`}
+                {variance === 0 ? `0 ${t("labels.da", { defaultValue: "DA" })}` : `${variance > 0 ? "+" : ""}${fmtDA(variance, language)}`}
               </p>
             </div>
           </div>
         )}
         {!hasAny && (
-          <Text variant="muted" className="italic">Budget non saisi</Text>
+          <Text variant="muted" className="italic">{t("labels.budgetNotEntered")}</Text>
         )}
       </div>
     </div>
@@ -130,40 +106,44 @@ const BudgetBlock: React.FC<{ assignment: TrainingAssignment }> = ({ assignment:
 interface RowProps {
   assignment: TrainingAssignment;
   training: Training;
+  mois: string[];
 }
 
-const FormationRow: React.FC<RowProps> = ({ assignment: a, training: t }) => (
-  <Card variant="normal" className="border-[var(--border)]">
-    <div className="flex items-center justify-between p-4 gap-6">
-      <div className="flex items-center gap-4 flex-1 min-w-0">
-        <div className={`w-10 h-10 rounded-xl flex-shrink-0 flex items-center justify-center ${t.category === "specific" ? 'bg-[var(--primary-soft)] text-[var(--accent-crimson)]' : 'bg-[var(--color-ok-soft)] text-[var(--color-ok)]'}`}>
-          <GraduationCap size={18} />
-        </div>
-        <div className="min-w-0">
-          <Heading level={4} className="truncate">{t.title}</Heading>
-          <div className="flex items-center gap-2 mt-1">
-            {t.location && <Text variant="small">{t.location}</Text>}
-            {t.location && <span className="text-[var(--text-muted)] text-[10px]">·</span>}
-            <span className="text-[10px] font-mono font-bold text-[var(--text-muted)]">{a.duration_days}j</span>
-            {a.start_month != null && (
-              <>
-                <span className="text-[var(--text-muted)] text-[10px]">·</span>
-                <span className="text-[10px] font-mono text-[var(--text-muted)]">
-                  {MOIS[a.start_month - 1].slice(0, 3)}
-                  {a.end_date && ` – ${new Date(a.end_date).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" })}`}
-                </span>
-              </>
-            )}
-            <Badge variant={t.is_internal ? "default" : "outline"} className="ml-2">
-              {t.is_internal ? "Interne" : "Externe"}
-            </Badge>
+const FormationRow: React.FC<RowProps> = ({ assignment: a, training: t, mois }) => {
+  const { t: trans, language } = useTranslation("reports");
+  return (
+    <Card variant="normal" className="border-[var(--border)]">
+      <div className="flex items-center justify-between p-4 gap-6">
+        <div className="flex items-center gap-4 flex-1 min-w-0">
+          <div className={`w-10 h-10 rounded-xl flex-shrink-0 flex items-center justify-center ${t.category === "specific" ? 'bg-[var(--primary-soft)] text-[var(--accent-crimson)]' : 'bg-[var(--color-ok-soft)] text-[var(--color-ok)]'}`}>
+            <GraduationCap size={18} />
+          </div>
+          <div className="min-w-0">
+            <Heading level={4} className="truncate">{t.title}</Heading>
+            <div className="flex items-center gap-2 mt-1">
+              {t.location && <Text variant="small">{t.location}</Text>}
+              {t.location && <span className="text-[var(--text-muted)] text-[10px]">·</span>}
+              <span className="text-[10px] font-mono font-bold text-[var(--text-muted)]">{a.duration_days}j</span>
+              {a.start_month != null && (
+                <>
+                  <span className="text-[var(--text-muted)] text-[10px]">·</span>
+                  <span className="text-[10px] font-mono text-[var(--text-muted)]">
+                    {mois[a.start_month - 1]?.slice(0, 3)}
+                    {a.end_date && ` – ${new Date(a.end_date).toLocaleDateString(language === "fr" ? "fr-FR" : "en-US", { day: "2-digit", month: "short", year: "numeric" })}`}
+                  </span>
+                </>
+              )}
+              <Badge variant={t.is_internal ? "default" : "outline"} className="ml-2">
+                {t.is_internal ? trans("labels.internal") : trans("labels.external")}
+              </Badge>
+            </div>
           </div>
         </div>
+        <BudgetBlock assignment={a} />
       </div>
-      <BudgetBlock assignment={a} />
-    </div>
-  </Card>
-);
+    </Card>
+  );
+};
 
 // ─── Department block ─────────────────────────────────────────────────────────
 
@@ -171,9 +151,11 @@ interface DeptBlockProps {
   dept: Department;
   assignments: TrainingAssignment[];
   trainingMap: Map<number, Training>;
+  mois: string[];
 }
 
-const DepartmentBlock: React.FC<DeptBlockProps> = ({ dept, assignments, trainingMap }) => {
+const DepartmentBlock: React.FC<DeptBlockProps> = ({ dept, assignments, trainingMap, mois }) => {
+  const { t, language } = useTranslation("reports");
   const totalEstimated = assignments.reduce((s, a) => s + (a.budget_override ?? 0), 0);
   const totalRealized = assignments.reduce((s, a) => s + (a.realized_budget ?? 0), 0);
   const hasAnyRealized = assignments.some(a => a.realized_budget != null);
@@ -194,14 +176,14 @@ const DepartmentBlock: React.FC<DeptBlockProps> = ({ dept, assignments, training
           <div className="flex gap-6">
             {totalEstimated > 0 && (
               <div className="flex gap-2 items-baseline">
-                <Text variant="small">Estimé</Text>
-                <Text weight={700} className="font-mono">{fmtDA(totalEstimated)}</Text>
+                <Text variant="small">{t("stats.estimated")}</Text>
+                <Text weight={700} className="font-mono">{fmtDA(totalEstimated, language)}</Text>
               </div>
             )}
             {hasAnyRealized && (
               <div className="flex gap-2 items-baseline">
-                <Text variant="small">Réalisé</Text>
-                <Text weight={700} className="font-mono text-[var(--accent-crimson)]">{fmtDA(totalRealized)}</Text>
+                <Text variant="small">{t("stats.realized")}</Text>
+                <Text weight={700} className="font-mono text-[var(--accent-crimson)]">{fmtDA(totalRealized, language)}</Text>
               </div>
             )}
           </div>
@@ -211,7 +193,7 @@ const DepartmentBlock: React.FC<DeptBlockProps> = ({ dept, assignments, training
         {assignments.map(a => {
           const training = trainingMap.get(a.training_id);
           if (!training) return null;
-          return <FormationRow key={a.id} assignment={a} training={training} />;
+          return <FormationRow key={a.id} assignment={a} training={training} mois={mois} />;
         })}
       </div>
     </Stack>
@@ -221,23 +203,26 @@ const DepartmentBlock: React.FC<DeptBlockProps> = ({ dept, assignments, training
 // ─── Summary stats bar ────────────────────────────────────────────────────────
 
 const StatBar: React.FC<{ assignments: TrainingAssignment[] }> = ({ assignments }) => {
+  const { t, language } = useTranslation("reports");
   const totalEst = assignments.reduce((s, a) => s + (a.budget_override ?? 0), 0);
   const completedWithReal = assignments.filter(a => a.realized_budget != null);
   const totalReal = completedWithReal.reduce((s, a) => s + (a.realized_budget ?? 0), 0);
   const variance = totalReal - completedWithReal.reduce((s, a) => s + (a.budget_override ?? 0), 0);
 
+  const stats = [
+    { label: t("stats.completedTrainings"), value: String(assignments.length), color: "text-[var(--accent-crimson)]" },
+    { label: t("stats.totalEstimatedBudget"), value: totalEst > 0 ? fmtDA(totalEst, language) : "—", color: "text-[var(--text-main)]" },
+    { label: t("stats.totalRealizedBudget"), value: completedWithReal.length > 0 ? fmtDA(totalReal, language) : "—", color: "text-[var(--color-ok)]" },
+    {
+      label: t("stats.globalVariance"),
+      value: completedWithReal.length > 0 ? `${variance > 0 ? "+" : ""}${fmtDA(variance, language)}` : "—",
+      color: variance > 0 ? "text-[var(--accent-crimson)]" : variance < 0 ? "text-[var(--color-ok)]" : "text-[var(--text-muted)]",
+    },
+  ];
+
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-      {[
-        { label: "Formations terminées", value: String(assignments.length), color: "text-[var(--accent-crimson)]" },
-        { label: "Budget estimé total", value: totalEst > 0 ? fmtDA(totalEst) : "—", color: "text-[var(--text-main)]" },
-        { label: "Budget réalisé total", value: completedWithReal.length > 0 ? fmtDA(totalReal) : "—", color: "text-[var(--color-ok)]" },
-        {
-          label: "Écart global",
-          value: completedWithReal.length > 0 ? `${variance > 0 ? "+" : ""}${fmtDA(variance)}` : "—",
-          color: variance > 0 ? "text-[var(--accent-crimson)]" : variance < 0 ? "text-[var(--color-ok)]" : "text-[var(--text-muted)]",
-        },
-      ].map(({ label, value, color }) => (
+      {stats.map(({ label, value, color }) => (
         <Card key={label} variant="magic">
           <Card.Content>
             <Stack gap={8}>
@@ -260,9 +245,11 @@ interface AccordionProps {
   trainingMap: Map<number, Training>;
   isExpanded: boolean;
   onToggle: () => void;
+  mois: string[];
 }
 
-const AccordionSection: React.FC<AccordionProps> = ({ group, assignments, departments, trainingMap, isExpanded, onToggle }) => {
+const AccordionSection: React.FC<AccordionProps> = ({ group, assignments, departments, trainingMap, isExpanded, onToggle, mois }) => {
+  const { t, language } = useTranslation("reports");
   const byDept = useMemo(() => {
     const map = new Map<number, TrainingAssignment[]>();
     for (const a of assignments) {
@@ -295,16 +282,16 @@ const AccordionSection: React.FC<AccordionProps> = ({ group, assignments, depart
         <div className="flex items-center gap-3">
           <div className="flex gap-2 mr-4">
             <span className="px-3 py-1 rounded-lg text-[11px] font-bold font-mono bg-white border border-[var(--border)] text-[var(--text-main)]">
-              {assignments.length} formations
+              {assignments.length} {t("labels.formations")}
             </span>
             {totalEst > 0 && (
               <span className="px-3 py-1 rounded-lg text-[11px] font-bold font-mono bg-white border border-[var(--border)] text-[var(--text-main)]">
-                Est. {fmtDA(totalEst)}
+                {t("stats.estimated").slice(0, 4)}. {fmtDA(totalEst, language)}
               </span>
             )}
             {completedWithReal.length > 0 && (
               <span className="px-3 py-1 rounded-lg text-[11px] font-bold font-mono bg-[var(--color-ok-soft)] text-[var(--color-ok)]">
-                Réal. {fmtDA(totalReal)}
+                {t("stats.realized").slice(0, 4)}. {fmtDA(totalReal, language)}
               </span>
             )}
           </div>
@@ -318,14 +305,14 @@ const AccordionSection: React.FC<AccordionProps> = ({ group, assignments, depart
         <div className="p-6 border-t border-[var(--border)] bg-white animate-in slide-in-from-top-2 duration-300">
           {assignments.length === 0 ? (
             <Text variant="muted" className="text-center italic py-4">
-              Aucune formation terminée pour cette période.
+              {t("labels.noDataPeriod")}
             </Text>
           ) : (
             <Stack gap={24}>
               {departments.filter(d => byDept.has(d.id!)).map((dept, i) => (
                 <Stack key={dept.id} gap={24}>
                   {i > 0 && <hr className="border-t border-[var(--border)]" />}
-                  <DepartmentBlock dept={dept} assignments={byDept.get(dept.id!)!} trainingMap={trainingMap} />
+                  <DepartmentBlock dept={dept} assignments={byDept.get(dept.id!)!} trainingMap={trainingMap} mois={mois} />
                 </Stack>
               ))}
             </Stack>
@@ -344,9 +331,11 @@ interface FlatViewProps {
   trainingMap: Map<number, Training>;
   fromMonth?: number;
   toMonth?: number;
+  mois: string[];
 }
 
-const FlatView: React.FC<FlatViewProps> = ({ assignments, departments, trainingMap, fromMonth, toMonth }) => {
+const FlatView: React.FC<FlatViewProps> = ({ assignments, departments, trainingMap, fromMonth, toMonth, mois }) => {
+  const { t } = useTranslation("reports");
   const filtered = useMemo(() => {
     if (fromMonth == null || toMonth == null) return assignments;
     return assignments.filter(a => {
@@ -375,7 +364,7 @@ const FlatView: React.FC<FlatViewProps> = ({ assignments, departments, trainingM
   if (months.length === 0) {
     return (
       <Card variant="normal" className="p-10 text-center">
-        <Text variant="muted" className="italic">Aucune formation terminée pour cette période.</Text>
+        <Text variant="muted" className="italic">{t("labels.noDataPeriod")}</Text>
       </Card>
     );
   }
@@ -394,17 +383,17 @@ const FlatView: React.FC<FlatViewProps> = ({ assignments, departments, trainingM
             <div key={month ?? "null"} className={`p-8 ${idx > 0 ? 'border-t border-[var(--border)]' : ''}`}>
               <div className="flex items-center gap-4 mb-6">
                 <Heading level={3} className={month ? 'text-[var(--accent-crimson)]' : 'text-[var(--text-muted)]'}>
-                  {month ? MOIS[month - 1] : "Non planifié"}
+                  {month ? mois[month - 1] : t("labels.notPlanned")}
                 </Heading>
                 <Badge variant="default">
-                  {monthAssignments.length} formations
+                  {monthAssignments.length} {t("labels.formations")}
                 </Badge>
               </div>
               <Stack gap={24}>
                 {departments.filter(d => byDept.has(d.id!)).map((dept, i) => (
                   <Stack key={dept.id} gap={24}>
                     {i > 0 && <hr className="border-t border-dashed border-[var(--border)]" />}
-                    <DepartmentBlock dept={dept} assignments={byDept.get(dept.id!)!} trainingMap={trainingMap} />
+                    <DepartmentBlock dept={dept} assignments={byDept.get(dept.id!)!} trainingMap={trainingMap} mois={mois} />
                   </Stack>
                 ))}
               </Stack>
@@ -418,14 +407,43 @@ const FlatView: React.FC<FlatViewProps> = ({ assignments, departments, trainingM
 
 // ─── Main page ────────────────────────────────────────────────────────────────
 
-
 const ReportsPage: React.FC = () => {
+  const { t } = useTranslation("reports");
   const [period, setPeriod] = useState<PeriodType>("mois");
   const [category, setCategory] = useState<CategoryFilter>("all");
   const [selectedYearId, setSelectedYearId] = useState<number | null>(null);
   const [expandedSections, setExpandedSections] = useState<Set<number>>(new Set());
   const [fromMonth, setFromMonth] = useState<number>(1);
   const [toMonth, setToMonth] = useState<number>(12);
+
+  const MOIS = useMemo(() => [
+    t("periods.january"), t("periods.february"), t("periods.march"), t("periods.april"),
+    t("periods.may"), t("periods.june"), t("periods.july", { defaultValue: "Juillet" }),
+    t("periods.august"), t("periods.september"), t("periods.october"),
+    t("periods.november"), t("periods.december")
+  ], [t]);
+
+  const GROUPINGS: Record<Exclude<PeriodType, "annee" | "custom">, PeriodGroup[]> = useMemo(() => ({
+    mois: MOIS.map((label, i) => ({ label, months: [i + 1] })),
+    trimestre: [
+      { label: t("periods.q1"), range: "Jan – Mar", months: [1, 2, 3] },
+      { label: t("periods.q2"), range: "Avr – Jun", months: [4, 5, 6] },
+      { label: t("periods.q3"), range: "Jul – Sep", months: [7, 8, 9] },
+      { label: t("periods.q4"), range: "Oct – Déc", months: [10, 11, 12] },
+    ],
+    semestre: [
+      { label: t("periods.s1"), range: "Jan – Jun", months: [1, 2, 3, 4, 5, 6] },
+      { label: t("periods.s2"), range: "Jul – Déc", months: [7, 8, 9, 10, 11, 12] },
+    ],
+  }), [MOIS, t]);
+
+  const PERIOD_TABS: { value: PeriodType; label: string }[] = [
+    { value: "mois", label: t("periods.month") },
+    { value: "trimestre", label: t("periods.quarter") },
+    { value: "semestre", label: t("periods.semester") },
+    { value: "annee", label: t("periods.fullYear") },
+    { value: "custom", label: t("periods.custom") },
+  ];
 
   const { data: years = [] } = useQuery({ queryKey: ["years"], queryFn: api.years.list });
   const { data: departments = [] } = useQuery({ queryKey: ["departments"], queryFn: api.departments.list });
@@ -440,7 +458,6 @@ const ReportsPage: React.FC = () => {
 
   const trainingMap = useMemo(() => new Map(trainings.map(t => [t.id!, t])), [trainings]);
 
-  // Completed assignments for the selected year + category
   const baseAssignments = useMemo(() => {
     return assignments.filter(a => {
       if (a.status !== "completed") return false;
@@ -462,29 +479,25 @@ const ReportsPage: React.FC = () => {
   const switchPeriod = (p: PeriodType) => { setPeriod(p); setExpandedSections(new Set()); };
 
   const CATEGORY_TABS: { value: CategoryFilter; label: string; color: string; bg: string }[] = [
-    { value: "all", label: "Toutes", color: T.primary, bg: T.elevated },
-    { value: "specific", label: "Spécifique", color: "var(--accent-crimson)", bg: "var(--primary-soft)" },
-    { value: "common", label: "Commune", color: "var(--color-warn)", bg: "var(--color-warn-soft)" },
+    { value: "all", label: t("categories.all"), color: T.primary, bg: T.elevated },
+    { value: "specific", label: t("categories.specific"), color: "var(--accent-crimson)", bg: "var(--primary-soft)" },
+    { value: "common", label: t("categories.common"), color: "var(--color-warn)", bg: "var(--color-warn-soft)" },
   ];
 
   return (
     <PageWrapper locked={true}>
       <Stack gap={40} className="flex-1 overflow-hidden">
-        {/* Header Section (Static) */}
         <header className="flex-none">
           <Heading level={1}>
-            Suivi et <span className="text-[var(--accent-crimson)]">Rapports</span>
+            {t("title")} <span className="text-[var(--accent-crimson)]">{t("subtitle")}</span>
           </Heading>
         </header>
 
-        {/* Viewport-Locked Content Area */}
         <div className="flex-1 overflow-y-auto pr-4 custom-scrollbar">
           <Stack gap={24}>
-            {/* ── Section 1 : filters ────────────────────────────────────────── */}
             <Card variant="normal">
               <Card.Content>
                 <div className="flex items-center gap-6 flex-wrap">
-                  {/* Period tabs */}
                   <div className="flex bg-[var(--bg-elevated)] p-1 rounded-[14px] border border-[var(--border)] gap-1">
                     {PERIOD_TABS.map(tab => (
                       <button 
@@ -500,7 +513,6 @@ const ReportsPage: React.FC = () => {
                     ))}
                   </div>
 
-                  {/* Year Select */}
                   <div className="flex items-center gap-3">
                     <Calendar size={14} className="text-[var(--text-muted)]" />
                     <Select 
@@ -511,10 +523,9 @@ const ReportsPage: React.FC = () => {
                     />
                   </div>
 
-                  {/* Custom range */}
                   {period === "custom" && (
                     <div className="flex items-center gap-3 px-4 py-2 bg-[var(--bg-elevated)] rounded-xl border border-[var(--border)]">
-                      <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase">De</span>
+                      <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase">{t("periods.from")}</span>
                       <Select 
                         value={fromMonth} 
                         onChange={(val) => setFromMonth(Number(val))}
@@ -522,7 +533,7 @@ const ReportsPage: React.FC = () => {
                         options={MOIS.map((m, i) => ({ value: i + 1, label: m }))}
                       />
                       <ChevronRight size={14} className="text-[var(--text-muted)]" />
-                      <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase">À</span>
+                      <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase">{t("periods.to")}</span>
                       <Select 
                         value={toMonth} 
                         onChange={(val) => setToMonth(Number(val))}
@@ -534,7 +545,6 @@ const ReportsPage: React.FC = () => {
                   )}
                 </div>
 
-                {/* Category tabs */}
                 <div className="flex items-center gap-4 mt-6 pt-6 border-t border-[var(--border)]">
                   <Text variant="small">Type</Text>
                   <div className="flex gap-2">
@@ -560,13 +570,11 @@ const ReportsPage: React.FC = () => {
               </Card.Content>
             </Card>
 
-            {/* ── Summary stats ──────────────────────────────────────────────────── */}
             {!isLoading && <StatBar assignments={baseAssignments} />}
 
-            {/* ── Section 2 : formations ─────────────────────────────────────────── */}
             {isLoading ? (
               <Card variant="normal" className="p-10 text-center">
-                <Text variant="muted">Chargement des données…</Text>
+                <Text variant="muted">{t("labels.loadingData")}</Text>
               </Card>
             ) : period === "annee" || period === "custom" ? (
               <FlatView
@@ -575,10 +583,11 @@ const ReportsPage: React.FC = () => {
                 trainingMap={trainingMap}
                 fromMonth={period === "custom" ? fromMonth : undefined}
                 toMonth={period === "custom" ? toMonth : undefined}
+                mois={MOIS}
               />
             ) : (
               <Stack gap={12}>
-                {GROUPINGS[period].map((group, idx) => {
+                {GROUPINGS[period]?.map((group, idx) => {
                   const groupAssignments = baseAssignments.filter(a => assignmentInMonths(a, group.months));
                   return (
                     <AccordionSection
@@ -589,6 +598,7 @@ const ReportsPage: React.FC = () => {
                       trainingMap={trainingMap}
                       isExpanded={expandedSections.has(idx)}
                       onToggle={() => toggleSection(idx)}
+                      mois={MOIS}
                     />
                   );
                 })}

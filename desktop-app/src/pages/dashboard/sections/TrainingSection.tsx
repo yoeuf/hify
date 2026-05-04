@@ -3,19 +3,31 @@ import { useQuery } from "@tanstack/react-query";
 import { BookOpen, CheckCircle2, Clock, AlertTriangle, XCircle, Zap } from "lucide-react";
 import { api } from "../../../lib/api";
 import { T, serif, sans, mono } from "../../../lib/tokens";
+import { useTranslation } from "l_i18n";
 
 const STALE = 5 * 60 * 1000;
 
-const STATUS_META: Record<string, { label: string; color: string; icon: React.ReactNode }> = {
-  pending:   { label: "En attente",  color: "var(--color-warn)", icon: <Clock size={12} /> },
-  approved:  { label: "Approuvé",    color: "#3b82f6", icon: <CheckCircle2 size={12} /> },
-  completed: { label: "Réalisé",     color: "var(--color-ok)", icon: <CheckCircle2 size={12} /> },
-  urgent:    { label: "Urgent",      color: "var(--danger)", icon: <Zap size={12} /> },
-  rejected:  { label: "Rejeté",      color: "#6b7280", icon: <XCircle size={12} /> },
-  cancelled: { label: "Annulé",      color: "#6b7280", icon: <AlertTriangle size={12} /> },
+const STATUS_ICONS: Record<string, React.ReactNode> = {
+  pending:   <Clock size={12} />,
+  approved:  <CheckCircle2 size={12} />,
+  completed: <CheckCircle2 size={12} />,
+  urgent:    <Zap size={12} />,
+  rejected:  <XCircle size={12} />,
+  cancelled: <AlertTriangle size={12} />,
+};
+
+const STATUS_COLORS: Record<string, string> = {
+  pending:   "var(--color-warn)",
+  approved:  "#3b82f6",
+  completed: "var(--color-ok)",
+  urgent:    "var(--danger)",
+  rejected:  "#6b7280",
+  cancelled: "#6b7280",
 };
 
 export function TrainingSection({ yearId }: { yearId: number }) {
+  const { t } = useTranslation();
+
   const { data: all = [], isLoading: loading } = useQuery({
     queryKey: ["training-assignments"],
     queryFn: api.trainingAssignments.list,
@@ -35,21 +47,30 @@ export function TrainingSection({ yearId }: { yearId: number }) {
     }, {})
   ).sort(([, a], [, b]) => b - a);
 
+  const statusLabelKey: Record<string, string> = {
+    pending: "dashboard.statusPending",
+    approved: "dashboard.statusApproved",
+    completed: "dashboard.statusCompleted",
+    urgent: "dashboard.statusUrgent",
+    rejected: "dashboard.statusRejected",
+    cancelled: "dashboard.statusCancelled",
+  };
+
   return (
-    <Section icon={<BookOpen size={18} />} title="Formations" subtitle="Plan de formation annuel">
+    <Section icon={<BookOpen size={18} />} title={t("dashboard.trainingTitle")} subtitle={t("dashboard.trainingSubtitle")}>
       {loading ? <Skeleton /> : (
         <>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 16, marginBottom: 28 }}>
-            <BigStat label="Actions assignées" value={total} />
-            <BigStat label="Réalisées" value={completed} accent />
-            <BigStat label="Formations uniques" value={uniqueTrainings} />
+            <BigStat label={t("dashboard.trainingAssigned")} value={total} />
+            <BigStat label={t("dashboard.trainingCompleted")} value={completed} accent />
+            <BigStat label={t("dashboard.trainingUnique")} value={uniqueTrainings} />
           </div>
 
           {/* Progress bar */}
           <div style={{ marginBottom: 24 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
               <span style={{ fontFamily: sans, fontSize: 12, fontWeight: 600, color: T.muted, textTransform: "uppercase", letterSpacing: "0.08em" }}>
-                Taux de réalisation
+                {t("dashboard.trainingRate")}
               </span>
               <span style={{ fontFamily: mono, fontSize: 13, fontWeight: 700, color: pct > 0 ? "var(--color-ok)" : T.muted }}>
                 {pct}%
@@ -65,24 +86,26 @@ export function TrainingSection({ yearId }: { yearId: number }) {
               }} />
             </div>
             <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6 }}>
-              <span style={{ fontFamily: sans, fontSize: 11, color: T.muted }}>{completed} réalisées</span>
-              <span style={{ fontFamily: sans, fontSize: 11, color: T.muted }}>{total} planifiées</span>
+              <span style={{ fontFamily: sans, fontSize: 11, color: T.muted }}>{completed} {t("dashboard.trainingDone")}</span>
+              <span style={{ fontFamily: sans, fontSize: 11, color: T.muted }}>{total} {t("dashboard.trainingPlanned")}</span>
             </div>
           </div>
 
           {/* Status chips */}
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
             {byCounts.map(([status, count]) => {
-              const meta = STATUS_META[status] ?? { label: status, color: T.muted, icon: null };
+              const color = STATUS_COLORS[status] ?? T.muted;
+              const icon  = STATUS_ICONS[status] ?? null;
+              const label = statusLabelKey[status] ? t(statusLabelKey[status]) : status;
               return (
                 <div key={status} style={{
                   display: "flex", alignItems: "center", gap: 6,
                   padding: "5px 12px", borderRadius: 99,
-                  background: `${meta.color}14`, border: `1px solid ${meta.color}30`,
-                  fontFamily: sans, fontSize: 12, fontWeight: 600, color: meta.color,
+                  background: `${color}14`, border: `1px solid ${color}30`,
+                  fontFamily: sans, fontSize: 12, fontWeight: 600, color,
                 }}>
-                  {meta.icon}
-                  {count} {meta.label}
+                  {icon}
+                  {count} {label}
                 </div>
               );
             })}

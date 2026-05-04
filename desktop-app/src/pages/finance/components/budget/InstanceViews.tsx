@@ -29,9 +29,11 @@ import TrashShakeButton from "../../../../components/ui/TrashShakeButton";
 
 import { fmt, STATUS_CFG, parseQuota, qTotal, CAT_CFG } from "./budgetUtils";
 import type { Instance } from "./budgetUtils";
+import { useTranslation } from "l_i18n";
 // ─── Instance Components (Cinematic) ─────────────────────────────────────────
 
 export const InstCard: React.FC<{ instance: Instance; onClick: () => void }> = ({ instance: inst, onClick }) => {
+  const { t: trans } = useTranslation("finance");
   const t = inst.training;
   const pct = inst.totalQuota > 0 ? Math.round((inst.totalAssigned / inst.totalQuota) * 100) : 0;
   const cfg = CAT_CFG[t.category as keyof typeof CAT_CFG] || CAT_CFG.common;
@@ -56,8 +58,8 @@ export const InstCard: React.FC<{ instance: Instance; onClick: () => void }> = (
         </div>
 
         <div className="flex gap-2 flex-wrap mb-4">
-          <Badge variant="outline" className="text-[9px] uppercase tracking-widest border-current opacity-60" style={{ color: cfg.color }}>{t.category}</Badge>
-          <Badge variant="outline" className="text-[9px] uppercase tracking-widest border-current opacity-60" style={{ color: t.is_internal ? "var(--success)" : "var(--color-warn)" }}>{t.is_internal ? "Internal" : "External"}</Badge>
+          <Badge variant="outline" className="text-[9px] uppercase tracking-widest border-current opacity-60" style={{ color: cfg.color }}>{trans(`categories.${t.category as "common" | "specific"}`)}</Badge>
+          <Badge variant="outline" className="text-[9px] uppercase tracking-widest border-current opacity-60" style={{ color: t.is_internal ? "var(--success)" : "var(--color-warn)" }}>{t.is_internal ? trans("categories.internal") : trans("categories.external")}</Badge>
         </div>
 
         <div className="mt-auto">
@@ -66,7 +68,7 @@ export const InstCard: React.FC<{ instance: Instance; onClick: () => void }> = (
               {inst.totalAssigned}<span className="opacity-30">/{inst.totalQuota}</span>
             </Text>
             <Text weight={700} className="font-mono">
-              {inst.totalBudget > 0 ? `${fmt(inst.totalBudget)} DA` : `${inst.assignments.length} depts`}
+              {inst.totalBudget > 0 ? `${fmt(inst.totalBudget)} ${trans("labels.da")}` : `${inst.assignments.length} ${inst.assignments.length > 1 ? trans("labels.depts_plural") : trans("labels.depts")}`}
             </Text>
           </div>
           <div className="h-1.5 rounded-full bg-[var(--border)] overflow-hidden">
@@ -79,6 +81,7 @@ export const InstCard: React.FC<{ instance: Instance; onClick: () => void }> = (
 };
 
 export const InstRow: React.FC<{ instance: Instance; onClick: () => void }> = ({ instance: inst, onClick }) => {
+  const { t: trans } = useTranslation("finance");
   const t = inst.training;
   const pct = inst.totalQuota > 0 ? Math.round((inst.totalAssigned / inst.totalQuota) * 100) : 0;
   const cfg = CAT_CFG[t.category as keyof typeof CAT_CFG] || CAT_CFG.common;
@@ -98,8 +101,8 @@ export const InstRow: React.FC<{ instance: Instance; onClick: () => void }> = ({
         <div className="flex-[14] min-w-0">
           <Heading level={3} className="truncate mb-1.5">{t.title}</Heading>
           <div className="flex items-center gap-3">
-            <Badge variant="outline" className="text-[9px] uppercase font-black tracking-widest px-2" style={{ color: cfg.color, borderColor: cfg.color + "44" }}>{t.category}</Badge>
-            <Badge variant="outline" className="text-[9px] uppercase font-black tracking-widest px-2" style={{ color: t.is_internal ? "var(--success)" : "var(--color-warn)", borderColor: t.is_internal ? "rgba(16,185,129,0.27)" : "rgba(245,158,11,0.27)" }}>{t.is_internal ? "Internal" : "External"}</Badge>
+            <Badge variant="outline" className="text-[9px] uppercase font-black tracking-widest px-2" style={{ color: cfg.color, borderColor: cfg.color + "44" }}>{trans(`categories.${t.category as "common" | "specific"}`)}</Badge>
+            <Badge variant="outline" className="text-[9px] uppercase font-black tracking-widest px-2" style={{ color: t.is_internal ? "var(--success)" : "var(--color-warn)", borderColor: t.is_internal ? "rgba(16,185,129,0.27)" : "rgba(245,158,11,0.27)" }}>{t.is_internal ? trans("categories.internal") : trans("categories.external")}</Badge>
             {t.location && (
               <span className="flex items-center gap-1.5 text-[10px] text-[var(--text-muted)] font-extrabold uppercase tracking-widest">
                 <MapPin size={11} className="opacity-50" /> {t.location}
@@ -110,18 +113,18 @@ export const InstRow: React.FC<{ instance: Instance; onClick: () => void }> = ({
 
         <div className="text-center shrink-0 flex-[2]">
           <Text weight={700} className="font-mono text-xl block leading-none mb-1">{inst.year.value}</Text>
-          <Text variant="muted" weight={700} className="uppercase tracking-widest">Année</Text>
+          <Text variant="muted" weight={700} className="uppercase tracking-widest">{trans("stats.year")}</Text>
         </div>
 
         <div className="text-center shrink-0 flex-[2]">
           <Text weight={700} className="font-mono text-xl block leading-none mb-1">{inst.assignments.length}</Text>
-          <Text variant="muted" weight={700} className="uppercase tracking-widest">Depts</Text>
+          <Text variant="muted" weight={700} className="uppercase tracking-widest">{inst.assignments.length > 1 ? trans("labels.depts_plural") : trans("labels.depts")}</Text>
         </div>
 
         {inst.totalBudget > 0 && (
           <div className="shrink-0 flex-[4] text-right">
             <Text weight={700} className="font-mono text-base block leading-none mb-1 text-[var(--text-main)]">{fmt(inst.totalBudget)}</Text>
-            <Text variant="muted" weight={700} className="uppercase tracking-widest">Budget (DA)</Text>
+            <Text variant="muted" weight={700} className="uppercase tracking-widest">{trans("stats.budgetUtilization")} ({trans("labels.da")})</Text>
           </div>
         )}
 

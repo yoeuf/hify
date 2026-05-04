@@ -27,11 +27,9 @@ import type { Session, RecurringProgram, Teacher } from "@hify/shared";
 
 // ─── Statics & Logic ─────────────────────────────────────────────────────────
 
-const STATUS_CFG: Record<string, { label: string; color: string }> = {
-  scheduled:  { label: "Planifiée",  color: "var(--color-warn)" },
-  completed:  { label: "Terminée",   color: "var(--success)" },
-  cancelled:  { label: "Annulée",    color: "var(--danger)" },
-};
+import { useTranslation } from "l_i18n";
+
+// ─── Statics & Logic ─────────────────────────────────────────────────────────
 
 const fmtDuration = (min: number) => {
   const h = Math.floor(min / 60);
@@ -50,6 +48,7 @@ const getProgramTheme = (name: string) => {
 // ─── Main Page ───────────────────────────────────────────────────────────────
 
 export default function ATESessions() {
+  const { t, language } = useTranslation("ate");
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
@@ -58,6 +57,12 @@ export default function ATESessions() {
   const [teacherFilter, setTeacherFilter] = useState<number | string>("ALL");
   const [statusFilter, setStatusFilter]   = useState<string>("ALL");
   const [showCreate, setShowCreate]   = useState(false);
+
+  const STATUS_CFG: Record<string, { label: string; color: string }> = useMemo(() => ({
+    scheduled:  { label: t("status.scheduled"),  color: "var(--color-warn)" },
+    completed:  { label: t("status.completed"),   color: "var(--success)" },
+    cancelled:  { label: t("status.cancelled"),    color: "var(--danger)" },
+  }), [t]);
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("create") === "true") {
@@ -90,7 +95,7 @@ export default function ATESessions() {
     return (
       <div className="h-[70vh] flex flex-col items-center justify-center gap-6">
         <Activity className="animate-spin text-[var(--accent-crimson)]" size={48} strokeWidth={1.5} />
-        <Text weight={700} className="text-[10px] uppercase tracking-[0.3em] opacity-40">Loading Activity Ledger…</Text>
+        <Text weight={700} className="text-[10px] uppercase tracking-[0.3em] opacity-40">{t("actions.loadingLedger")}</Text>
       </div>
     );
   }
@@ -108,14 +113,14 @@ export default function ATESessions() {
         <header className="flex-none pt-2 flex items-end justify-between">
           <div className="flex-1">
             <Heading level={1}>
-              Session <span className="text-[var(--accent-crimson)]">Ledger</span>
+              {t("ledgerTitle").split(" ")[0]} <span className="text-[var(--accent-crimson)]">{t("ledgerSubtitle")}</span>
             </Heading>
           </div>
           
           <div className="flex gap-12 flex-shrink-0 mb-4 pr-6">
-            <StatTile label="Total" value={stats.total} />
-            <StatTile label="Realized" value={stats.realized} color="text-[var(--color-ok)]" />
-            <StatTile label="Pending" value={stats.pending} color="text-[var(--color-warn)]" />
+            <StatTile label={t("stats.total")} value={stats.total} />
+            <StatTile label={t("stats.realized")} value={stats.realized} color="text-[var(--color-ok)]" />
+            <StatTile label={t("stats.pending")} value={stats.pending} color="text-[var(--color-warn)]" />
             <div className="flex items-center ml-4">
               <PlusRotateButton primary="var(--accent-crimson)" onClick={() => setShowCreate(true)} style={{ width: 52, height: 52, borderRadius: 20 }} />
             </div>
@@ -132,7 +137,7 @@ export default function ATESessions() {
               <Input 
                 value={search} 
                 onChange={e => setSearch(e.target.value)} 
-                placeholder="Search ledger by module or instructor…" 
+                placeholder={t("filters.searchLedger")} 
                 className="pl-14 h-12 bg-transparent border-none focus:ring-0 text-base font-medium placeholder:text-black/20"
               />
               {search && <Button variant="ghost" size="sm" onClick={() => setSearch("")} className="absolute right-5 top-1/2 -translate-y-1/2"><X size={18} /></Button>}
@@ -144,8 +149,8 @@ export default function ATESessions() {
               <Select 
                 value={programFilter} 
                 onChange={setProgramFilter}
-                placeholder="All Modules"
-                options={[{value: "ALL", label: "All Modules"}, ...programs.map(p => ({value: p.id, label: p.name}))]}
+                placeholder={t("filters.allModules")}
+                options={[{value: "ALL", label: t("filters.allModules")}, ...programs.map(p => ({value: p.id, label: p.name}))]}
               />
             </div>
 
@@ -155,8 +160,8 @@ export default function ATESessions() {
               <Select 
                 value={teacherFilter} 
                 onChange={setTeacherFilter}
-                placeholder="All Instructors"
-                options={[{value: "ALL", label: "All Instructors"}, ...teachers.map(t => ({value: t.id, label: t.name}))]}
+                placeholder={t("filters.allInstructors")}
+                options={[{value: "ALL", label: t("filters.allInstructors")}, ...teachers.map(t => ({value: t.id, label: t.name}))]}
               />
             </div>
 
@@ -170,7 +175,7 @@ export default function ATESessions() {
                   onClick={() => setStatusFilter(s)}
                   className={`h-9 px-4 rounded-xl text-[10px] font-black uppercase tracking-[0.15em] transition-all duration-300 ${statusFilter === s ? "bg-white !text-[var(--accent-crimson)] shadow-lg shadow-black/5 scale-105" : "!text-black/30 hover:!text-black"}`}
                 >
-                  {s === "ALL" ? "All" : STATUS_CFG[s].label}
+                  {s === "ALL" ? t("filters.all") : STATUS_CFG[s].label}
                 </Button>
               ))}
             </div>
@@ -186,7 +191,7 @@ export default function ATESessions() {
                 <Download size={14} />
               </div>
               <Text weight={700} className="text-[9px] font-mono uppercase tracking-[0.2em] text-black/40 group-hover:text-black transition-colors">
-                Export Ledger
+                {t("actions.exportLedger")}
               </Text>
             </Button>
           </div>
@@ -196,7 +201,7 @@ export default function ATESessions() {
             {filtered.length === 0 ? (
               <div className="py-40 text-center animate-in fade-in zoom-in-95 duration-700">
                 <CalendarDays size={64} className="text-black/5 mx-auto mb-6" />
-                <Heading level={2} className="opacity-40 italic">No historical entries found</Heading>
+                <Heading level={2} className="opacity-40 italic">{t("labels.noHistoricalEntries")}</Heading>
               </div>
             ) : (
               <div className="flex flex-col gap-4">
@@ -212,6 +217,7 @@ export default function ATESessions() {
                       teacher={teacher} 
                       theme={theme} 
                       onClick={() => navigate(`/ate/sessions/${s.id}`)} 
+                      STATUS_CFG={STATUS_CFG}
                     />
                   );
                 })}
@@ -228,6 +234,7 @@ export default function ATESessions() {
           teachers={teachers} 
           onClose={() => setShowCreate(false)} 
           onSaved={() => { queryClient.invalidateQueries({ queryKey: ["sessions"] }); setShowCreate(false); }} 
+          STATUS_CFG={STATUS_CFG}
         />
       )}
     </PageWrapper>
@@ -245,13 +252,14 @@ function StatTile({ label, value, color = "text-[var(--text-main)]" }: { label: 
   );
 }
 
-function SessionRow({ session: s, program: p, teacher: t, theme, onClick }: { session: Session; program?: RecurringProgram; teacher?: Teacher | null; theme: any; onClick: () => void }) {
+function SessionRow({ session: s, program: p, teacher: tch, theme, onClick, STATUS_CFG }: { session: Session; program?: RecurringProgram; teacher?: Teacher | null; theme: any; onClick: () => void; STATUS_CFG: any }) {
+  const { t, language } = useTranslation("ate");
   const cfg = STATUS_CFG[s.status] || STATUS_CFG.scheduled;
   return (
     <Row height={100} onClick={onClick} theme={theme} config={{ iridescence: 0.1, glow: 0.4 }}>
       <div className="flex items-center gap-8 px-10 h-full">
         <div className="flex flex-col items-center justify-center min-w-[70px] border-r border-black/[0.04] pr-8">
-          <Text weight={700} className="text-lg font-mono leading-none">{new Date(s.date).toLocaleDateString("fr-FR", { day: "2-digit", month: "short" })}</Text>
+          <Text weight={700} className="text-lg font-mono leading-none">{new Date(s.date).toLocaleDateString(language === "fr" ? "fr-FR" : "en-US", { day: "2-digit", month: "short" })}</Text>
           <Text weight={700} className="text-[10px] opacity-30 uppercase mt-1">{new Date(s.date).getFullYear()}</Text>
         </div>
 
@@ -266,11 +274,11 @@ function SessionRow({ session: s, program: p, teacher: t, theme, onClick }: { se
         <div className="flex gap-16 items-center shrink-0">
           <div className="flex items-center gap-4">
             <div className="w-8 h-8 rounded-full bg-black/5 flex items-center justify-center font-bold text-[10px] text-black/40">
-              {t?.name.charAt(0)}
+              {tch?.name.charAt(0)}
             </div>
             <div>
-              <Text weight={700} className="text-sm">{t?.name || "—"}</Text>
-              <Text weight={700} className="text-[10px] opacity-30 uppercase tracking-widest">Instructor</Text>
+              <Text weight={700} className="text-sm">{tch?.name || "—"}</Text>
+              <Text weight={700} className="text-[10px] opacity-30 uppercase tracking-widest">{t("labels.instructor")}</Text>
             </div>
           </div>
 
@@ -278,7 +286,7 @@ function SessionRow({ session: s, program: p, teacher: t, theme, onClick }: { se
             <Clock size={16} className="opacity-20" />
             <div>
               <Text weight={700} className="text-sm font-mono">{fmtDuration(s.duration_minutes)}</Text>
-              <Text weight={700} className="text-[10px] opacity-30 uppercase tracking-widest">Duration</Text>
+              <Text weight={700} className="text-[10px] opacity-30 uppercase tracking-widest">{t("labels.duration")}</Text>
             </div>
           </div>
 
@@ -293,7 +301,8 @@ function SessionRow({ session: s, program: p, teacher: t, theme, onClick }: { se
   );
 }
 
-function CreateModal({ programs, teachers, onClose, onSaved }: { programs: RecurringProgram[]; teachers: Teacher[]; onClose: () => void; onSaved: () => void }) {
+function CreateModal({ programs, teachers, onClose, onSaved, STATUS_CFG }: { programs: RecurringProgram[]; teachers: Teacher[]; onClose: () => void; onSaved: () => void; STATUS_CFG: any }) {
+  const { t } = useTranslation("ate");
   const [programId, setProgramId]     = useState<string | number>("");
   const [teacherId, setTeacherId]     = useState<string | number>("");
   const [date, setDate]               = useState(new Date().toISOString().slice(0, 10));
@@ -322,44 +331,44 @@ function CreateModal({ programs, teachers, onClose, onSaved }: { programs: Recur
       <div onClick={onClose} className="absolute inset-0 bg-black/60 backdrop-blur-xl" />
       <div className="relative w-[500px] bg-white rounded-[40px] shadow-2xl p-10 overflow-hidden animate-in zoom-in-95 duration-500">
         <div className="flex justify-between items-center mb-10">
-          <Heading level={2}>Log <span className="text-[var(--accent-crimson)]">Session</span></Heading>
+          <Heading level={2}>{t("actions.logSession").split(" ")[0]} <span className="text-[var(--accent-crimson)]">{t("actions.logSession").split(" ")[1]}</span></Heading>
           <Button variant="ghost" onClick={onClose} className="text-black/20 hover:text-black"><X size={24} /></Button>
         </div>
 
         <Stack gap={24}>
           <div className="space-y-2">
-            <Text weight={700} className="text-[10px] uppercase tracking-widest opacity-40 ml-1">Training Module</Text>
+            <Text weight={700} className="text-[10px] uppercase tracking-widest opacity-40 ml-1">{t("labels.trainingModule")}</Text>
             <Select 
               value={programId} 
               onChange={setProgramId}
-              placeholder="Select a module..."
+              placeholder={t("messages.selectProgram")}
               options={programs.map(p => ({value: p.id, label: p.name}))}
             />
           </div>
 
           <div className="space-y-2">
-            <Text weight={700} className="text-[10px] uppercase tracking-widest opacity-40 ml-1">Instructor</Text>
+            <Text weight={700} className="text-[10px] uppercase tracking-widest opacity-40 ml-1">{t("labels.instructor")}</Text>
             <Select 
               value={teacherId} 
               onChange={setTeacherId}
-              placeholder="Select instructor..."
+              placeholder={t("messages.selectInstructor")}
               options={teachers.map(t => ({value: t.id, label: t.name}))}
             />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Text weight={700} className="text-[10px] uppercase tracking-widest opacity-40 ml-1">Date</Text>
+              <Text weight={700} className="text-[10px] uppercase tracking-widest opacity-40 ml-1">{t("labels.date")}</Text>
               <Input type="date" value={date} onChange={e => setDate(e.target.value)} />
             </div>
             <div className="space-y-2">
-              <Text weight={700} className="text-[10px] uppercase tracking-widest opacity-40 ml-1">Duration (min)</Text>
+              <Text weight={700} className="text-[10px] uppercase tracking-widest opacity-40 ml-1">{t("labels.duration")}</Text>
               <Input type="number" value={duration} onChange={e => setDuration(e.target.value)} />
             </div>
           </div>
 
           <div className="space-y-2">
-            <Text weight={700} className="text-[10px] uppercase tracking-widest opacity-40 ml-1">Session Status</Text>
+            <Text weight={700} className="text-[10px] uppercase tracking-widest opacity-40 ml-1">{t("labels.sessionStatus")}</Text>
             <Select 
               value={status} 
               onChange={setStatus}
@@ -368,7 +377,7 @@ function CreateModal({ programs, teachers, onClose, onSaved }: { programs: Recur
           </div>
 
           <Button onClick={save} disabled={saving} variant="primary" className="w-full h-14 mt-4 shadow-xl shadow-[var(--accent-crimson)]/20">
-             {saving ? "Processing..." : "Register Session"}
+             {saving ? t("actions.processing") : t("actions.registerSession")}
           </Button>
         </Stack>
       </div>

@@ -7,6 +7,7 @@ import {
   UserPlus,
 } from "lucide-react";
 import { Badge, Card } from "@hify/ui";
+import { useTranslation } from "l_i18n";
 
 import ReturnButton from "../ui/ReturnButton";
 import CheckDrawButton from "../ui/CheckDrawButton";
@@ -34,6 +35,7 @@ const T = {
 };
 
 const PersonnelImporter: React.FC<{ onComplete?: () => void; columnMapping?: Partial<EmployeeMapping> }> = ({ onComplete, columnMapping }) => {
+  const { t } = useTranslation("dataImport");
   const [stage, setStage] = useState<Stage>("idle");
   const toast = useToast();
   const [plan, setPlan] = useState<EmployeesPlan | null>(null);
@@ -49,14 +51,14 @@ const PersonnelImporter: React.FC<{ onComplete?: () => void; columnMapping?: Par
     try {
       const parsed = await parseEmployeesExcel(file, columnMapping);
       if (parsed.rows.length === 0) {
-        setParseError("Aucun employé détecté dans le fichier.");
+        setParseError(t("noDataDetected").replace("{type}", t("personnel").toLowerCase()));
         return;
       }
       setPlan(parsed);
       setStage("preview");
     } catch (err) {
       setParseError(
-        `Échec de la lecture du fichier : ${err instanceof Error ? err.message : String(err)}`
+        `${t("fileReadError")} : ${err instanceof Error ? err.message : String(err)}`
       );
     }
   }
@@ -98,7 +100,7 @@ const PersonnelImporter: React.FC<{ onComplete?: () => void; columnMapping?: Par
       for (let i = 0; i < plan.rows.length; i++) {
         const row = plan.rows[i];
         const key = row.name.toLowerCase().trim();
-        setProgressLabel(`Traitement de ${row.name}…`);
+        setProgressLabel(t("importingLabel").replace("{name}", row.name));
 
         try {
           const existing = existingMap.get(key);
@@ -159,10 +161,10 @@ const PersonnelImporter: React.FC<{ onComplete?: () => void; columnMapping?: Par
         errors,
       });
       setStage("done");
-      toast.success("Import complete", { description: `${created} employees added, ${skipped} skipped.` });
+      toast.success(t("importComplete"), { description: t("addedCount").replace("{count}", String(created)) + ", " + t("skippedCount").replace("{count}", String(skipped)) });
       onComplete?.();
     } catch (err) {
-      setParseError(`Erreur critique : ${err instanceof Error ? err.message : String(err)}`);
+      setParseError(`${t("criticalError")} : ${err instanceof Error ? err.message : String(err)}`);
       setStage("idle");
     }
   }
@@ -209,10 +211,10 @@ const PersonnelImporter: React.FC<{ onComplete?: () => void; columnMapping?: Par
                 fontWeight: 400,
               }}
             >
-              Importation du Personnel
+              {t("importPersonnel")}
             </h3>
             <p style={{ margin: 0, fontSize: 13, color: T.muted }}>
-              Mettez à jour la base de données des employés à partir d'un fichier Excel.
+              {t("updateDatabaseDesc")}
             </p>
           </div>
         </div>
@@ -263,10 +265,10 @@ const PersonnelImporter: React.FC<{ onComplete?: () => void; columnMapping?: Par
                 <UserPlus size={32} />
               </div>
               <h4 style={{ margin: "0 0 8px", fontSize: 16, fontWeight: 600 }}>
-                Glissez votre fichier personnel
+                {t("dragDropFile")}
               </h4>
               <p style={{ margin: 0, fontSize: 14, color: T.muted }}>
-                Prend en charge Nom, Grade, Spécialité et Date d'entrée.
+                {t("fileSupportDesc")}
               </p>
             </div>
             {parseError && (
@@ -281,17 +283,17 @@ const PersonnelImporter: React.FC<{ onComplete?: () => void; columnMapping?: Par
           <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12 }}>
               <div style={{ padding: 16, border: `1px solid ${T.border}`, borderRadius: 12 }}>
-                <div style={{ fontSize: 11, color: T.muted, textTransform: "uppercase", fontWeight: 700 }}>Total lignes</div>
+                <div style={{ fontSize: 11, color: T.muted, textTransform: "uppercase", fontWeight: 700 }}>{t("totalRows")}</div>
                 <div style={{ fontSize: 20, fontWeight: 600 }}>{plan.rows.length}</div>
               </div>
               <div style={{ padding: 16, border: `1px solid ${T.border}`, borderRadius: 12 }}>
-                <div style={{ fontSize: 11, color: T.muted, textTransform: "uppercase", fontWeight: 700 }}>Employés valides</div>
+                <div style={{ fontSize: 11, color: T.muted, textTransform: "uppercase", fontWeight: 700 }}>{t("validRows").replace("{type}", t("personnel"))}</div>
                 <div style={{ fontSize: 20, fontWeight: 600, color: T.success }}>
                   {plan.rows.filter(r => r.errors.length === 0).length}
                 </div>
               </div>
               <div style={{ padding: 16, border: `1px solid ${T.border}`, borderRadius: 12 }}>
-                <div style={{ fontSize: 11, color: T.muted, textTransform: "uppercase", fontWeight: 700 }}>Erreurs détectées</div>
+                <div style={{ fontSize: 11, color: T.muted, textTransform: "uppercase", fontWeight: 700 }}>{t("detectedErrors")}</div>
                 <div style={{ fontSize: 20, fontWeight: 600, color: T.error }}>
                   {plan.rows.filter(r => r.errors.length > 0).length}
                 </div>
@@ -302,10 +304,10 @@ const PersonnelImporter: React.FC<{ onComplete?: () => void; columnMapping?: Par
               <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
                 <thead style={{ background: "rgba(0,0,0,0.02)", position: "sticky", top: 0 }}>
                   <tr>
-                    <th style={{ textAlign: "left", padding: 12, borderBottom: `1px solid ${T.border}` }}>Nom</th>
-                    <th style={{ textAlign: "left", padding: 12, borderBottom: `1px solid ${T.border}` }}>Grade</th>
-                    <th style={{ textAlign: "left", padding: 12, borderBottom: `1px solid ${T.border}` }}>Département</th>
-                    <th style={{ textAlign: "left", padding: 12, borderBottom: `1px solid ${T.border}` }}>Poste</th>
+                    <th style={{ textAlign: "left", padding: 12, borderBottom: `1px solid ${T.border}` }}>{t("nameField")}</th>
+                    <th style={{ textAlign: "left", padding: 12, borderBottom: `1px solid ${T.border}` }}>{t("gradeField")}</th>
+                    <th style={{ textAlign: "left", padding: 12, borderBottom: `1px solid ${T.border}` }}>{t("department")}</th>
+                    <th style={{ textAlign: "left", padding: 12, borderBottom: `1px solid ${T.border}` }}>{t("jobTitleField")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -321,14 +323,14 @@ const PersonnelImporter: React.FC<{ onComplete?: () => void; columnMapping?: Par
               </table>
               {plan.rows.length > 10 && (
                 <div style={{ padding: 12, textAlign: "center", fontSize: 12, color: T.muted }}>
-                  Et {plan.rows.length - 10} autres lignes…
+                  {t("othersRows").replace("{count}", String(plan.rows.length - 10))}
                 </div>
               )}
             </div>
 
             <div style={{ display: "flex", gap: 12, justifyContent: "flex-end" }}>
-              <ReturnButton onClick={reset} label="Annuler" />
-              <CheckDrawButton onClick={runImport} label="Lancer l'importation" />
+              <ReturnButton onClick={reset} label={t("cancel")} />
+              <CheckDrawButton onClick={runImport} label={t("startImport")} />
             </div>
           </div>
         )}
@@ -346,20 +348,20 @@ const PersonnelImporter: React.FC<{ onComplete?: () => void; columnMapping?: Par
         {stage === "done" && result && (
           <div style={{ textAlign: "center" }}>
             <CheckCircle2 size={48} style={{ color: T.success, margin: "0 auto 16px" }} />
-            <h4 style={{ fontSize: 20, fontWeight: 600 }}>Importation terminée</h4>
+            <h4 style={{ fontSize: 20, fontWeight: 600 }}>{t("importComplete")}</h4>
             <div style={{ marginTop: 24, display: "flex", justifyContent: "center", gap: 32 }}>
               <div>
                 <div style={{ fontSize: 24, fontWeight: 700, color: T.success }}>{result.employeesCreated}</div>
-                <div style={{ fontSize: 12, color: T.muted }}>Créés</div>
+                <div style={{ fontSize: 12, color: T.muted }}>{t("created")}</div>
               </div>
               <div>
                 <div style={{ fontSize: 24, fontWeight: 700, color: T.primary }}>{result.employeesUpdated}</div>
-                <div style={{ fontSize: 12, color: T.muted }}>Mis à jour</div>
+                <div style={{ fontSize: 12, color: T.muted }}>{t("updatedCount").split(" ")[1]}</div>
               </div>
               {result.employeesSkipped > 0 && (
                 <div>
                   <div style={{ fontSize: 24, fontWeight: 700, color: T.muted }}>{result.employeesSkipped}</div>
-                  <div style={{ fontSize: 12, color: T.muted }}>Ignorés</div>
+                  <div style={{ fontSize: 12, color: T.muted }}>{t("skippedCount").split(" ")[1]}</div>
                 </div>
               )}
             </div>
@@ -367,7 +369,7 @@ const PersonnelImporter: React.FC<{ onComplete?: () => void; columnMapping?: Par
             {result.errors.length > 0 && (
               <div style={{ marginTop: 32, textAlign: "left" }}>
                 <div style={{ fontSize: 11, fontWeight: 800, color: T.error, textTransform: "uppercase", marginBottom: 12, display: "flex", alignItems: "center", gap: 8 }}>
-                  <AlertCircle size={14} /> Erreurs ({result.errors.length})
+                  <AlertCircle size={14} /> {t("errorsCount").replace("{count}", String(result.errors.length))}
                 </div>
                 <div style={{ maxHeight: 150, overflowY: "auto", background: "rgba(239,68,68,0.05)", borderRadius: 12, padding: 16, fontSize: 12, color: T.error, border: `1px solid rgba(239,68,68,0.1)` }}>
                   {result.errors.map((err, i) => (
@@ -376,7 +378,7 @@ const PersonnelImporter: React.FC<{ onComplete?: () => void; columnMapping?: Par
                 </div>
               </div>
             )}
-            <ReturnButton onClick={reset} label="Terminer" style={{ marginTop: 32 }} />
+            <ReturnButton onClick={reset} label={t("finish")} style={{ marginTop: 32 }} />
           </div>
         )}
       </div>

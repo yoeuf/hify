@@ -6,6 +6,8 @@ import { ToastProvider } from "./components/ui/toast-tsx";
 import "./App.css";
 import { useAuthStore } from "./store/auth";
 import { useSettingsStore } from "./store/settings";
+import { TranslationProvider } from "l_i18n";
+import { TRANSLATION_CONFIG, MODULES } from "../i18n/lt.config";
 
 const NavigationHub   = lazy(() => import("./pages/dashboard/NavigationHub"));
 const Dashboard       = lazy(() => import("./pages/dashboard/Dashboard"));
@@ -27,7 +29,6 @@ const BudgetProfiles  = lazy(() => import("./pages/settings/BudgetProfiles"));
 const LoginPage       = lazy(() => import("./pages/auth/LoginPage"));
 const DataImport      = lazy(() => import("./pages/data-import/DataImport"));
 const ReportsPage     = lazy(() => import("./pages/reports/ReportsOverview"));
-const PreviewPage     = lazy(() => import("./pages/preview/Preview"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -104,7 +105,6 @@ function AppContent() {
         <Suspense fallback={null}>
           <Routes>
             <Route path="/login" element={<LoginPage />} />
-            <Route path="/preview" element={<PreviewPage />} />
 
             <Route element={token ? <Outlet /> : <Navigate to="/login" replace />}>
               <Route path="/" element={<LandingRoute />} />
@@ -142,9 +142,11 @@ function AppContent() {
 function App() {
   return (
     <ErrorBoundary>
-      <ToastProvider position="bottom-right">
-        <AppContent />
-      </ToastProvider>
+      <TranslationProvider config={TRANSLATION_CONFIG as any} modules={MODULES}>
+        <ToastProvider position="bottom-right">
+          <AppContent />
+        </ToastProvider>
+      </TranslationProvider>
     </ErrorBoundary>
   );
 }

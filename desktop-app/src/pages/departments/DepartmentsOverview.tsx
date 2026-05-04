@@ -11,6 +11,7 @@ import {
   GraduationCap
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "l_i18n";
 import { api } from "../../lib/api";
 import { useCustomDepartments } from "../../lib/departments";
 import AddDepartmentDialog from "../../components/features/AddDepartmentDialog";
@@ -47,6 +48,7 @@ const StatTile: React.FC<{ label: string; value: number }> = ({ label, value }) 
 );
 
 const DepartmentsOverview: React.FC = () => {
+  const { t } = useTranslation("departments");
   const customDepts = useCustomDepartments();
   const [selectedDeptId, setSelectedDeptId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
@@ -122,7 +124,7 @@ const DepartmentsOverview: React.FC = () => {
           <Activity className="animate-spin text-[var(--accent-crimson)]" size={48} strokeWidth={1.5} />
           <div className="absolute inset-0 bg-[var(--accent-crimson)] opacity-20 blur-xl animate-pulse" />
         </div>
-        <Text variant="small" weight={700} className="tracking-[0.3em] uppercase text-[var(--text-muted)]">Analyzing Structure…</Text>
+        <Text variant="small" weight={700} className="tracking-[0.3em] uppercase text-[var(--text-muted)]">{t("analyzingStructure")}</Text>
       </div>
     );
   }
@@ -134,13 +136,13 @@ const DepartmentsOverview: React.FC = () => {
         <header className="flex-none pt-2 flex items-end justify-between">
           <div className="flex-1">
             <Heading level={1}>
-              Departments <span className="text-[var(--accent-crimson)]">overview</span>
+              {t("overviewTitle")} <span className="text-[var(--accent-crimson)]">{t("overviewSubtitle")}</span>
             </Heading>
           </div>
           <div className="flex gap-12 flex-shrink-0 mb-4 pr-6">
-            <StatTile label="Units" value={filteredDepts.length} />
-            <StatTile label="Employees" value={employees.length} />
-            <StatTile label="Realizations" value={assignments.filter(a => a.year_id === activeYear?.id && a.status === "completed").length} />
+            <StatTile label={t("units")} value={filteredDepts.length} />
+            <StatTile label={t("employees")} value={employees.length} />
+            <StatTile label={t("realizations")} value={assignments.filter(a => a.year_id === activeYear?.id && a.status === "completed").length} />
           </div>
         </header>
 
@@ -156,7 +158,7 @@ const DepartmentsOverview: React.FC = () => {
                   <Input 
                     value={searchTerm} 
                     onChange={e => setSearchTerm(e.target.value)} 
-                    placeholder="Search for a specific department…" 
+                    placeholder={t("searchPlaceholder")} 
                     className="pl-14 h-12 bg-transparent border-none focus:ring-0 text-base font-medium placeholder:text-[var(--text-muted)] placeholder:opacity-50"
                   />
                   {searchTerm && <button onClick={() => setSearchTerm("")} className="absolute right-5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors"><X size={18} /></button>}
@@ -198,16 +200,16 @@ const DepartmentsOverview: React.FC = () => {
                     <div className="absolute inset-0 bg-[radial-gradient(circle,var(--primary-soft)_0%,transparent_80%)] blur-3xl animate-pulse" />
                   </div>
                   <div>
-                    <Heading level={2} italic className="mb-4 opacity-80">No structural matches</Heading>
+                    <Heading level={2} italic className="mb-4 opacity-80">{t("noStructuralMatches")}</Heading>
                     <Text variant="muted" className="max-w-md mx-auto leading-relaxed">
-                      Adjust your search parameters or initialize a new organizational unit.
+                      {t("adjustSearch")}
                     </Text>
                   </div>
                   <button 
                     onClick={() => setSearchTerm("")}
                     className="mx-auto h-14 px-10 rounded-[20px] bg-black/5 hover:bg-black/10 text-[10px] font-black uppercase tracking-[0.2em] transition-all"
                   >
-                    Reset Structural Filter
+                    {t("resetFilter")}
                   </button>
                 </Stack>
               </div>
@@ -241,6 +243,7 @@ interface DeptCompProps {
 }
 
 const DeptRow: React.FC<DeptCompProps> = ({ index, dept, stats: s, onClick }) => {
+  const { t } = useTranslation("departments");
   const progress = s.totalBudget > 0 ? (s.usedBudget / s.totalBudget) * 100 : 0;
   const { color, theme } = getDeptColor(dept.name);
   const barColor = progress >= 100 ? "var(--color-ok)" : color;
@@ -260,7 +263,7 @@ const DeptRow: React.FC<DeptCompProps> = ({ index, dept, stats: s, onClick }) =>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-3 mb-1">
             <Text variant="small" weight={700} className="opacity-40">REF {String(index + 1).padStart(3, '0')}</Text>
-            {dept.isApi && <Badge variant="outline" className="h-5 px-3 text-[7px] font-black uppercase border-current" style={{ color }}>System</Badge>}
+            {dept.isApi && <Badge variant="outline" className="h-5 px-3 text-[7px] font-black uppercase border-current" style={{ color }}>{t("system")}</Badge>}
           </div>
           <Heading level={3} className="truncate">{dept.name}</Heading>
         </div>
@@ -268,7 +271,7 @@ const DeptRow: React.FC<DeptCompProps> = ({ index, dept, stats: s, onClick }) =>
         <div className="flex gap-16 items-center shrink-0">
           <div className="text-center min-w-[80px]">
             <Text weight={700} className="font-mono text-2xl leading-none mb-1">{s.employees}</Text>
-            <Text variant="small" weight={700} className="opacity-30">Staff</Text>
+            <Text variant="small" weight={700} className="opacity-30">{t("staff")}</Text>
           </div>
           
           <div className="text-center min-w-[80px]">
@@ -276,7 +279,7 @@ const DeptRow: React.FC<DeptCompProps> = ({ index, dept, stats: s, onClick }) =>
               <Text weight={700} className="font-mono text-2xl leading-none">{s.realizedCount}</Text>
               <Text weight={700} className="font-mono text-sm opacity-20">/{s.trainings}</Text>
             </div>
-            <Text variant="small" weight={700} className="opacity-30">Realized</Text>
+            <Text variant="small" weight={700} className="opacity-30">{t("realized")}</Text>
           </div>
 
           <div className="w-48">
@@ -300,6 +303,7 @@ const DeptRow: React.FC<DeptCompProps> = ({ index, dept, stats: s, onClick }) =>
 };
 
 const DeptCard: React.FC<DeptCompProps> = ({ index, dept, stats: s, onClick }) => {
+  const { t } = useTranslation("departments");
   const progress = s.totalBudget > 0 ? (s.usedBudget / s.totalBudget) * 100 : 0;
   const { color, theme } = getDeptColor(dept.name);
   const barColor = progress >= 100 ? "oklch(65% 0.2 160)" : color;
@@ -320,7 +324,7 @@ const DeptCard: React.FC<DeptCompProps> = ({ index, dept, stats: s, onClick }) =
           <div className="min-w-0">
             <div className="flex items-center gap-2 mb-0.5">
               <Text variant="small" weight={700} className="opacity-40">REF {String(index + 1).padStart(3, '0')}</Text>
-              {dept.isApi && <Badge variant="outline" className="h-4 px-2 text-[6px] font-black uppercase border-current" style={{ color }}>System</Badge>}
+              {dept.isApi && <Badge variant="outline" className="h-4 px-2 text-[6px] font-black uppercase border-current" style={{ color }}>{t("system")}</Badge>}
             </div>
             <Heading level={4} className="line-clamp-2 leading-tight">{dept.name}</Heading>
           </div>
@@ -332,14 +336,14 @@ const DeptCard: React.FC<DeptCompProps> = ({ index, dept, stats: s, onClick }) =
               <Users size={14} className="opacity-30" />
               <Text weight={700} className="font-mono text-xl">{s.employees}</Text>
             </div>
-            <Text variant="small" weight={700} className="opacity-30">Staff</Text>
+            <Text variant="small" weight={700} className="opacity-30">{t("staff")}</Text>
           </div>
           <div>
             <div className="flex items-center gap-2 mb-1">
               <GraduationCap size={14} className="opacity-30" />
               <Text weight={700} className="font-mono text-xl">{s.realizedCount}</Text>
             </div>
-            <Text variant="small" weight={700} className="opacity-30">Training</Text>
+            <Text variant="small" weight={700} className="opacity-30">{t("training")}</Text>
           </div>
         </div>
 

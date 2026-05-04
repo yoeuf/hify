@@ -6,6 +6,7 @@ import {
   X, ShieldCheck, Lock, Eye, EyeOff, AlertCircle, ShieldAlert,
   Copy, Check, Plus, ChevronLeft,
 } from "lucide-react";
+import { useTranslation } from "l_i18n";
 import { PageWrapper } from "../../components/layout/PageWrapper";
 import { Stack } from "../../components/layout/Stack";
 import { FormGroup } from "../../components/layout/FormGroup";
@@ -61,6 +62,7 @@ export default function ManageWebApp() {
   const navigate     = useNavigate();
   const queryClient  = useQueryClient();
   const currentUser  = useAuthStore(s => s.user);
+  const { t } = useTranslation("settings");
 
   const [search,          setSearch]          = useState("");
   const [deleteTarget,    setDeleteTarget]    = useState<WebUser | null>(null);
@@ -120,7 +122,7 @@ export default function ManageWebApp() {
         <header className="flex-none">
           <div className="flex items-end justify-between">
             <Heading level={1}>
-              Portail Web <span className="text-[var(--accent-crimson)]">Utilisateurs</span>
+              {t("webPortalTitle").split(" ")[0]} {t("webPortalTitle").split(" ")[1]} <span className="text-[var(--accent-crimson)]">{t("webPortalTitle").split(" ")[2]}</span>
             </Heading>
             <Button
               variant="ghost"
@@ -129,7 +131,7 @@ export default function ManageWebApp() {
               onClick={() => navigate("/settings")}
               className="mb-3"
             >
-              Paramètres
+              {t("navigation")}
             </Button>
           </div>
         </header>
@@ -141,9 +143,9 @@ export default function ManageWebApp() {
             {/* ── Stats ────────────────────────────────────────────────── */}
             <div className="grid grid-cols-3 gap-6">
               {[
-                { label: "Total comptes",  value: users.length,  color: "text-[var(--text-main)]"  },
-                { label: "Actifs",         value: activeCount,   color: "text-[var(--color-ok)]"   },
-                { label: "Inactifs",       value: inactiveCount, color: "text-[var(--text-muted)]" },
+                { label: t("totalAccounts"),  value: users.length,  color: "text-[var(--text-main)]"  },
+                { label: t("active"),         value: activeCount,   color: "text-[var(--color-ok)]"   },
+                { label: t("inactive"),       value: inactiveCount, color: "text-[var(--text-muted)]" },
               ].map(({ label, value, color }) => (
                 <Card key={label} variant="magic">
                   <Card.Content>
@@ -165,13 +167,13 @@ export default function ManageWebApp() {
                     <Input
                       value={search}
                       onChange={e => setSearch(e.target.value)}
-                      placeholder="Rechercher par utilisateur ou direction…"
+                      placeholder={t("searchPlaceholderWeb")}
                       className="pl-10"
                     />
                   </div>
                   {adminVerified && (
                     <Badge variant="success" className="whitespace-nowrap">
-                      Mots de passe déverrouillés
+                      {t("unlockedPasswords")}
                     </Badge>
                   )}
                   <Button
@@ -179,7 +181,7 @@ export default function ManageWebApp() {
                     leftIcon={<Plus size={16} />}
                     onClick={() => setShowCreate(true)}
                   >
-                    Nouveau compte
+                    {t("newAccount")}
                   </Button>
                 </div>
               </Card.Content>
@@ -190,7 +192,7 @@ export default function ManageWebApp() {
               <Card variant="normal" className="p-10">
                 <div className="flex flex-col items-center gap-4">
                   <Loader2 size={32} className="animate-spin text-[var(--accent-crimson)]" />
-                  <Text variant="muted">Chargement des comptes…</Text>
+                  <Text variant="muted">{t("loadingAccounts")}</Text>
                 </div>
               </Card>
             ) : filteredUsers.length === 0 ? (
@@ -198,8 +200,8 @@ export default function ManageWebApp() {
                 <div className="flex flex-col items-center gap-4 text-center">
                   <ShieldCheck size={40} className="text-[var(--text-muted)] opacity-30" />
                   <Stack gap={4}>
-                    <Heading level={3}>Aucun compte trouvé</Heading>
-                    <Text variant="muted">Ajustez votre recherche ou créez un nouveau compte.</Text>
+                    <Heading level={3}>{t("noAccountFound")}</Heading>
+                    <Text variant="muted">{t("adjustSearch")}</Text>
                   </Stack>
                 </div>
               </Card>
@@ -207,11 +209,11 @@ export default function ManageWebApp() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Utilisateur</TableHead>
-                    <TableHead>Direction</TableHead>
+                    <TableHead>{t("username")}</TableHead>
+                    <TableHead>{t("department")}</TableHead>
                     <TableHead>
                       <div className="flex items-center gap-2">
-                        Mot de passe
+                        {t("password")}
                         {adminVerified && (
                           <span className="px-2 py-0.5 rounded-md text-[9px] font-mono font-bold uppercase bg-[var(--color-ok-soft)] text-[var(--color-ok)]">
                             Unlocked
@@ -219,9 +221,9 @@ export default function ManageWebApp() {
                         )}
                       </div>
                     </TableHead>
-                    <TableHead>Statut</TableHead>
-                    <TableHead>Créé le</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+                    <TableHead>{t("status")}</TableHead>
+                    <TableHead>{t("createdAt")}</TableHead>
+                    <TableHead className="text-right">{t("actions")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -250,9 +252,9 @@ export default function ManageWebApp() {
         open={!!deleteTarget && adminVerified}
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleDelete}
-        title="Supprimer le compte"
-        description={`Supprimera définitivement le compte "${deleteTarget?.username}". Le gestionnaire perdra tout accès au portail.`}
-        confirmLabel="Supprimer le compte"
+        title={t("deleteAccountTitle")}
+        description={t("deleteAccountDesc").replace("{name}", deleteTarget?.username || "")}
+        confirmLabel={t("deleteAccountTitle")}
         loading={isDeleting}
         requirePassword={false}
       />
@@ -296,6 +298,7 @@ function UserRow({
   onDelete: () => void;
   toggling: boolean;
 }) {
+  const { t } = useTranslation("settings");
   const [revealed, setRevealed] = useState(false);
   const [copied,   setCopied]   = useState(false);
 
@@ -311,7 +314,7 @@ function UserRow({
   };
 
   const createdDate = user.created_at
-    ? new Date(user.created_at).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" })
+    ? new Date(user.created_at).toLocaleDateString(t("interfaceLanguage") === "English" ? "en-US" : "fr-FR", { day: "2-digit", month: "short", year: "numeric" })
     : "—";
 
   return (
@@ -351,7 +354,7 @@ function UserRow({
             variant="ghost"
             size="icon"
             onClick={handleEyeClick}
-            title={adminVerified ? (revealed ? "Masquer" : "Afficher") : "Vérification requise"}
+            title={adminVerified ? (revealed ? t("hide") : t("reveal")) : t("verifyRequired")}
           >
             {adminVerified
               ? (revealed ? <EyeOff size={13} /> : <Eye size={13} />)
@@ -362,7 +365,7 @@ function UserRow({
               variant="ghost"
               size="icon"
               onClick={handleCopy}
-              title="Copier le mot de passe"
+              title={t("copyPassword")}
               className={copied ? "text-[var(--color-ok)]" : ""}
             >
               {copied ? <Check size={13} /> : <Copy size={13} />}
@@ -385,7 +388,7 @@ function UserRow({
           {toggling
             ? <Loader2 size={11} className="animate-spin" />
             : user.is_active ? <UserCheck size={11} /> : <UserX size={11} />}
-          {user.is_active ? "Actif" : "Inactif"}
+          {user.is_active ? t("activeStatus") : t("inactiveStatus")}
         </button>
       </TableCell>
 
@@ -400,7 +403,7 @@ function UserRow({
           variant="ghost"
           size="icon"
           onClick={onDelete}
-          title="Supprimer le compte"
+          title={t("delete")}
           className="hover:text-[var(--accent-crimson)] hover:bg-[var(--primary-soft)]"
         >
           <Trash2 size={14} />
@@ -417,6 +420,7 @@ function VerifyAdminModal({ adminUsername, onClose, onVerified }: {
   onClose: () => void;
   onVerified: () => void;
 }) {
+  const { t } = useTranslation("settings");
   const [password, setPassword] = useState("");
   const [isWrong,  setIsWrong]  = useState(false);
   const [loading,  setLoading]  = useState(false);
@@ -452,9 +456,9 @@ function VerifyAdminModal({ adminUsername, onClose, onVerified }: {
         <div className="flex items-start justify-between p-7 pb-0">
           <Stack gap={4}>
             <span className="text-[10px] font-mono font-bold uppercase tracking-[0.14em] text-[var(--text-muted)]">
-              Vérification admin
+              {t("adminVerify")}
             </span>
-            <Heading level={3}>Confirmez votre identité</Heading>
+            <Heading level={3}>{t("confirmIdentity")}</Heading>
           </Stack>
           <Button variant="ghost" size="icon" onClick={onClose}><X size={16} /></Button>
         </div>
@@ -462,10 +466,10 @@ function VerifyAdminModal({ adminUsername, onClose, onVerified }: {
         <form onSubmit={handleSubmit} className="p-7 pt-5">
           <Stack gap={16}>
             <Text variant="muted">
-              Entrez votre mot de passe administrateur pour déverrouiller la visibilité des mots de passe pour cette session.
+              {t("adminVerifyDesc")}
             </Text>
 
-            <FormGroup label="Mot de passe admin" error={isWrong ? "Accès refusé — mot de passe incorrect" : undefined}>
+            <FormGroup label={t("adminPassword")} error={isWrong ? t("accessDenied") : undefined}>
               <div className="relative">
                 <Lock size={14} className={`absolute left-4 top-1/2 -translate-y-1/2 ${isWrong ? "text-[var(--accent-crimson)]" : "text-[var(--text-muted)]"}`} />
                 <Input
@@ -473,7 +477,7 @@ function VerifyAdminModal({ adminUsername, onClose, onVerified }: {
                   type="password"
                   value={password}
                   onChange={e => { setPassword(e.target.value); setIsWrong(false); }}
-                  placeholder="Votre mot de passe"
+                  placeholder={t("yourPassword")}
                   isError={isWrong}
                   className="pl-10"
                   required
@@ -483,7 +487,7 @@ function VerifyAdminModal({ adminUsername, onClose, onVerified }: {
 
             <div className="flex gap-3 pt-2">
               <Button variant="secondary" onClick={onClose} disabled={loading} className="flex-1">
-                Annuler
+                {t("cancel")}
               </Button>
               <Button
                 type="submit"
@@ -492,7 +496,7 @@ function VerifyAdminModal({ adminUsername, onClose, onVerified }: {
                 leftIcon={loading ? <Loader2 size={14} className="animate-spin" /> : <Lock size={13} />}
                 className="flex-[1.2]"
               >
-                {loading ? "Vérification…" : "Déverrouiller"}
+                {loading ? t("verifying") : t("unlock")}
               </Button>
             </div>
           </Stack>
@@ -510,6 +514,7 @@ function CreateAccountModal({ departments, existingDeptIds, onClose, onCreate }:
   onClose: () => void;
   onCreate: (data: { username: string; password: string; department_id: number }) => Promise<void>;
 }) {
+  const { t } = useTranslation("settings");
   const [username,     setUsername]     = useState("");
   const [password,     setPassword]     = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -533,7 +538,7 @@ function CreateAccountModal({ departments, existingDeptIds, onClose, onCreate }:
     try {
       await onCreate({ username: username.trim(), password, department_id: Number(deptId) });
     } catch (err: any) {
-      setError(err.message || "Impossible de créer le compte.");
+      setError(err.message || t("cannotCreateAccount"));
     } finally {
       setLoading(false);
     }
@@ -547,16 +552,16 @@ function CreateAccountModal({ departments, existingDeptIds, onClose, onCreate }:
         <div className="flex items-start justify-between p-7 pb-0">
           <Stack gap={4}>
             <span className="text-[10px] font-mono font-bold uppercase tracking-[0.14em] text-[var(--accent-crimson)]">
-              Nouveau compte
+              {t("newAccount")}
             </span>
-            <Heading level={3}>Créer un compte gestionnaire</Heading>
+            <Heading level={3}>{t("createManagerAccount")}</Heading>
           </Stack>
           <Button variant="ghost" size="icon" onClick={onClose}><X size={16} /></Button>
         </div>
 
         <form onSubmit={handleSubmit} className="p-7 pt-5">
           <Stack gap={16}>
-            <FormGroup label="Nom d'utilisateur">
+            <FormGroup label={t("usernameLabel")}>
               <Input
                 value={username}
                 onChange={e => setUsername(e.target.value)}
@@ -566,13 +571,13 @@ function CreateAccountModal({ departments, existingDeptIds, onClose, onCreate }:
               />
             </FormGroup>
 
-            <FormGroup label="Mot de passe">
+            <FormGroup label={t("passwordLabel")}>
               <div className="relative">
                 <Input
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={e => setPassword(e.target.value)}
-                  placeholder="Mot de passe sécurisé"
+                  placeholder={t("securePassword")}
                   required
                   className="pr-12"
                 />
@@ -587,8 +592,8 @@ function CreateAccountModal({ departments, existingDeptIds, onClose, onCreate }:
             </FormGroup>
 
             <FormGroup
-              label="Direction"
-              helperText={alreadyHasAccount ? "Cette direction a déjà un compte gestionnaire." : undefined}
+              label={t("department")}
+              helperText={alreadyHasAccount ? t("deptAlreadyHasAccount") : undefined}
             >
               <Select
                 value={deptId}
@@ -606,7 +611,7 @@ function CreateAccountModal({ departments, existingDeptIds, onClose, onCreate }:
 
             <div className="flex gap-3 pt-2">
               <Button variant="secondary" onClick={onClose} disabled={loading} className="flex-1">
-                Annuler
+                {t("cancel")}
               </Button>
               <Button
                 type="submit"
@@ -615,7 +620,7 @@ function CreateAccountModal({ departments, existingDeptIds, onClose, onCreate }:
                 leftIcon={loading ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
                 className="flex-[1.2]"
               >
-                {loading ? "Création…" : "Créer le compte"}
+                {loading ? t("creating") : t("newAccount")}
               </Button>
             </div>
           </Stack>

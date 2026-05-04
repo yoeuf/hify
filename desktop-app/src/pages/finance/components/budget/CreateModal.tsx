@@ -15,6 +15,7 @@ import {
   trainingFormValid, assignmentFormValid
 } from "./budgetUtils";
 import type { TrainingForm, AssignmentForm } from "./budgetUtils";
+import { useTranslation } from "l_i18n";
 
 // ─── CreateModal (Cinematic Form) ───────────────────────────────────────────
 
@@ -36,6 +37,7 @@ export interface CreateModalProps {
 }
 
 export const CreateModal: React.FC<CreateModalProps> = (p) => {
+  const { t } = useTranslation("finance");
   const [step, setStep] = useState(-1); // -1: Config, 0+: Per-Dept
 
   const selectedTraining = p.trainings.find(t => String(t.id) === p.assignmentForm.training_id);
@@ -101,7 +103,7 @@ export const CreateModal: React.FC<CreateModalProps> = (p) => {
               <div className="w-14 h-14 rounded-3xl bg-[var(--accent-crimson)] flex items-center justify-center text-white shadow-xl shadow-[var(--accent-crimson)]/20">
                 <GraduationCap size={32} strokeWidth={1.5} />
               </div>
-              <Heading level={2} className="text-3xl tracking-tight">Financial Planning</Heading>
+              <Heading level={2} className="text-3xl tracking-tight">{t("labels.financialPlanning")}</Heading>
             </div>
 
             <div className="w-px h-10 bg-black/10" />
@@ -118,7 +120,7 @@ export const CreateModal: React.FC<CreateModalProps> = (p) => {
                       ${p.card === mode ? "bg-white text-[var(--accent-crimson)] shadow-xl shadow-black/5 scale-[1.01]" : "text-[var(--text-muted)] hover:text-[var(--text-main)]"}
                     `}
                   >
-                    {mode === "Training" ? "New Catalog" : "Assignment"}
+                    {mode === "Training" ? t("actions.newCatalog") : t("actions.assignment")}
                   </button>
                 ))}
               </div>
@@ -128,7 +130,7 @@ export const CreateModal: React.FC<CreateModalProps> = (p) => {
               <div className="flex items-center gap-4 animate-in fade-in slide-in-from-left-4 duration-500">
                 <div className="px-5 py-2 rounded-2xl bg-black/5 border border-black/5">
                   <Text variant="small" weight={900} className="uppercase tracking-[0.15em] opacity-40">
-                    Step {step + 1} of {selectedDepts.length}
+                    {t("labels.stepOf", { step: step + 1, total: selectedDepts.length })}
                   </Text>
                 </div>
                 <Text weight={700} className="text-xl">{currentDept?.name}</Text>
@@ -149,15 +151,15 @@ export const CreateModal: React.FC<CreateModalProps> = (p) => {
                   <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
                     <Stack gap={32}>
                       <div className="grid grid-cols-2 gap-10">
-                        <FormGroup label="Select Training Reference">
+                        <FormGroup label={t("labels.selectTrainingReference")}>
                           <Select 
                             value={p.assignmentForm.training_id}
                             onChange={val => p.setAssignmentForm(f => ({ ...f, training_id: val }))}
                             options={p.trainings.map(t => ({ value: String(t.id), label: t.title }))}
-                            placeholder="Choose a training..."
+                            placeholder={t("messages.chooseTraining")}
                           />
                         </FormGroup>
-                        <FormGroup label="Target Fiscal Year">
+                        <FormGroup label={t("labels.targetFiscalYear")}>
                           <Select 
                             value={p.assignmentForm.year_id}
                             onChange={val => p.setAssignmentForm(f => ({ ...f, year_id: val }))}
@@ -166,7 +168,7 @@ export const CreateModal: React.FC<CreateModalProps> = (p) => {
                         </FormGroup>
                       </div>
 
-                      <FormGroup label="Affected Sub-Departments">
+                      <FormGroup label={t("labels.affectedSubDepartments")}>
                         <DeptMultiSelect 
                           departments={p.departments} 
                           value={p.assignmentForm.department_ids} 
@@ -174,7 +176,7 @@ export const CreateModal: React.FC<CreateModalProps> = (p) => {
                         />
                       </FormGroup>
 
-                      <FormGroup label="Training Duration" helperText="Number of days per session">
+                      <FormGroup label={t("labels.trainingDuration")} helperText={t("labels.daysPerSession")}>
                         <div className="relative">
                           <Input 
                             type="number"
@@ -183,7 +185,7 @@ export const CreateModal: React.FC<CreateModalProps> = (p) => {
                             placeholder="e.g. 5"
                             className="pr-16 font-bold"
                           />
-                          <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-black uppercase opacity-20">Days</span>
+                          <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-black uppercase opacity-20">{t("labels.days_plural")}</span>
                         </div>
                       </FormGroup>
                     </Stack>
@@ -194,8 +196,8 @@ export const CreateModal: React.FC<CreateModalProps> = (p) => {
                       {isSpecific && (
                         <div className="flex items-center justify-between p-6 rounded-3xl bg-black/[0.02] border border-[var(--border)]">
                           <Stack gap={4}>
-                            <Text variant="small" weight={800} className="uppercase tracking-widest">Reallocated</Text>
-                            <Text variant="muted" size="xs">Funds from internal reserve</Text>
+                            <Text variant="small" weight={800} className="uppercase tracking-widest">{t("labels.reallocated")}</Text>
+                            <Text variant="muted" size="xs">{t("messages.internalReserve")}</Text>
                           </Stack>
                           <button 
                             onClick={() => updateCurrentData({ is_reallocated: !currentData?.is_reallocated })}
@@ -207,7 +209,7 @@ export const CreateModal: React.FC<CreateModalProps> = (p) => {
                       )}
 
                       {!currentData?.is_reallocated && (
-                        <FormGroup label="Estimated Budget Override" helperText="Projected cost in DZD">
+                        <FormGroup label={t("labels.estimatedBudgetOverride")} helperText={t("messages.projectedCostDzd")}>
                           <div className="relative">
                             <Input 
                               type="number"
@@ -221,11 +223,11 @@ export const CreateModal: React.FC<CreateModalProps> = (p) => {
                         </FormGroup>
                       )}
 
-                      <FormGroup label="Internal Notes / Context">
+                      <FormGroup label={t("labels.internalNotes")}>
                         <textarea 
                           value={currentData?.notes}
                           onChange={e => updateCurrentData({ notes: e.target.value })}
-                          placeholder="Provide additional details for the finance team..."
+                          placeholder={t("messages.financeTeamDetails")}
                           className="w-full min-h-[120px] p-5 rounded-3xl bg-black/[0.02] border border-[var(--border)] focus:bg-white focus:border-[var(--accent-crimson)] outline-none transition-all duration-300 text-sm font-medium resize-none placeholder:opacity-40"
                         />
                       </FormGroup>
@@ -235,9 +237,9 @@ export const CreateModal: React.FC<CreateModalProps> = (p) => {
 
                 <div className="flex gap-6 mt-6 pt-10 border-t border-[var(--border)]">
                   {step === -1 ? (
-                    <Button variant="ghost" className="flex-1 h-14 uppercase font-black text-[10px] tracking-widest" onClick={p.onClose}>Cancel</Button>
+                    <Button variant="ghost" className="flex-1 h-14 uppercase font-black text-[10px] tracking-widest" onClick={p.onClose}>{t("actions.cancel")}</Button>
                   ) : (
-                    <Button variant="ghost" className="flex-1 h-14 uppercase font-black text-[10px] tracking-widest" onClick={handleBack} leftIcon={<ChevronLeft size={16} />}>Back</Button>
+                    <Button variant="ghost" className="flex-1 h-14 uppercase font-black text-[10px] tracking-widest" onClick={handleBack} leftIcon={<ChevronLeft size={16} />}>{t("actions.edit")}</Button>
                   )}
                   
                   <Button 
@@ -248,7 +250,7 @@ export const CreateModal: React.FC<CreateModalProps> = (p) => {
                     isLoading={p.savingA}
                     rightIcon={step < selectedDepts.length - 1 ? <ChevronRight size={16} /> : undefined}
                   >
-                    {step === -1 ? "Next: Configure Budgets" : (step < selectedDepts.length - 1 ? "Next Department" : "Terminée")}
+                    {step === -1 ? t("actions.nextConfigureBudgets") : (step < selectedDepts.length - 1 ? t("actions.nextDepartment") : t("actions.completed"))}
                   </Button>
                 </div>
               </Stack>
@@ -256,18 +258,18 @@ export const CreateModal: React.FC<CreateModalProps> = (p) => {
           ) : (
             <div className="max-w-2xl mx-auto py-10">
               <Stack gap={40}>
-                <FormGroup label="Training Campaign Title">
+                <FormGroup label={t("labels.trainingCampaignTitle")}>
                   <Input 
                     autoFocus
                     value={p.trainingForm.title}
                     onChange={e => p.setTrainingForm(f => ({ ...f, title: e.target.value }))}
-                    placeholder="e.g. Strategic Asset Management 2026"
+                    placeholder={t("messages.trainingTitleExample")}
                     className="text-2xl font-serif h-16 px-8 rounded-3xl"
                   />
                 </FormGroup>
                 
                 <div className="grid grid-cols-2 gap-12">
-                  <FormGroup label="Category Tier">
+                  <FormGroup label={t("labels.categoryTier")}>
                     <div className="flex p-1.5 bg-black/[0.04] rounded-2xl gap-1">
                       {(["common", "specific"] as const).map(cat => (
                         <button 
@@ -275,12 +277,12 @@ export const CreateModal: React.FC<CreateModalProps> = (p) => {
                           onClick={() => p.setTrainingForm(f => ({ ...f, category: cat }))}
                           className={`flex-1 py-3.5 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] transition-all duration-300 ${p.trainingForm.category === cat ? "bg-white text-[var(--accent-crimson)] shadow-lg shadow-black/5 scale-[1.01]" : "text-[var(--text-muted)] hover:text-[var(--text-main)]"}`}
                         >
-                          {cat}
+                          {t(`categories.${cat}`)}
                         </button>
                       ))}
                     </div>
                   </FormGroup>
-                  <FormGroup label="Operational Format">
+                  <FormGroup label={t("labels.operationalFormat")}>
                     <div className="flex p-1.5 bg-black/[0.04] rounded-2xl gap-1">
                       {([true, false] as const).map(internal => (
                         <button 
@@ -288,24 +290,24 @@ export const CreateModal: React.FC<CreateModalProps> = (p) => {
                           onClick={() => p.setTrainingForm(f => ({ ...f, is_internal: internal }))}
                           className={`flex-1 py-3.5 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] transition-all duration-300 ${p.trainingForm.is_internal === internal ? "bg-white text-[var(--accent-crimson)] shadow-lg shadow-black/5 scale-[1.01]" : "text-[var(--text-muted)] hover:text-[var(--text-main)]"}`}
                         >
-                          {internal ? "Internal" : "External"}
+                          {internal ? t("categories.internal") : t("categories.external")}
                         </button>
                       ))}
                     </div>
                   </FormGroup>
                 </div>
 
-                <FormGroup label="Tactical Location (Optional)">
+                <FormGroup label={t("labels.tacticalLocation")}>
                   <Input 
                     value={p.trainingForm.location}
                     onChange={e => p.setTrainingForm(f => ({ ...f, location: e.target.value }))}
-                    placeholder="e.g. Algiers HQ · Flight Operations Center"
+                    placeholder={t("messages.locationExample")}
                     className="h-14 font-bold"
                   />
                 </FormGroup>
 
                 <div className="flex gap-6 mt-8 pt-10 border-t border-[var(--border)]">
-                  <Button variant="ghost" className="flex-1 h-14 uppercase font-black text-[10px] tracking-widest" onClick={p.onClose}>Discard</Button>
+                  <Button variant="ghost" className="flex-1 h-14 uppercase font-black text-[10px] tracking-widest" onClick={p.onClose}>{t("actions.discard")}</Button>
                   <Button 
                     variant="primary" 
                     className="flex-[2] h-14 shadow-xl shadow-[var(--accent-crimson)]/20 text-sm font-black tracking-widest" 
@@ -313,7 +315,7 @@ export const CreateModal: React.FC<CreateModalProps> = (p) => {
                     disabled={!trainingFormValid(p.trainingForm)} 
                     isLoading={p.savingT}
                   >
-                    Register Training
+                    {t("actions.registerTraining")}
                   </Button>
                 </div>
               </Stack>

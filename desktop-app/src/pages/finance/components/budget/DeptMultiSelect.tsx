@@ -27,11 +27,13 @@ import DeleteConfirmDialog from "../../../../components/ui/DeleteConfirmDialog";
 import PlusRotateButton from "../../../../components/ui/PlusRotateButton";
 import TrashShakeButton from "../../../../components/ui/TrashShakeButton";
 
+import { useTranslation } from "l_i18n";
 import { fmt } from "./budgetUtils";
 import type { Instance, BarSegment } from "./budgetUtils";
 // ─── DeptMultiSelect ──────────────────────────────────────────────────────────
 
 export const DeptMultiSelect: React.FC<{ departments: Department[]; value: number[]; onChange: (v: number[]) => void }> = ({ departments, value, onChange }) => {
+  const { t } = useTranslation("finance");
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -52,7 +54,7 @@ export const DeptMultiSelect: React.FC<{ departments: Department[]; value: numbe
       >
         <Building2 size={14} />
         <Text variant="small" weight={700} className="text-current uppercase tracking-wider">
-          {value.length === 0 ? "Directions" : `${value.length} direction${value.length > 1 ? "s" : ""}`}
+          {value.length === 0 ? t("labels.directions_plural") : `${value.length} ${value.length > 1 ? t("labels.directions_plural") : t("labels.directions")}`}
         </Text>
         <ChevronDown size={12} className={`transition-transform duration-300 ${open ? "rotate-180" : ""}`} />
       </button>
@@ -64,7 +66,7 @@ export const DeptMultiSelect: React.FC<{ departments: Department[]; value: numbe
               onClick={() => onChange([])} 
               className="w-full p-2.5 mb-1 rounded-xl bg-[rgba(228,36,28,0.06)] text-[var(--accent-crimson)] font-extrabold text-[10px] uppercase text-left tracking-[0.1em]"
             >
-              Tout déselectionner
+              {t("actions.deselectAll")}
             </button>
           )}
           {departments.map(d => {

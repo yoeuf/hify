@@ -14,6 +14,7 @@ import PlusRotateButton from "../../components/ui/PlusRotateButton";
 import DeleteConfirmDialog from "../../components/ui/DeleteConfirmDialog";
 import ReturnButton from "../../components/ui/ReturnButton";
 import type { Session, RecurringProgram, TeacherProgram } from "@hify/shared";
+import { useTranslation } from "l_i18n";
 
 // ─── constants ───────────────────────────────────────────────────────────────
 
@@ -34,6 +35,7 @@ function fmtDuration(minutes: number) {
 // ─── main page ────────────────────────────────────────────────────────────────
 
 export default function TeacherProfile() {
+  const { t, language } = useTranslation("ate");
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -97,7 +99,7 @@ export default function TeacherProfile() {
   // ── loading / error states ────────────────────────────────────────────────
 
   if (isNaN(teacherId)) {
-    return <ErrorPage msg="Identifiant invalide." onBack={() => navigate("/ate/teachers")} />;
+    return <ErrorPage msg={t("messages.invalidId")} onBack={() => navigate("/ate/teachers")} />;
   }
 
   if (isLoading) {
@@ -105,21 +107,27 @@ export default function TeacherProfile() {
       <div style={{ height: "70vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14 }}>
         <Loader2 className="animate-spin" size={28} style={{ color: T.primary }} />
         <span style={{ fontFamily: mono, fontSize: 10, textTransform: "uppercase", letterSpacing: "0.2em", color: T.muted }}>
-          Chargement du profil…
+          {t("messages.loadingProfile")}
         </span>
       </div>
     );
   }
 
   if (isError || !teacher) {
-    return <ErrorPage msg="Formateur introuvable." onBack={() => navigate("/ate/teachers")} />;
+    return <ErrorPage msg={t("messages.teacherNotFound")} onBack={() => navigate("/ate/teachers")} />;
   }
+
+  const LOC_STATUS_CFG: Record<string, { label: string; color: string; bg: string; border: string }> = {
+    scheduled:  { ...STATUS_CFG.scheduled, label: t("status.scheduled") },
+    completed:  { ...STATUS_CFG.completed, label: t("status.completed") },
+    cancelled:  { ...STATUS_CFG.cancelled, label: t("status.cancelled") },
+  };
 
   const isExt = teacher.is_external;
   const typeColor  = isExt ? "#f59e0b" : "#3b82f6";
   const typeAvatar = isExt ? "#fef3c7" : "#dbeafe";
   const typeBorder = isExt ? "#fcd34d" : "#93c5fd";
-  const typeLabel  = isExt ? "Externe" : "Interne";
+  const typeLabel  = isExt ? t("status.external") : t("status.internal");
 
   // ── render ────────────────────────────────────────────────────────────────
 
@@ -127,7 +135,7 @@ export default function TeacherProfile() {
     <div style={{ paddingBottom: 60 }}>
       {/* Back */}
       <div style={{ marginBottom: 28 }}>
-        <ReturnButton onClick={() => navigate("/ate/teachers")} label="Formateurs" />
+        <ReturnButton onClick={() => navigate("/ate/teachers")} label={t("directoryTitle")} />
       </div>
 
       {/* ── Hero card ─────────────────────────────────────────────────────── */}
@@ -166,7 +174,7 @@ export default function TeacherProfile() {
                   border: `1px solid ${teacher.is_active ? "#bbf7d0" : T.border}`,
                   fontSize: 9, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.1em", fontFamily: mono,
                 }}>
-                  {teacher.is_active ? "Actif" : "Inactif"}
+                  {teacher.is_active ? t("status.active") : t("status.inactive")}
                 </span>
               </div>
 
@@ -205,7 +213,7 @@ export default function TeacherProfile() {
                 textTransform: "uppercase", letterSpacing: "0.1em",
               }}
             >
-              <Edit2 size={13} /> Modifier le profil
+              <Edit2 size={13} /> {t("actions.editProfile")}
             </button>
           </div>
         </div>
@@ -213,21 +221,21 @@ export default function TeacherProfile() {
 
       {/* ── Stats row ─────────────────────────────────────────────────────── */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 16, marginBottom: 32 }}>
-        <StatTile icon={<RefreshCw size={14} />} label="Modules assignés" value={String(assignedPrograms.length)} accent={T.primary} />
-        <StatTile icon={<CalendarDays size={14} />} label="Sessions totales" value={String(teacherSessions.length)} accent={typeColor} />
-        <StatTile icon={<UserCheck size={14} />} label="Statut" value={teacher.is_active ? "Actif" : "Inactif"} accent={teacher.is_active ? "#22c55e" : T.muted} />
+        <StatTile icon={<RefreshCw size={14} />} label={t("stats.assignedModules")} value={String(assignedPrograms.length)} accent={T.primary} />
+        <StatTile icon={<CalendarDays size={14} />} label={t("stats.totalSessions")} value={String(teacherSessions.length)} accent={typeColor} />
+        <StatTile icon={<UserCheck size={14} />} label={t("stats.status")} value={teacher.is_active ? t("status.active") : t("status.inactive")} accent={teacher.is_active ? "#22c55e" : T.muted} />
       </div>
 
       {/* ── Content grid ──────────────────────────────────────────────────── */}
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1.2fr", gap: 28 }}>
         {/* Modules section */}
         <div>
-          <SectionTitle icon={<RefreshCw size={16} />} title="Modules assignés" />
+          <SectionTitle icon={<RefreshCw size={16} />} title={t("stats.assignedModules")} />
 
           {assignedPrograms.length === 0 && !addModuleOpen ? (
             <div style={{ padding: "40px 20px", textAlign: "center", border: `1px dashed ${T.border}`, borderRadius: 14, marginBottom: 16 }}>
               <RefreshCw size={28} style={{ color: T.muted, opacity: 0.2, margin: "0 auto 12px" }} />
-              <p style={{ fontFamily: serif, fontSize: 16, color: T.muted, margin: 0 }}>Aucun module assigné</p>
+              <p style={{ fontFamily: serif, fontSize: 16, color: T.muted, margin: 0 }}>{t("labels.noModulesAssigned")}</p>
             </div>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 16 }}>
@@ -261,7 +269,7 @@ export default function TeacherProfile() {
               <PlusRotateButton 
                 onClick={() => setAddModuleOpen(true)}
                 style={{ width: 32, height: 32 }}
-                ariaLabel="Assigner un module"
+                ariaLabel={t("actions.assign")}
               />
             </div>
           )}
@@ -269,18 +277,18 @@ export default function TeacherProfile() {
 
         {/* Sessions section */}
         <div>
-          <SectionTitle icon={<CalendarDays size={16} />} title="Sessions récentes" />
+          <SectionTitle icon={<CalendarDays size={16} />} title={t("labels.sessionHistory")} />
 
           {recentSessions.length === 0 ? (
             <div style={{ padding: "40px 20px", textAlign: "center", border: `1px dashed ${T.border}`, borderRadius: 14 }}>
               <CalendarDays size={28} style={{ color: T.muted, opacity: 0.2, margin: "0 auto 12px" }} />
-              <p style={{ fontFamily: serif, fontSize: 16, color: T.muted, margin: 0 }}>Aucune session enregistrée</p>
+              <p style={{ fontFamily: serif, fontSize: 16, color: T.muted, margin: 0 }}>{t("labels.noSessionsRecorded")}</p>
             </div>
           ) : (
             <div style={{ border: `1px solid ${T.border}`, borderRadius: 16, overflow: "hidden" }}>
               {recentSessions.map((s, i) => {
                 const prog = programMap.get(s.program_id);
-                const cfg = STATUS_CFG[s.status] ?? STATUS_CFG["scheduled"];
+                const cfg = LOC_STATUS_CFG[s.status] ?? LOC_STATUS_CFG["scheduled"];
                 return (
                   <div
                     key={s.id}
@@ -292,7 +300,7 @@ export default function TeacherProfile() {
                   >
                     <div style={{ flexShrink: 0, textAlign: "center", minWidth: 48 }}>
                       <div style={{ fontFamily: mono, fontSize: 11, fontWeight: 700, color: T.ink }}>
-                        {new Date(s.date).toLocaleDateString("fr-FR", { day: "2-digit", month: "short" })}
+                        {new Date(s.date).toLocaleDateString(language === "fr" ? "fr-FR" : "en-US", { day: "2-digit", month: "short" })}
                       </div>
                       <div style={{ fontFamily: mono, fontSize: 10, color: T.muted }}>
                         {new Date(s.date).getFullYear()}
@@ -301,10 +309,10 @@ export default function TeacherProfile() {
 
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontSize: 13, fontWeight: 600, color: T.ink, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                        {prog?.name ?? <span style={{ color: T.muted, fontStyle: "italic" }}>Programme inconnu</span>}
+                        {prog?.name ?? <span style={{ color: T.muted, fontStyle: "italic" }}>{t("messages.unknownProgram")}</span>}
                       </div>
                       <div style={{ fontSize: 11, color: T.muted, marginTop: 2 }}>
-                        {fmtDuration(s.duration_minutes)} · Session #{s.session_order}
+                        {fmtDuration(s.duration_minutes)} · {t("labels.session")} #{s.session_order}
                       </div>
                     </div>
 
@@ -335,9 +343,9 @@ export default function TeacherProfile() {
           setConfirmDeleteId(null);
         }}
         loading={deleting}
-        title="Retirer le module"
-        description={`Êtes-vous sûr de vouloir retirer ce module de l'assignation de l'instructeur ?`}
-        confirmLabel="Retirer"
+        title={t("messages.removeModuleTitle")}
+        description={t("messages.removeModuleDesc")}
+        confirmLabel={t("actions.remove")}
       />
 
       {/* ── Edit panel ────────────────────────────────────────────────────── */}
@@ -370,13 +378,14 @@ const AddModuleForm: React.FC<{
   onDone: () => void;
   onCancel: () => void;
 }> = ({ programs, teacherId, assignedProgramIds, onDone, onCancel }) => {
+  const { t } = useTranslation("ate");
   const unassigned = programs.filter((p) => !assignedProgramIds.has(p.id!));
   const [programId, setProgramId] = useState<string>("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function submit() {
-    if (!programId) { setError("Sélectionnez un programme."); return; }
+    if (!programId) { setError(t("messages.selectProgram")); return; }
     setSaving(true);
     setError(null);
     try {
@@ -386,7 +395,7 @@ const AddModuleForm: React.FC<{
       });
       onDone();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Erreur lors de l'assignation.");
+      setError(e instanceof Error ? e.message : t("messages.errorSaving"));
       setSaving(false);
     }
   }
@@ -394,22 +403,22 @@ const AddModuleForm: React.FC<{
   return (
     <div style={{ padding: 20, borderRadius: 14, border: `1px solid ${T.border}`, background: T.surface }}>
       <div style={{ fontFamily: mono, fontSize: 10, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.15em", color: T.muted, marginBottom: 14 }}>
-        Assigner un module
+        {t("actions.assign")}
       </div>
 
       {unassigned.length === 0 ? (
         <p style={{ fontSize: 13, color: T.muted, margin: "0 0 12px", fontStyle: "italic" }}>
-          Tous les programmes sont déjà assignés à ce formateur.
+          {t("messages.allProgramsAssigned")}
         </p>
       ) : (
         <label style={{ display: "block", fontSize: 12, color: T.muted, fontWeight: 600, marginBottom: 14 }}>
-          Programme
+          {t("labels.trainingModule")}
           <select
             value={programId}
             onChange={(e) => setProgramId(e.target.value)}
             style={{ display: "block", marginTop: 4, width: "100%", padding: "8px 10px", borderRadius: 8, border: `1px solid ${T.border}`, fontFamily: sans, fontSize: 13, color: T.ink, background: "#fff", outline: "none" }}
           >
-            <option value="">— Choisir un programme —</option>
+            <option value="">— {t("messages.chooseProgram")} —</option>
             {unassigned.map((p) => (
               <option key={p.id} value={String(p.id)}>{p.name}</option>
             ))}
@@ -421,13 +430,13 @@ const AddModuleForm: React.FC<{
 
       <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
         <button onClick={onCancel} style={{ padding: "8px 14px", borderRadius: 8, border: `1px solid ${T.border}`, background: "transparent", cursor: "pointer", fontSize: 12, color: T.muted }}>
-          Annuler
+          {t("actions.cancel")}
         </button>
         {unassigned.length > 0 && (
           <CheckDrawButton
             onClick={submit}
             disabled={saving}
-            label={saving ? "Envoi..." : "Assigner"}
+            label={saving ? t("actions.processing") : t("actions.assign")}
             compact
           />
         )}
@@ -443,6 +452,7 @@ const EditPanel: React.FC<{
   onClose: () => void;
   onSaved: () => void;
 }> = ({ teacher, onClose, onSaved }) => {
+  const { t } = useTranslation("ate");
   const [name, setName] = useState(teacher.name);
   const [email, setEmail] = useState(teacher.email ?? "");
   const [phone, setPhone] = useState(teacher.phone ?? "");
@@ -453,7 +463,7 @@ const EditPanel: React.FC<{
   const toast = useToast();
 
   async function save() {
-    if (!name.trim()) { setError("Le nom est requis."); return; }
+    if (!name.trim()) { setError(t("messages.nameRequired")); return; }
     setSaving(true);
     setError(null);
     try {
@@ -464,10 +474,10 @@ const EditPanel: React.FC<{
         is_external: isExternal,
         is_active: isActive,
       });
-      toast.success("Profil mis à jour", { description: `Les informations de ${name.trim()} ont été sauvegardées.` });
+      toast.success(t("messages.profileUpdated"), { description: t("messages.profileUpdatedDesc", { name: name.trim() }) });
       onSaved();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Erreur lors de la sauvegarde.");
+      setError(e instanceof Error ? e.message : t("messages.errorSaving"));
       setSaving(false);
     }
   }
@@ -491,7 +501,7 @@ const EditPanel: React.FC<{
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
             <div>
               <div style={{ fontFamily: mono, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.15em", color: T.muted, marginBottom: 4 }}>
-                Modifier le profil
+                {t("actions.editProfile")}
               </div>
               <h3 style={{ fontFamily: serif, fontSize: 22, fontWeight: 400, margin: 0, color: T.ink }}>
                 {teacher.name}
@@ -504,7 +514,7 @@ const EditPanel: React.FC<{
         </div>
 
         <div style={{ padding: "28px 32px", display: "flex", flexDirection: "column", gap: 20, flex: 1 }}>
-          <Field label="Nom complet *">
+          <Field label={`${t("labels.name")} *`}>
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -512,7 +522,7 @@ const EditPanel: React.FC<{
             />
           </Field>
 
-          <Field label="Adresse e-mail">
+          <Field label={t("labels.email")}>
             <input
               type="email"
               value={email}
@@ -522,7 +532,7 @@ const EditPanel: React.FC<{
             />
           </Field>
 
-          <Field label="Téléphone">
+          <Field label={t("labels.phone")}>
             <input
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
@@ -534,13 +544,13 @@ const EditPanel: React.FC<{
           {/* Toggle row */}
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
             <ToggleField
-              label="Formateur externe"
+              label={t("status.external")}
               checked={isExternal}
               onChange={setIsExternal}
               onColor="#f59e0b"
             />
             <ToggleField
-              label="Actif"
+              label={t("status.active")}
               checked={isActive}
               onChange={setIsActive}
               onColor="#22c55e"
@@ -557,12 +567,12 @@ const EditPanel: React.FC<{
         {/* Footer */}
         <div style={{ padding: "20px 32px", borderTop: `1px solid ${T.border}`, display: "flex", gap: 10, justifyContent: "flex-end" }}>
           <button onClick={onClose} style={{ padding: "10px 20px", borderRadius: 10, border: `1px solid ${T.border}`, background: "transparent", cursor: "pointer", fontSize: 13, color: T.muted }}>
-            Annuler
+            {t("actions.cancel")}
           </button>
           <CheckDrawButton
             onClick={save}
             disabled={saving}
-            label={saving ? "Envoi..." : "Sauvegarder"}
+            label={saving ? t("actions.processing") : t("actions.save")}
           />
         </div>
       </div>
@@ -654,9 +664,12 @@ const inputStyle: React.CSSProperties = {
   boxSizing: "border-box",
 };
 
-const ErrorPage: React.FC<{ msg: string; onBack: () => void }> = ({ msg, onBack }) => (
-  <div style={{ padding: "80px 40px", textAlign: "center" }}>
-    <h2 style={{ fontFamily: serif, fontSize: 32, color: T.primary, margin: "0 0 24px" }}>{msg}</h2>
-    <ReturnButton onClick={onBack} label="Retour" />
-  </div>
-);
+const ErrorPage: React.FC<{ msg: string; onBack: () => void }> = ({ msg, onBack }) => {
+  const { t } = useTranslation("ate");
+  return (
+    <div style={{ padding: "80px 40px", textAlign: "center" }}>
+      <h2 style={{ fontFamily: serif, fontSize: 32, color: T.primary, margin: "0 0 24px" }}>{msg}</h2>
+      <ReturnButton onClick={onBack} label={t("actions.back")} />
+    </div>
+  );
+};

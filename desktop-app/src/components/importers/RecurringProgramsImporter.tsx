@@ -1,9 +1,17 @@
 import React, { useRef, useState } from "react";
-import { Loader2, CheckCircle2, AlertCircle, RefreshCw } from "lucide-react";
+import {
+  Loader2,
+  CheckCircle2,
+  AlertCircle,
+  RefreshCw,
+  Upload,
+} from "lucide-react";
 import { Badge, Card } from "@hify/ui";
-import { PlaneFlybyButton } from "../ui/CollectionButtons";
+import { useTranslation } from "l_i18n";
+
 import ReturnButton from "../ui/ReturnButton";
 import CheckDrawButton from "../ui/CheckDrawButton";
+import { useToast } from "../ui/toast-tsx";
 import {
   parseRecurringProgramsExcel,
   type RecurringProgramsPlan,
@@ -14,8 +22,8 @@ import { api } from "../../lib/api";
 type Stage = "idle" | "preview" | "importing" | "done";
 
 interface ImportResult {
-  created: number;
-  skipped: number;
+  programsCreated: number;
+  programsUpdated: number;
   errors: string[];
 }
 
@@ -29,8 +37,13 @@ const T = {
   success: "#22c55e",
 };
 
-const RecurringProgramsImporter: React.FC<{ onComplete?: () => void; columnMapping?: Partial<RecurringMapping> }> = ({ onComplete, columnMapping }) => {
+const RecurringProgramsImporter: React.FC<{
+  onComplete?: () => void;
+  columnMapping?: Partial<RecurringMapping>;
+}> = ({ onComplete, columnMapping }) => {
+  const { t } = useTranslation("dataImport");
   const [stage, setStage] = useState<Stage>("idle");
+  const toast = useToast();
   const [plan, setPlan] = useState<RecurringProgramsPlan | null>(null);
   const [parseError, setParseError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
@@ -44,14 +57,18 @@ const RecurringProgramsImporter: React.FC<{ onComplete?: () => void; columnMappi
     try {
       const parsed = await parseRecurringProgramsExcel(file, columnMapping);
       if (parsed.rows.length === 0) {
-        setParseError("Aucun programme détecté dans le fichier.");
+        setParseError(
+          t("noDataDetected").replace("{type}", t("recurringPrograms").toLowerCase())
+        );
         return;
       }
       setPlan(parsed);
       setStage("preview");
     } catch (err) {
       setParseError(
-        `Échec de la lecture : ${err instanceof Error ? err.message : String(err)}`
+        `${t("fileReadError")} : ${
+          err instanceof Error ? err.message : String(err)
+        }`
       );
     }
   }
@@ -74,42 +91,67 @@ const RecurringProgramsImporter: React.FC<{ onComplete?: () => void; columnMappi
     setStage("importing");
     setProgress(0);
     const errors: string[] = [];
-    let created = 0;
-    let skipped = 0;
 
     try {
-      const existing = await api.recurringPrograms.list();
-      const existingNames = new Set(existing.map((p) => p.name.toLowerCase().trim()));
+      let created = 0;
+      let updated = 0;
+
+      const existingPrograms = await api.recurringPrograms.list();
+      const existingMap = new Map(
+        existingPrograms.map((p) => [p.name.toLowerCase().trim(), p])
+      );
 
       for (let i = 0; i < plan.rows.length; i++) {
         const row = plan.rows[i];
-        setProgressLabel(`Traitement de ${row.name}…`);
+        const key = row.name.toLowerCase().trim();
+        setProgressLabel(t("importingLabel").replace("{name}", row.name));
+
         try {
-          if (existingNames.has(row.name.toLowerCase().trim())) {
-            skipped++;
+          const existing = existingMap.get(key);
+          if (existing) {
+            await api.recurringPrograms.update(existing.id!, {
+              ...existing,
+              hours: row.hours || existing.hours,
+              recurrence: row.recurrence || existing.recurrence,
+              target_group: row.target_group || existing.target_group,
+            });
+            updated++;
           } else {
             await api.recurringPrograms.create({
               name: row.name,
               hours: row.hours,
-              recurrence_months: row.recurrence_months,
+              recurrence: row.recurrence,
               target_group: row.target_group,
+              is_active: true,
             });
-            existingNames.add(row.name.toLowerCase().trim());
             created++;
           }
         } catch (err) {
           errors.push(
-            `Ligne ${row.row} (${row.name}) : ${err instanceof Error ? err.message : "Erreur"}`
+            `Ligne ${row.row} (${row.name}) : ${
+              err instanceof Error ? err.message : "Erreur"
+            }`
           );
         }
         setProgress(Math.round(((i + 1) / plan.rows.length) * 100));
       }
 
-      setResult({ created, skipped, errors });
+      setResult({
+        programsCreated: created,
+        programsUpdated: updated,
+        errors,
+      });
       setStage("done");
+      toast.success(t("importComplete"), {
+        description: t("addedCount").replace("{count}", String(created)),
+      });
       onComplete?.();
     } catch (err) {
-      setParseError(`Erreur critique : ${err instanceof Error ? err.message : String(err)}`);
+      setParseError(
+        `${t("criticalError")} : ${
+          err instanceof Error ? err.message : String(err)
+        }`
+      );
       setStage("idle");
     }
   }
@@ -119,7 +161,6 @@ const RecurringProgramsImporter: React.FC<{ onComplete?: () => void; columnMappi
     setPlan(null);
     setParseError(null);
     setProgress(0);
-    setProgressLabel("");
     setResult(null);
   }
 
@@ -128,34 +169,28 @@ const RecurringProgramsImporter: React.FC<{ onComplete?: () => void; columnMappi
       {/* Header */}
       <div style={{ padding: "24px 32px", borderBottom: `1px solid ${T.border}`, background: "rgba(24,22,15,0.02)" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <div style={{
-            width: 40, height: 40, borderRadius: 12,
-            background: "rgba(24,22,15,0.05)", display: "flex",
-            alignItems: "center", justifyContent: "center", color: T.primary,
-          }}>
+          <div style={{ width: 40, height: 40, borderRadius: 12, background: "rgba(24,22,15,0.05)", display: "flex", alignItems: "center", justifyContent: "center", color: T.primary }}>
             <RefreshCw size={20} />
           </div>
           <div>
-            <h3 style={{ margin: 0, fontFamily: "Instrument Serif", fontSize: 24, fontWeight: 400 }}>
-              Importation des Programmes Récurrents
-            </h3>
-            <p style={{ margin: 0, fontSize: 13, color: T.muted }}>
-              Ajoutez vos programmes ATE depuis un fichier Excel (nom, heures, récurrence, groupe).
-            </p>
+            <h3 style={{ margin: 0, fontFamily: "Instrument Serif", fontSize: 24, fontWeight: 400 }}>{t("importRecurring")}</h3>
+            <p style={{ margin: 0, fontSize: 13, color: T.muted }}>{t("updateDatabaseDesc")}</p>
           </div>
         </div>
       </div>
 
-      {/* Content */}
       <div style={{ padding: 32 }}>
         {stage === "idle" && (
           <>
             <div
               style={{
                 border: `2px dashed ${dragOver ? T.primary : T.border}`,
-                borderRadius: 16, padding: "60px 40px", textAlign: "center",
-                cursor: "pointer", transition: "all 0.2s",
-                background: dragOver ? "rgba(228,36,28,0.02)" : "transparent",
+                borderRadius: 16,
+                padding: "60px 40px",
+                textAlign: "center",
+                cursor: "pointer",
+                transition: "all 0.2s",
+                background: dragOver ? "rgba(24,22,15,0.02)" : "transparent",
               }}
               onClick={() => fileRef.current?.click()}
               onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
@@ -169,32 +204,50 @@ const RecurringProgramsImporter: React.FC<{ onComplete?: () => void; columnMappi
                 style={{ display: "none" }}
                 onChange={onFileChange}
               />
-              <div style={{
-                width: 64, height: 64, borderRadius: "50%",
-                background: "rgba(24,22,15,0.03)", display: "flex",
-                alignItems: "center", justifyContent: "center",
-                margin: "0 auto 20px", color: T.muted,
-              }}>
-                <RefreshCw size={32} />
+              <div
+                style={{
+                  width: 64,
+                  height: 64,
+                  borderRadius: "50%",
+                  background: "rgba(24,22,15,0.03)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  margin: "0 auto 20px",
+                  color: T.muted,
+                }}
+              >
+                <Upload size={32} />
               </div>
               <h4 style={{ margin: "0 0 8px", fontSize: 16, fontWeight: 600 }}>
-                Glissez votre fichier programmes
+                {t("dragDropFile")}
               </h4>
-              <p style={{ margin: 0, fontSize: 14, color: T.muted }}>
-                Format attendu : colonnes <code>name</code>, <code>hours</code>,{" "}
-                <code>recurrence_months</code>, <code>target_group</code> (optionnel)
+              <p style={{ margin: "0 0 24px", fontSize: 14, color: T.muted }}>
+                {t("fileSupportDesc")}
               </p>
-              <div style={{ marginTop: 20, display: "flex", justifyContent: "center", gap: 8, flexWrap: "wrap" }}>
+
+              <div
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  justifyContent: "center",
+                  gap: 8,
+                }}
+              >
+                <div style={{ fontSize: 12, color: T.muted, width: "100%", marginBottom: 8 }}>
+                  Colonnes attendues :
+                </div>
                 <Badge variant="secondary">name</Badge>
                 <Badge variant="secondary">hours</Badge>
                 <Badge variant="secondary">recurrence_months</Badge>
                 <Badge variant="secondary">target_group</Badge>
               </div>
-              <p style={{ margin: "16px 0 0", fontSize: 12, color: T.muted }}>
-                La colonne <code>target_group</code> est facultative — elle prend la valeur{" "}
-                <strong>ate</strong> par défaut.
-              </p>
             </div>
+            <p style={{ margin: "16px 0 0", fontSize: 12, color: T.muted, textAlign: "center" }}>
+              La colonne <code>target_group</code> est facultative — elle prend la valeur{" "}
+              <strong>ate</strong> par défaut.
+            </p>
+
             {parseError && (
               <div style={{ marginTop: 16, color: T.error, fontSize: 13, display: "flex", gap: 8, alignItems: "center" }}>
                 <AlertCircle size={16} /> {parseError}
@@ -335,7 +388,7 @@ const RecurringProgramsImporter: React.FC<{ onComplete?: () => void; columnMappi
               </div>
             )}
 
-            <PlaneFlybyButton onClick={reset} label="Importer un autre fichier" />
+            <ReturnButton onClick={reset} label={t("importAnotherFile")} />
           </div>
         )}
       </div>
