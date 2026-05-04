@@ -1,609 +1,825 @@
 import React, { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, GraduationCap, Building2, Calendar, ChevronRight, TrendingUp, TrendingDown, Minus, Settings2, UploadCloud, ArrowRight } from "lucide-react";
-import { T } from "../../lib/tokens";
+import {
+  BarChart2, Building2, Check, ChevronLeft,
+  Download, GraduationCap, Loader2, Search,
+  TrendingDown, TrendingUp, Minus,
+} from "lucide-react";
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
 import { api } from "../../lib/api";
-import type { Training, TrainingAssignment, Department } from "@hify/shared";
+import type { TrainingAssignment, Department } from "@hify/shared";
 import { PageWrapper } from "../../components/layout/PageWrapper";
 import { Stack } from "../../components/layout/Stack";
+import { FormGroup } from "../../components/layout/FormGroup";
 import { Heading, Text } from "../../components/ui/Typography";
 import { Card } from "../../components/ui/StandardCard";
-import { Button } from "../../components/ui/Button";
 import { Badge } from "../../components/ui/Badge";
+import { Button } from "../../components/ui/Button";
 import { Input } from "../../components/ui/Input";
 import { Select } from "../../components/ui/Select";
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "../../components/ui/Table";
 import { useTranslation } from "l_i18n";
 
-// ─── Types & constants ────────────────────────────────────────────────────────
+// ─── Types ────────────────────────────────────────────────────────────────────
 
-type PeriodType = "mois" | "trimestre" | "semestre" | "annee" | "custom";
 type CategoryFilter = "all" | "specific" | "common";
 
-type PeriodGroup = { label: string; range?: string; months: number[] };
+interface ReportRow {
+  assignment: TrainingAssignment;
+  trainingTitle: string;
+  trainingCategory: "specific" | "common";
+  trainingInternal: boolean;
+  department: Department;
+  participants: number;
+  prevAssignment?: TrainingAssignment;
+  prevParticipants?: number;
+}
+
+interface DeptSection {
+  department: Department;
+  rows: ReportRow[];
+}
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
 
 const fmtDA = (n: number, locale: string) =>
   new Intl.NumberFormat(locale === "fr" ? "fr-DZ" : "en-US", { maximumFractionDigits: 0 }).format(n) + " DA";
 
-const assignmentInMonths = (a: TrainingAssignment, months: number[]): boolean => {
-  if (a.start_month == null || a.end_date == null) return false;
-  const endMonth = new Date(a.end_date).getMonth() + 1;
-  const pMin = Math.min(...months), pMax = Math.max(...months);
-  return a.start_month <= pMax && endMonth >= pMin;
-};
-
-// ─── Budget breakdown block ───────────────────────────────────────────────────
-
-const BudgetBlock: React.FC<{ assignment: TrainingAssignment }> = ({ assignment: a }) => {
-  const { t, language } = useTranslation("reports");
-  
-  const BUDGET_TYPES = [
-    { key: "realized_cout_stage"     as const, label: t("labels.stageFees") },
-    { key: "realized_frais_mission"  as const, label: t("labels.missionFees") },
-    { key: "realized_frais_hebt_rest" as const, label: t("labels.accommodationFees") },
-    { key: "realized_frais_formation" as const, label: t("labels.trainingFees") },
-  ];
-
-  const estimated = a.budget_override;
-  const hasAny = BUDGET_TYPES.some(t => a[t.key] != null);
-  const realizedTotal = BUDGET_TYPES.reduce((s, t) => s + (a[t.key] ?? 0), 0);
-  const variance = estimated != null && hasAny ? realizedTotal - estimated : null;
-
-  return (
-    <div className="shrink-0 min-w-[300px]">
-      {/* Per-type breakdown */}
-      <div className={`grid grid-cols-2 gap-x-6 gap-y-1 ${hasAny ? 'mb-3' : ''}`}>
-        {BUDGET_TYPES.map(({ key, label }) => {
-          const val = a[key];
-          return (
-            <div key={key} className="flex items-center justify-between gap-2">
-              <span className="text-[10px] font-mono text-[var(--text-muted)] whitespace-nowrap">{label}</span>
-              <span className={`text-[11px] font-mono font-bold ${val != null ? 'text-[var(--text-main)]' : 'text-[var(--text-muted)] italic'}`}>
-                {val != null ? fmtDA(val, language) : "—"}
-              </span>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Totals row */}
-      <div className={`flex items-center gap-6 ${hasAny ? 'pt-2 border-t border-[var(--border)]' : ''}`}>
-        {estimated != null && (
-          <div className="text-right">
-            <Text variant="small">{t("stats.estimated")}</Text>
-            <p className="text-[13px] font-mono font-bold text-[var(--text-secondary)]">{fmtDA(estimated, language)}</p>
-          </div>
-        )}
-        {hasAny && (
-          <div className="text-right">
-            <Text variant="small">{t("stats.realized")}</Text>
-            <p className="text-[13px] font-mono font-bold text-[var(--text-main)]">{fmtDA(realizedTotal, language)}</p>
-          </div>
-        )}
-        {variance != null && (
-          <div className="text-right">
-            <Text variant="small">{t("stats.variance")}</Text>
-            <div className="flex items-center gap-1 justify-end">
-              {variance > 0 ? <TrendingUp size={11} className="text-[var(--accent-crimson)]" />
-                : variance < 0 ? <TrendingDown size={11} className="text-[var(--color-ok)]" />
-                : <Minus size={11} className="text-[var(--text-muted)]" />}
-              <p className={`text-[13px] font-mono font-bold ${variance > 0 ? 'text-[var(--accent-crimson)]' : variance < 0 ? 'text-[var(--color-ok)]' : 'text-[var(--text-muted)]'}`}>
-                {variance === 0 ? `0 ${t("labels.da", { defaultValue: "DA" })}` : `${variance > 0 ? "+" : ""}${fmtDA(variance, language)}`}
-              </p>
-            </div>
-          </div>
-        )}
-        {!hasAny && (
-          <Text variant="muted" className="italic">{t("labels.budgetNotEntered")}</Text>
-        )}
-      </div>
-    </div>
-  );
-};
-
-// ─── Formation row ────────────────────────────────────────────────────────────
-
-interface RowProps {
-  assignment: TrainingAssignment;
-  training: Training;
-  mois: string[];
+function Delta({ curr, prev }: { curr: number; prev?: number }) {
+  if (prev == null) return null;
+  const d = curr - prev;
+  if (d > 0) return <TrendingUp size={12} style={{ color: "var(--danger)" }} />;
+  if (d < 0) return <TrendingDown size={12} style={{ color: "var(--color-ok)" }} />;
+  return <Minus size={12} style={{ color: "var(--text-muted)" }} />;
 }
 
-const FormationRow: React.FC<RowProps> = ({ assignment: a, training: t, mois }) => {
-  const { t: trans, language } = useTranslation("reports");
+function MetaRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <Card variant="normal" className="border-[var(--border)]">
-      <div className="flex items-center justify-between p-4 gap-6">
-        <div className="flex items-center gap-4 flex-1 min-w-0">
-          <div className={`w-10 h-10 rounded-xl flex-shrink-0 flex items-center justify-center ${t.category === "specific" ? 'bg-[var(--primary-soft)] text-[var(--accent-crimson)]' : 'bg-[var(--color-ok-soft)] text-[var(--color-ok)]'}`}>
-            <GraduationCap size={18} />
+    <div className="flex items-center justify-between gap-4">
+      <Text variant="small" className="opacity-60 shrink-0">{label}</Text>
+      <div>{children}</div>
+    </div>
+  );
+}
+
+// ─── Stat tile ────────────────────────────────────────────────────────────────
+
+function StatTile({ label, value, accent }: { label: string; value: string; accent?: string }) {
+  return (
+    <Card variant="magic">
+      <Card.Content>
+        <Stack gap={8}>
+          <Text variant="small">{label}</Text>
+          <p className="text-2xl font-bold tracking-tight font-mono" style={{ color: accent ?? "var(--text-main)" }}>
+            {value}
+          </p>
+        </Stack>
+      </Card.Content>
+    </Card>
+  );
+}
+
+// ─── Report row ───────────────────────────────────────────────────────────────
+
+function ReportRowComp({ row }: { row: ReportRow }) {
+  const { t, language } = useTranslation("reports");
+  const isNew = row.prevAssignment == null;
+  const partDiff = row.prevParticipants != null ? row.participants - row.prevParticipants : null;
+  const currReal = row.assignment.realized_budget;
+  const prevReal = row.prevAssignment?.realized_budget;
+  const budgDiff = currReal != null && prevReal != null ? currReal - prevReal : null;
+
+  return (
+    <Card variant="normal">
+      <div className="p-4 flex items-center gap-6 flex-wrap">
+        {/* Name */}
+        <div className="flex items-center gap-3 flex-1 min-w-[200px]">
+          <div className={`w-9 h-9 rounded-xl flex-shrink-0 flex items-center justify-center ${
+            row.trainingCategory === "specific"
+              ? "bg-[var(--primary-soft)] text-[var(--accent-crimson)]"
+              : "bg-[var(--color-ok-soft)] text-[var(--color-ok)]"
+          }`}>
+            <GraduationCap size={16} />
           </div>
           <div className="min-w-0">
-            <Heading level={4} className="truncate">{t.title}</Heading>
-            <div className="flex items-center gap-2 mt-1">
-              {t.location && <Text variant="small">{t.location}</Text>}
-              {t.location && <span className="text-[var(--text-muted)] text-[10px]">·</span>}
-              <span className="text-[10px] font-mono font-bold text-[var(--text-muted)]">{a.duration_days}j</span>
-              {a.start_month != null && (
-                <>
-                  <span className="text-[var(--text-muted)] text-[10px]">·</span>
-                  <span className="text-[10px] font-mono text-[var(--text-muted)]">
-                    {mois[a.start_month - 1]?.slice(0, 3)}
-                    {a.end_date && ` – ${new Date(a.end_date).toLocaleDateString(language === "fr" ? "fr-FR" : "en-US", { day: "2-digit", month: "short", year: "numeric" })}`}
-                  </span>
-                </>
+            <div className="flex items-center gap-2 flex-wrap">
+              <Text weight={600} className="truncate leading-tight">{row.trainingTitle}</Text>
+              {isNew && (
+                <Badge variant="outline" className="text-[9px] px-1.5 py-0 shrink-0">
+                  {t("report.new")}
+                </Badge>
               )}
-              <Badge variant={t.is_internal ? "default" : "outline"} className="ml-2">
-                {t.is_internal ? trans("labels.internal") : trans("labels.external")}
+              <Badge variant={row.trainingInternal ? "default" : "outline"} className="text-[9px] px-1.5 py-0 shrink-0">
+                {row.trainingInternal ? t("labels.internal") : t("labels.external")}
               </Badge>
             </div>
+            <Text variant="muted" className="text-[10px] font-mono">{row.assignment.duration_days}j</Text>
           </div>
         </div>
-        <BudgetBlock assignment={a} />
+
+        {/* Participants */}
+        <div className="flex flex-col items-end shrink-0 min-w-[120px]">
+          <Text variant="small" className="mb-1">{t("report.participants")}</Text>
+          <div className="flex items-center gap-1.5">
+            <span className="font-mono font-bold text-[15px] leading-none">{row.participants}</span>
+            {row.prevParticipants != null ? (
+              <>
+                <Delta curr={row.participants} prev={row.prevParticipants} />
+                <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                  {partDiff !== 0 && partDiff != null ? `${partDiff > 0 ? "+" : ""}${partDiff}` : "="}
+                  <span className="opacity-50 ml-1">(N-1: {row.prevParticipants})</span>
+                </span>
+              </>
+            ) : (
+              <span className="text-[10px] text-[var(--text-muted)] italic ml-1">{t("report.noLastYear")}</span>
+            )}
+          </div>
+        </div>
+
+        {/* Budget */}
+        <div className="flex flex-col items-end shrink-0 min-w-[220px]">
+          <Text variant="small" className="mb-1">{t("stats.estimated")} / {t("stats.realized")}</Text>
+          <div className="flex items-center gap-3 flex-wrap justify-end">
+            {row.assignment.budget_override != null && (
+              <span className="font-mono text-[12px] text-[var(--text-secondary)]">
+                {fmtDA(row.assignment.budget_override, language)}
+              </span>
+            )}
+            {currReal != null ? (
+              <div className="flex items-center gap-1.5">
+                <span className="font-mono font-bold text-[12px]">{fmtDA(currReal, language)}</span>
+                {prevReal != null && (
+                  <>
+                    <Delta curr={currReal} prev={prevReal} />
+                    <span className="text-[10px] text-[var(--text-muted)] font-mono opacity-70">
+                      N-1: {fmtDA(prevReal, language)}
+                    </span>
+                  </>
+                )}
+                {budgDiff != null && budgDiff !== 0 && (
+                  <span className={`text-[11px] font-mono font-bold ${budgDiff > 0 ? "text-[var(--danger)]" : "text-[var(--color-ok)]"}`}>
+                    {budgDiff > 0 ? "+" : ""}{fmtDA(budgDiff, language)}
+                  </span>
+                )}
+              </div>
+            ) : (
+              <Text variant="muted" className="italic text-[11px]">{t("labels.budgetNotEntered")}</Text>
+            )}
+          </div>
+        </div>
       </div>
     </Card>
   );
-};
-
-// ─── Department block ─────────────────────────────────────────────────────────
-
-interface DeptBlockProps {
-  dept: Department;
-  assignments: TrainingAssignment[];
-  trainingMap: Map<number, Training>;
-  mois: string[];
 }
 
-const DepartmentBlock: React.FC<DeptBlockProps> = ({ dept, assignments, trainingMap, mois }) => {
-  const { t, language } = useTranslation("reports");
-  const totalEstimated = assignments.reduce((s, a) => s + (a.budget_override ?? 0), 0);
-  const totalRealized = assignments.reduce((s, a) => s + (a.realized_budget ?? 0), 0);
-  const hasAnyRealized = assignments.some(a => a.realized_budget != null);
+// ─── PDF generation ───────────────────────────────────────────────────────────
 
-  return (
-    <Stack gap={12}>
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <Building2 size={14} className="text-[var(--text-muted)]" />
-          <Heading level={4} className="uppercase tracking-widest text-[11px] font-bold text-[var(--text-secondary)]">
-            {dept.name}
-          </Heading>
-          <Badge variant="default" className="w-fit px-2 h-5 text-[10px]">
-            {assignments.length}
-          </Badge>
-        </div>
-        {(totalEstimated > 0 || hasAnyRealized) && (
-          <div className="flex gap-6">
-            {totalEstimated > 0 && (
-              <div className="flex gap-2 items-baseline">
-                <Text variant="small">{t("stats.estimated")}</Text>
-                <Text weight={700} className="font-mono">{fmtDA(totalEstimated, language)}</Text>
-              </div>
-            )}
-            {hasAnyRealized && (
-              <div className="flex gap-2 items-baseline">
-                <Text variant="small">{t("stats.realized")}</Text>
-                <Text weight={700} className="font-mono text-[var(--accent-crimson)]">{fmtDA(totalRealized, language)}</Text>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-      <div className="flex flex-col gap-3 pl-6 border-l border-[var(--border)]">
-        {assignments.map(a => {
-          const training = trainingMap.get(a.training_id);
-          if (!training) return null;
-          return <FormationRow key={a.id} assignment={a} training={training} mois={mois} />;
-        })}
-      </div>
-    </Stack>
+function buildPdf(
+  report: DeptSection[],
+  yearValue: number | undefined,
+  language: string,
+  t: (key: string) => string,
+) {
+  const isFr = language === "fr";
+  const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+  const dateStr = new Date().toLocaleDateString(isFr ? "fr-FR" : "en-US", {
+    year: "numeric", month: "long", day: "numeric",
+  });
+
+  // Header block
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(22);
+  doc.setTextColor(180, 20, 40);
+  doc.text("Air Algérie", 14, 18);
+  doc.setTextColor(0, 0, 0);
+  doc.setFontSize(15);
+  doc.text(t("report.pdfTitle"), 14, 27);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.setTextColor(100, 100, 100);
+  doc.text(
+    `${t("report.pdfYear")}: ${yearValue ?? "—"}   ·   ${t("report.pdfGenerated")}: ${dateStr}`,
+    14,
+    34,
   );
-};
+  doc.setTextColor(0, 0, 0);
 
-// ─── Summary stats bar ────────────────────────────────────────────────────────
+  // Thin red rule
+  doc.setDrawColor(180, 20, 40);
+  doc.setLineWidth(0.5);
+  doc.line(14, 37, 283, 37);
 
-const StatBar: React.FC<{ assignments: TrainingAssignment[] }> = ({ assignments }) => {
-  const { t, language } = useTranslation("reports");
-  const totalEst = assignments.reduce((s, a) => s + (a.budget_override ?? 0), 0);
-  const completedWithReal = assignments.filter(a => a.realized_budget != null);
-  const totalReal = completedWithReal.reduce((s, a) => s + (a.realized_budget ?? 0), 0);
-  const variance = totalReal - completedWithReal.reduce((s, a) => s + (a.budget_override ?? 0), 0);
+  let curY = 43;
 
-  const stats = [
-    { label: t("stats.completedTrainings"), value: String(assignments.length), color: "text-[var(--accent-crimson)]" },
-    { label: t("stats.totalEstimatedBudget"), value: totalEst > 0 ? fmtDA(totalEst, language) : "—", color: "text-[var(--text-main)]" },
-    { label: t("stats.totalRealizedBudget"), value: completedWithReal.length > 0 ? fmtDA(totalReal, language) : "—", color: "text-[var(--color-ok)]" },
-    {
-      label: t("stats.globalVariance"),
-      value: completedWithReal.length > 0 ? `${variance > 0 ? "+" : ""}${fmtDA(variance, language)}` : "—",
-      color: variance > 0 ? "text-[var(--accent-crimson)]" : variance < 0 ? "text-[var(--color-ok)]" : "text-[var(--text-muted)]",
-    },
-  ];
+  for (const section of report) {
+    if (curY > 175) { doc.addPage(); curY = 14; }
 
-  return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-      {stats.map(({ label, value, color }) => (
-        <Card key={label} variant="magic">
-          <Card.Content>
-            <Stack gap={8}>
-              <Text variant="small">{label}</Text>
-              <p className={`text-2xl font-bold tracking-tight font-mono ${color}`}>{value}</p>
-            </Stack>
-          </Card.Content>
-        </Card>
-      ))}
-    </div>
-  );
-};
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10);
+    doc.setTextColor(60, 60, 60);
+    doc.text(section.department.name.toUpperCase(), 14, curY);
+    curY += 5;
+    doc.setTextColor(0, 0, 0);
 
-// ─── Accordion section ────────────────────────────────────────────────────────
+    const head = [[
+      t("report.pdfTraining"),
+      t("report.pdfCat"),
+      t("report.pdfDuration"),
+      t("report.pdfPartN"),
+      t("report.pdfPartN1"),
+      t("report.pdfDeltaPart"),
+      t("report.pdfBudgetEst"),
+      t("report.pdfRealN"),
+      t("report.pdfRealN1"),
+      t("report.pdfDeltaBudget"),
+    ]];
 
-interface AccordionProps {
-  group: PeriodGroup;
-  assignments: TrainingAssignment[];
-  departments: Department[];
-  trainingMap: Map<number, Training>;
-  isExpanded: boolean;
-  onToggle: () => void;
-  mois: string[];
-}
+    const body = section.rows.map((row) => {
+      const partDiff =
+        row.prevParticipants != null ? row.participants - row.prevParticipants : null;
+      const realN = row.assignment.realized_budget;
+      const realN1 = row.prevAssignment?.realized_budget;
+      const budgDiff = realN != null && realN1 != null ? realN - realN1 : null;
 
-const AccordionSection: React.FC<AccordionProps> = ({ group, assignments, departments, trainingMap, isExpanded, onToggle, mois }) => {
-  const { t, language } = useTranslation("reports");
-  const byDept = useMemo(() => {
-    const map = new Map<number, TrainingAssignment[]>();
-    for (const a of assignments) {
-      if (!map.has(a.department_id)) map.set(a.department_id, []);
-      map.get(a.department_id)!.push(a);
-    }
-    return map;
-  }, [assignments]);
-
-  const totalEst = assignments.reduce((s, a) => s + (a.budget_override ?? 0), 0);
-  const completedWithReal = assignments.filter(a => a.realized_budget != null);
-  const totalReal = completedWithReal.reduce((s, a) => s + (a.realized_budget ?? 0), 0);
-
-  return (
-    <Card variant="normal" className={`overflow-hidden transition-all duration-300 ${isExpanded ? 'border-[var(--accent-crimson)]' : ''}`}>
-      <div 
-        onClick={onToggle} 
-        className={`flex items-center justify-between p-5 cursor-pointer select-none transition-colors duration-200 ${isExpanded ? 'bg-[var(--bg-elevated)]' : ''}`}
-      >
-        <div className="flex items-center gap-4">
-          <div className={`w-11 h-11 rounded-xl flex items-center justify-center transition-all duration-300 ${isExpanded ? 'bg-[var(--accent-crimson)] text-white' : 'bg-[var(--bg-elevated)] text-[var(--text-muted)]'}`}>
-            <Calendar size={20} />
-          </div>
-          <Stack gap={4}>
-            <Heading level={3}>{group.label}</Heading>
-            {group.range && <Text variant="small">{group.range}</Text>}
-          </Stack>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <div className="flex gap-2 mr-4">
-            <span className="px-3 py-1 rounded-lg text-[11px] font-bold font-mono bg-white border border-[var(--border)] text-[var(--text-main)]">
-              {assignments.length} {t("labels.formations")}
-            </span>
-            {totalEst > 0 && (
-              <span className="px-3 py-1 rounded-lg text-[11px] font-bold font-mono bg-white border border-[var(--border)] text-[var(--text-main)]">
-                {t("stats.estimated").slice(0, 4)}. {fmtDA(totalEst, language)}
-              </span>
-            )}
-            {completedWithReal.length > 0 && (
-              <span className="px-3 py-1 rounded-lg text-[11px] font-bold font-mono bg-[var(--color-ok-soft)] text-[var(--color-ok)]">
-                {t("stats.realized").slice(0, 4)}. {fmtDA(totalReal, language)}
-              </span>
-            )}
-          </div>
-          <div className={`w-9 h-9 rounded-lg flex items-center justify-center transition-all duration-300 border ${isExpanded ? 'bg-[var(--accent-crimson)] border-[var(--accent-crimson)] text-white rotate-180' : 'bg-white border-[var(--border)] text-[var(--text-muted)]'}`}>
-            <ChevronDown size={18} />
-          </div>
-        </div>
-      </div>
-
-      {isExpanded && (
-        <div className="p-6 border-t border-[var(--border)] bg-white animate-in slide-in-from-top-2 duration-300">
-          {assignments.length === 0 ? (
-            <Text variant="muted" className="text-center italic py-4">
-              {t("labels.noDataPeriod")}
-            </Text>
-          ) : (
-            <Stack gap={24}>
-              {departments.filter(d => byDept.has(d.id!)).map((dept, i) => (
-                <Stack key={dept.id} gap={24}>
-                  {i > 0 && <hr className="border-t border-[var(--border)]" />}
-                  <DepartmentBlock dept={dept} assignments={byDept.get(dept.id!)!} trainingMap={trainingMap} mois={mois} />
-                </Stack>
-              ))}
-            </Stack>
-          )}
-        </div>
-      )}
-    </Card>
-  );
-};
-
-// ─── Flat view (annee / custom) ───────────────────────────────────────────────
-
-interface FlatViewProps {
-  assignments: TrainingAssignment[];
-  departments: Department[];
-  trainingMap: Map<number, Training>;
-  fromMonth?: number;
-  toMonth?: number;
-  mois: string[];
-}
-
-const FlatView: React.FC<FlatViewProps> = ({ assignments, departments, trainingMap, fromMonth, toMonth, mois }) => {
-  const { t } = useTranslation("reports");
-  const filtered = useMemo(() => {
-    if (fromMonth == null || toMonth == null) return assignments;
-    return assignments.filter(a => {
-      if (a.start_month == null || a.end_date == null) return true;
-      const endMonth = new Date(a.end_date).getMonth() + 1;
-      return a.start_month <= toMonth && endMonth >= fromMonth;
+      return [
+        row.trainingTitle,
+        row.trainingCategory === "specific" ? t("report.pdfSp") : t("report.pdfCom"),
+        `${row.assignment.duration_days}j`,
+        String(row.participants),
+        row.prevParticipants != null ? String(row.prevParticipants) : "—",
+        partDiff != null
+          ? `${partDiff > 0 ? "+" : ""}${partDiff}`
+          : t("report.pdfNew"),
+        row.assignment.budget_override != null
+          ? `${row.assignment.budget_override.toLocaleString()} DA`
+          : "—",
+        realN != null ? `${realN.toLocaleString()} DA` : "—",
+        realN1 != null ? `${realN1.toLocaleString()} DA` : "—",
+        budgDiff != null
+          ? `${budgDiff > 0 ? "+" : ""}${budgDiff.toLocaleString()} DA`
+          : "—",
+      ];
     });
-  }, [assignments, fromMonth, toMonth]);
 
-  const byMonth = useMemo(() => {
-    const map = new Map<number | null, TrainingAssignment[]>();
-    map.set(null, []);
-    for (let m = 1; m <= 12; m++) map.set(m, []);
-    for (const a of filtered) map.get(a.start_month ?? null)!.push(a);
-    return map;
-  }, [filtered]);
+    autoTable(doc, {
+      startY: curY,
+      head,
+      body,
+      theme: "striped",
+      headStyles: { fillColor: [180, 20, 40], textColor: 255, fontSize: 8, fontStyle: "bold" },
+      bodyStyles: { fontSize: 8 },
+      columnStyles: {
+        0: { cellWidth: 55 },
+        5: { fontStyle: "bold" },
+        9: { fontStyle: "bold" },
+      },
+      margin: { left: 14, right: 14 },
+      didParseCell: (data) => {
+        if (data.section !== "body") return;
+        if (data.column.index === 5 || data.column.index === 9) {
+          const raw = String(data.cell.raw ?? "");
+          if (raw.startsWith("+")) data.cell.styles.textColor = [180, 20, 40];
+          else if (raw.startsWith("-")) data.cell.styles.textColor = [0, 140, 80];
+        }
+      },
+    });
 
-  const months = useMemo(() => {
-    const lo = fromMonth ?? 1, hi = toMonth ?? 12;
-    const result: (number | null)[] = [];
-    for (let m = lo; m <= hi; m++) if ((byMonth.get(m)?.length ?? 0) > 0) result.push(m);
-    if ((byMonth.get(null)?.length ?? 0) > 0) result.push(null);
-    return result;
-  }, [byMonth, fromMonth, toMonth]);
-
-  if (months.length === 0) {
-    return (
-      <Card variant="normal" className="p-10 text-center">
-        <Text variant="muted" className="italic">{t("labels.noDataPeriod")}</Text>
-      </Card>
-    );
+    curY = (doc as any).lastAutoTable.finalY + 12;
   }
 
-  return (
-    <Card variant="normal" className="overflow-hidden">
-      <Stack gap={0}>
-        {months.map((month, idx) => {
-          const monthAssignments = byMonth.get(month)!;
-          const byDept = new Map<number, TrainingAssignment[]>();
-          for (const a of monthAssignments) {
-            if (!byDept.has(a.department_id)) byDept.set(a.department_id, []);
-            byDept.get(a.department_id)!.push(a);
-          }
-          return (
-            <div key={month ?? "null"} className={`p-8 ${idx > 0 ? 'border-t border-[var(--border)]' : ''}`}>
-              <div className="flex items-center gap-4 mb-6">
-                <Heading level={3} className={month ? 'text-[var(--accent-crimson)]' : 'text-[var(--text-muted)]'}>
-                  {month ? mois[month - 1] : t("labels.notPlanned")}
-                </Heading>
-                <Badge variant="default">
-                  {monthAssignments.length} {t("labels.formations")}
-                </Badge>
-              </div>
-              <Stack gap={24}>
-                {departments.filter(d => byDept.has(d.id!)).map((dept, i) => (
-                  <Stack key={dept.id} gap={24}>
-                    {i > 0 && <hr className="border-t border-dashed border-[var(--border)]" />}
-                    <DepartmentBlock dept={dept} assignments={byDept.get(dept.id!)!} trainingMap={trainingMap} mois={mois} />
-                  </Stack>
-                ))}
-              </Stack>
-            </div>
-          );
-        })}
-      </Stack>
-    </Card>
-  );
-};
+  // Summary page
+  doc.addPage();
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(14);
+  doc.setTextColor(180, 20, 40);
+  doc.text(t("report.pdfSummary"), 14, 20);
+  doc.setTextColor(0, 0, 0);
+
+  const totalPart = report.reduce((s, d) => s + d.rows.reduce((ss, r) => ss + r.participants, 0), 0);
+  const totalPartN1 = report.reduce((s, d) => s + d.rows.reduce((ss, r) => ss + (r.prevParticipants ?? 0), 0), 0);
+  const totalEst = report.reduce((s, d) => s + d.rows.reduce((ss, r) => ss + (r.assignment.budget_override ?? 0), 0), 0);
+  const totalReal = report.reduce((s, d) => s + d.rows.reduce((ss, r) => ss + (r.assignment.realized_budget ?? 0), 0), 0);
+  const partDiff = totalPart - totalPartN1;
+
+  autoTable(doc, {
+    startY: 26,
+    head: [[t("report.pdfMetric"), "N", "N-1", "Δ"]],
+    body: [
+      [t("report.pdfTrainings"), String(report.reduce((s, d) => s + d.rows.length, 0)), "—", "—"],
+      [
+        t("report.pdfParticipants"),
+        String(totalPart),
+        String(totalPartN1),
+        `${partDiff >= 0 ? "+" : ""}${partDiff}`,
+      ],
+      [t("report.pdfEstBudget"), `${totalEst.toLocaleString()} DA`, "—", "—"],
+      [t("report.pdfRealBudget"), `${totalReal.toLocaleString()} DA`, "—", "—"],
+    ],
+    theme: "striped",
+    headStyles: { fillColor: [180, 20, 40], textColor: 255, fontSize: 10, fontStyle: "bold" },
+    bodyStyles: { fontSize: 10 },
+    columnStyles: { 3: { fontStyle: "bold" } },
+    margin: { left: 14, right: 14 },
+    didParseCell: (data) => {
+      if (data.section !== "body" || data.column.index !== 3) return;
+      const raw = String(data.cell.raw ?? "");
+      if (raw.startsWith("+")) data.cell.styles.textColor = [180, 20, 40];
+      else if (raw.startsWith("-")) data.cell.styles.textColor = [0, 140, 80];
+    },
+  });
+
+  doc.save(`rapport-${yearValue ?? "export"}.pdf`);
+}
 
 // ─── Main page ────────────────────────────────────────────────────────────────
 
 const ReportsPage: React.FC = () => {
-  const { t } = useTranslation("reports");
-  const [period, setPeriod] = useState<PeriodType>("mois");
-  const [category, setCategory] = useState<CategoryFilter>("all");
+  const { t, language } = useTranslation("reports");
+
+  const [phase, setPhase] = useState<"configure" | "report">("configure");
   const [selectedYearId, setSelectedYearId] = useState<number | null>(null);
-  const [expandedSections, setExpandedSections] = useState<Set<number>>(new Set());
-  const [fromMonth, setFromMonth] = useState<number>(1);
-  const [toMonth, setToMonth] = useState<number>(12);
-
-  const MOIS = useMemo(() => [
-    t("periods.january"), t("periods.february"), t("periods.march"), t("periods.april"),
-    t("periods.may"), t("periods.june"), t("periods.july", { defaultValue: "Juillet" }),
-    t("periods.august"), t("periods.september"), t("periods.october"),
-    t("periods.november"), t("periods.december")
-  ], [t]);
-
-  const GROUPINGS: Record<Exclude<PeriodType, "annee" | "custom">, PeriodGroup[]> = useMemo(() => ({
-    mois: MOIS.map((label, i) => ({ label, months: [i + 1] })),
-    trimestre: [
-      { label: t("periods.q1"), range: "Jan – Mar", months: [1, 2, 3] },
-      { label: t("periods.q2"), range: "Avr – Jun", months: [4, 5, 6] },
-      { label: t("periods.q3"), range: "Jul – Sep", months: [7, 8, 9] },
-      { label: t("periods.q4"), range: "Oct – Déc", months: [10, 11, 12] },
-    ],
-    semestre: [
-      { label: t("periods.s1"), range: "Jan – Jun", months: [1, 2, 3, 4, 5, 6] },
-      { label: t("periods.s2"), range: "Jul – Déc", months: [7, 8, 9, 10, 11, 12] },
-    ],
-  }), [MOIS, t]);
-
-  const PERIOD_TABS: { value: PeriodType; label: string }[] = [
-    { value: "mois", label: t("periods.month") },
-    { value: "trimestre", label: t("periods.quarter") },
-    { value: "semestre", label: t("periods.semester") },
-    { value: "annee", label: t("periods.fullYear") },
-    { value: "custom", label: t("periods.custom") },
-  ];
+  const [category, setCategory] = useState<CategoryFilter>("all");
+  const [search, setSearch] = useState("");
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+  const [report, setReport] = useState<DeptSection[] | null>(null);
 
   const { data: years = [] } = useQuery({ queryKey: ["years"], queryFn: api.years.list });
   const { data: departments = [] } = useQuery({ queryKey: ["departments"], queryFn: api.departments.list });
   const { data: trainings = [] } = useQuery({ queryKey: ["trainings"], queryFn: api.trainings.list });
   const { data: assignments = [], isLoading } = useQuery({ queryKey: ["trainingAssignments"], queryFn: api.trainingAssignments.list });
+  const { data: histories = [] } = useQuery({ queryKey: ["trainingHistories"], queryFn: api.trainingHistories.list });
 
   const activeYearId = useMemo(() => {
     if (selectedYearId != null) return selectedYearId;
     const cur = new Date().getFullYear();
-    return (years.find(y => y.value === cur) ?? years[0])?.id ?? null;
+    return (years.find((y) => y.value === cur) ?? years[0])?.id ?? null;
   }, [selectedYearId, years]);
 
-  const trainingMap = useMemo(() => new Map(trainings.map(t => [t.id!, t])), [trainings]);
+  const activeYear = useMemo(() => years.find((y) => y.id === activeYearId), [years, activeYearId]);
+  const prevYear   = useMemo(() => years.find((y) => y.value === (activeYear?.value ?? 0) - 1), [years, activeYear]);
 
-  const baseAssignments = useMemo(() => {
-    return assignments.filter(a => {
+  const trainingMap = useMemo(() => new Map(trainings.map((tr) => [tr.id!, tr])), [trainings]);
+  const deptMap     = useMemo(() => new Map(departments.map((d) => [d.id!, d])), [departments]);
+
+  // participant count per assignment_id
+  const participantMap = useMemo(() => {
+    const map = new Map<number, number>();
+    for (const h of histories) {
+      map.set(h.assignment_id, (map.get(h.assignment_id) ?? 0) + 1);
+    }
+    return map;
+  }, [histories]);
+
+  // Current-year completed assignments
+  const currentAssignments = useMemo(() =>
+    assignments.filter((a) => {
       if (a.status !== "completed") return false;
       if (activeYearId != null && a.year_id !== activeYearId) return false;
-      if (category === "all") return true;
-      const t = trainingMap.get(a.training_id);
-      return t?.category === (category === "specific" ? "specific" : "common");
-    });
-  }, [assignments, activeYearId, category, trainingMap]);
+      if (category !== "all") {
+        const tr = trainingMap.get(a.training_id);
+        if (!tr || tr.category !== (category === "specific" ? "specific" : "common")) return false;
+      }
+      return true;
+    }),
+  [assignments, activeYearId, category, trainingMap]);
 
-  const toggleSection = (idx: number) => {
-    setExpandedSections(prev => {
+  const filteredAssignments = useMemo(() => {
+    const q = search.toLowerCase().trim();
+    if (!q) return currentAssignments;
+    return currentAssignments.filter((a) => {
+      const tr = trainingMap.get(a.training_id);
+      const d  = deptMap.get(a.department_id);
+      return tr?.title.toLowerCase().includes(q) || d?.name.toLowerCase().includes(q);
+    });
+  }, [currentAssignments, search, trainingMap, deptMap]);
+
+  // Group by department for the selection list
+  const byDept = useMemo(() => {
+    const map = new Map<number, TrainingAssignment[]>();
+    for (const a of filteredAssignments) {
+      if (!map.has(a.department_id)) map.set(a.department_id, []);
+      map.get(a.department_id)!.push(a);
+    }
+    return map;
+  }, [filteredAssignments]);
+
+  // N-1 assignments for comparison
+  const prevAssignments = useMemo(() =>
+    prevYear ? assignments.filter((a) => a.year_id === prevYear.id) : [],
+  [assignments, prevYear]);
+
+  // Check-all state against current filter
+  const allFilteredIds = useMemo(() => filteredAssignments.map((a) => a.id!), [filteredAssignments]);
+  const allChecked = allFilteredIds.length > 0 && allFilteredIds.every((id) => selectedIds.has(id));
+
+  function toggleAssignment(id: number) {
+    setSelectedIds((prev) => {
       const next = new Set(prev);
-      if (next.has(idx)) next.delete(idx); else next.add(idx);
+      next.has(id) ? next.delete(id) : next.add(id);
       return next;
     });
-  };
+  }
 
-  const switchPeriod = (p: PeriodType) => { setPeriod(p); setExpandedSections(new Set()); };
+  function toggleAll() {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (allChecked) allFilteredIds.forEach((id) => next.delete(id));
+      else allFilteredIds.forEach((id) => next.add(id));
+      return next;
+    });
+  }
 
-  const CATEGORY_TABS: { value: CategoryFilter; label: string; color: string; bg: string }[] = [
-    { value: "all", label: t("categories.all"), color: T.primary, bg: T.elevated },
-    { value: "specific", label: t("categories.specific"), color: "var(--accent-crimson)", bg: "var(--primary-soft)" },
-    { value: "common", label: t("categories.common"), color: "var(--color-warn)", bg: "var(--color-warn-soft)" },
-  ];
+  function toggleDept(deptId: number) {
+    const deptIds = (byDept.get(deptId) ?? []).map((a) => a.id!);
+    const allCheckedDept = deptIds.every((id) => selectedIds.has(id));
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (allCheckedDept) deptIds.forEach((id) => next.delete(id));
+      else deptIds.forEach((id) => next.add(id));
+      return next;
+    });
+  }
+
+  function generateReport() {
+    const selected = currentAssignments.filter((a) => selectedIds.has(a.id!));
+
+    // Build N-1 lookup: "training_id:department_id" → assignment
+    const prevLookup = new Map<string, TrainingAssignment>();
+    for (const a of prevAssignments) {
+      prevLookup.set(`${a.training_id}:${a.department_id}`, a);
+    }
+
+    // Build dept sections
+    const sectionMap = new Map<number, ReportRow[]>();
+    for (const a of selected) {
+      const tr   = trainingMap.get(a.training_id);
+      const dept = deptMap.get(a.department_id);
+      if (!tr || !dept) continue;
+      const prevA = prevLookup.get(`${a.training_id}:${a.department_id}`);
+      const row: ReportRow = {
+        assignment: a,
+        trainingTitle: tr.title,
+        trainingCategory: tr.category,
+        trainingInternal: tr.is_internal,
+        department: dept,
+        participants: participantMap.get(a.id!) ?? 0,
+        prevAssignment: prevA,
+        prevParticipants: prevA ? (participantMap.get(prevA.id!) ?? 0) : undefined,
+      };
+      if (!sectionMap.has(a.department_id)) sectionMap.set(a.department_id, []);
+      sectionMap.get(a.department_id)!.push(row);
+    }
+
+    const sections: DeptSection[] = departments
+      .filter((d) => sectionMap.has(d.id!))
+      .map((d) => ({ department: d, rows: sectionMap.get(d.id!)! }));
+
+    setReport(sections);
+    setPhase("report");
+  }
+
+  // ─── Configure phase ────────────────────────────────────────────────────────
+
+  if (phase === "configure") {
+    const selectedCount = currentAssignments.filter((a) => selectedIds.has(a.id!)).length;
+    const selectedDepts = new Set(
+      currentAssignments.filter((a) => selectedIds.has(a.id!)).map((a) => a.department_id),
+    ).size;
+
+    return (
+      <PageWrapper locked={true}>
+        <Stack gap={40} className="flex-1 overflow-hidden">
+          <header className="flex-none">
+            <Heading level={1}>
+              {t("title")} <span className="text-[var(--accent-crimson)]">{t("subtitle")}</span>
+            </Heading>
+          </header>
+
+          <div className="flex flex-col lg:flex-row gap-8 flex-1 overflow-hidden">
+
+            {/* ── Primary: assignment selector ─────────────────────────── */}
+            <div className="w-full lg:flex-[14] h-full overflow-y-auto pr-4 custom-scrollbar">
+              <Stack gap={16}>
+
+                {/* Filter bar */}
+                <Card variant="normal">
+                  <Card.Content>
+                    <div className="flex flex-wrap items-end gap-4">
+                      <FormGroup label={t("generate.yearLabel")}>
+                        <Select
+                          value={activeYearId ?? ""}
+                          onChange={(val) => setSelectedYearId(Number(val))}
+                          options={years.map((y) => ({ value: y.id!, label: String(y.value) }))}
+                        />
+                      </FormGroup>
+
+                      <FormGroup label="Type">
+                        <div className="flex gap-2 h-[var(--h-unit)] items-center">
+                          {(["all", "specific", "common"] as CategoryFilter[]).map((c) => (
+                            <button
+                              key={c}
+                              onClick={() => setCategory(c)}
+                              className={`px-3 py-1.5 rounded-[var(--radius-button)] text-[11px] font-bold uppercase tracking-widest border transition-all duration-200 ${
+                                category === c
+                                  ? "bg-[var(--bg-elevated)] border-[var(--accent-crimson)] text-[var(--accent-crimson)]"
+                                  : "border-[var(--border)] text-[var(--text-muted)] hover:border-[var(--text-muted)]"
+                              }`}
+                            >
+                              {t(`categories.${c}`)}
+                            </button>
+                          ))}
+                        </div>
+                      </FormGroup>
+
+                      <div className="flex-1 min-w-[220px]">
+                        <FormGroup label={t("generate.searchLabel")}>
+                          <div className="relative">
+                            <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none" />
+                            <Input
+                              value={search}
+                              onChange={(e) => setSearch(e.target.value)}
+                              placeholder={t("generate.searchLabel")}
+                              className="pl-8"
+                            />
+                          </div>
+                        </FormGroup>
+                      </div>
+                    </div>
+                  </Card.Content>
+                </Card>
+
+                {/* Selection toolbar */}
+                <div className="flex items-center justify-between px-1">
+                  <Text variant="muted" className="text-[11px] font-mono">
+                    {selectedCount} {t("generate.selected")} / {filteredAssignments.length}
+                  </Text>
+                  <Button variant="secondary" size="sm" onClick={toggleAll} disabled={filteredAssignments.length === 0}>
+                    {allChecked ? t("generate.clearAll") : t("generate.selectAll")}
+                  </Button>
+                </div>
+
+                {/* Assignment list */}
+                {isLoading ? (
+                  <Card variant="normal" className="p-12 flex items-center justify-center gap-3">
+                    <Loader2 size={20} className="animate-spin text-[var(--accent-crimson)]" />
+                    <Text variant="muted">{t("labels.loadingData")}</Text>
+                  </Card>
+                ) : filteredAssignments.length === 0 ? (
+                  <Card variant="normal" className="p-12 text-center">
+                    <Text variant="muted" className="italic">{t("generate.noAssignments")}</Text>
+                  </Card>
+                ) : (
+                  <Stack gap={20}>
+                    {departments.filter((d) => byDept.has(d.id!)).map((dept) => {
+                      const deptList = byDept.get(dept.id!)!;
+                      const allDeptChecked = deptList.every((a) => selectedIds.has(a.id!));
+
+                      return (
+                        <Stack key={dept.id} gap={6}>
+                          {/* Dept header */}
+                          <div className="flex items-center gap-3 px-1">
+                            <Building2 size={12} className="text-[var(--text-muted)]" />
+                            <Text variant="small" weight={700} className="opacity-50 tracking-[0.12em] uppercase">
+                              {dept.name}
+                            </Text>
+                            <Badge variant="default" className="w-fit px-2 h-5 text-[10px]">
+                              {deptList.length}
+                            </Badge>
+                            <button
+                              onClick={() => toggleDept(dept.id!)}
+                              className="ml-auto text-[10px] font-bold text-[var(--text-muted)] hover:text-[var(--accent-crimson)] transition-colors cursor-pointer"
+                            >
+                              {allDeptChecked ? t("generate.clearAll") : t("generate.selectAll")}
+                            </button>
+                          </div>
+
+                          {/* Assignment chips */}
+                          {deptList.map((a) => {
+                            const tr      = trainingMap.get(a.training_id);
+                            const checked = selectedIds.has(a.id!);
+                            if (!tr) return null;
+
+                            return (
+                              <button
+                                key={a.id}
+                                onClick={() => toggleAssignment(a.id!)}
+                                className={`flex items-center gap-4 p-4 rounded-[var(--radius-main)] border text-left w-full transition-all duration-150 ${
+                                  checked
+                                    ? "bg-[var(--accent-crimson)]/5 border-[var(--accent-crimson)]/30"
+                                    : "bg-[var(--bg-elevated)] border-[var(--border)] hover:bg-[var(--bg-hover)]"
+                                }`}
+                              >
+                                {/* Checkbox */}
+                                <div className={`w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-all duration-150 ${
+                                  checked
+                                    ? "bg-[var(--accent-crimson)] border-[var(--accent-crimson)]"
+                                    : "border-[var(--border)] bg-transparent"
+                                }`}>
+                                  {checked && <Check size={12} className="text-white" strokeWidth={3} />}
+                                </div>
+
+                                {/* Icon */}
+                                <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                                  tr.category === "specific"
+                                    ? "bg-[var(--primary-soft)] text-[var(--accent-crimson)]"
+                                    : "bg-[var(--color-ok-soft)] text-[var(--color-ok)]"
+                                }`}>
+                                  <GraduationCap size={16} />
+                                </div>
+
+                                {/* Info */}
+                                <div className="flex-1 min-w-0">
+                                  <Text weight={600} className="truncate leading-tight">{tr.title}</Text>
+                                  <Text variant="muted" className="text-[10px]">
+                                    {a.duration_days}j · {tr.is_internal ? t("labels.internal") : t("labels.external")}
+                                  </Text>
+                                </div>
+
+                                {/* Category badge */}
+                                <Badge
+                                  variant={tr.category === "specific" ? "destructive" : "default"}
+                                  className="text-[9px] px-1.5 shrink-0"
+                                >
+                                  {t(`categories.${tr.category}`)}
+                                </Badge>
+                              </button>
+                            );
+                          })}
+                        </Stack>
+                      );
+                    })}
+                  </Stack>
+                )}
+              </Stack>
+            </div>
+
+            {/* ── Secondary: summary + generate ────────────────────────── */}
+            <div className="w-full lg:flex-[5] h-full overflow-y-auto pr-2 custom-scrollbar">
+              <Stack gap={16}>
+                <Card variant="normal">
+                  <div className="p-5 border-b border-[var(--border)]">
+                    <Heading level={3}>{t("generate.summaryTitle")}</Heading>
+                  </div>
+                  <div className="p-5">
+                    <Stack gap={14}>
+                      <MetaRow label={t("generate.yearLabel")}>
+                        <Text weight={700} className="font-mono">{activeYear?.value ?? "—"}</Text>
+                      </MetaRow>
+                      <MetaRow label={t("generate.prevYearLabel")}>
+                        <Text weight={700} className="font-mono text-[var(--text-muted)]">
+                          {prevYear?.value ?? t("generate.noPrevYear")}
+                        </Text>
+                      </MetaRow>
+                      <div className="h-px bg-[var(--border)]" />
+                      <MetaRow label={t("generate.selectedCount")}>
+                        <span className="font-mono font-bold text-2xl text-[var(--accent-crimson)]">
+                          {selectedCount}
+                        </span>
+                      </MetaRow>
+                      <MetaRow label={t("generate.deptCount")}>
+                        <Text weight={700} className="font-mono">{selectedDepts}</Text>
+                      </MetaRow>
+                    </Stack>
+                  </div>
+                </Card>
+
+                <Button
+                  variant="primary"
+                  className="w-full"
+                  disabled={selectedCount === 0}
+                  onClick={generateReport}
+                  leftIcon={<BarChart2 size={15} />}
+                >
+                  {t("generate.generateBtn")} ({selectedCount})
+                </Button>
+
+                {prevYear == null && years.length > 0 && (
+                  <div className="px-4 py-3 rounded-[var(--radius-main)] bg-[var(--color-warn-soft)] border border-[var(--color-warn)]/30">
+                    <Text variant="small" className="text-[var(--color-warn)] leading-snug">
+                      {t("generate.noPrevYearWarn")}
+                    </Text>
+                  </div>
+                )}
+              </Stack>
+            </div>
+
+          </div>
+        </Stack>
+      </PageWrapper>
+    );
+  }
+
+  // ─── Report phase ───────────────────────────────────────────────────────────
+
+  const totalAssignments = report!.reduce((s, d) => s + d.rows.length, 0);
+  const totalPart        = report!.reduce((s, d) => s + d.rows.reduce((ss, r) => ss + r.participants, 0), 0);
+  const totalEst         = report!.reduce((s, d) => s + d.rows.reduce((ss, r) => ss + (r.assignment.budget_override ?? 0), 0), 0);
+  const totalReal        = report!.reduce((s, d) => s + d.rows.reduce((ss, r) => ss + (r.assignment.realized_budget ?? 0), 0), 0);
 
   return (
     <PageWrapper locked={true}>
       <Stack gap={40} className="flex-1 overflow-hidden">
+
+        {/* Header */}
         <header className="flex-none">
-          <Heading level={1}>
-            {t("title")} <span className="text-[var(--accent-crimson)]">{t("subtitle")}</span>
-          </Heading>
+          <div className="mb-3">
+            <button
+              onClick={() => setPhase("configure")}
+              className="flex items-center gap-1.5 text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors text-[12px] font-bold cursor-pointer"
+            >
+              <ChevronLeft size={14} /> {t("report.backLabel")}
+            </button>
+          </div>
+          <div className="flex items-center justify-between gap-4">
+            <Heading level={1}>
+              {t("report.title")} <span className="text-[var(--accent-crimson)]">{activeYear?.value}</span>
+            </Heading>
+            <Button
+              variant="primary"
+              leftIcon={<Download size={14} />}
+              onClick={() => buildPdf(report!, activeYear?.value, language, t)}
+            >
+              {t("report.downloadPdf")}
+            </Button>
+          </div>
         </header>
 
+        {/* Content */}
         <div className="flex-1 overflow-y-auto pr-4 custom-scrollbar">
           <Stack gap={24}>
-            <Card variant="normal">
-              <Card.Content>
-                <div className="flex items-center gap-6 flex-wrap">
-                  <div className="flex bg-[var(--bg-elevated)] p-1 rounded-[14px] border border-[var(--border)] gap-1">
-                    {PERIOD_TABS.map(tab => (
-                      <button 
-                        key={tab.value} 
-                        onClick={() => switchPeriod(tab.value)}
-                        className={`
-                          px-4 py-1.5 rounded-xl text-[11px] font-bold uppercase tracking-widest transition-all duration-200
-                          ${period === tab.value ? 'bg-[var(--accent-crimson)] text-white' : 'text-[var(--text-muted)] hover:bg-[var(--bg-hover)]'}
-                        `}
-                      >
-                        {tab.label}
-                      </button>
-                    ))}
-                  </div>
 
-                  <div className="flex items-center gap-3">
-                    <Calendar size={14} className="text-[var(--text-muted)]" />
-                    <Select 
-                      value={activeYearId ?? ""} 
-                      onChange={(val) => setSelectedYearId(Number(val))}
-                      className="min-w-[120px]"
-                      options={years.map(y => ({ value: y.id, label: String(y.value) }))}
-                    />
-                  </div>
-
-                  {period === "custom" && (
-                    <div className="flex items-center gap-3 px-4 py-2 bg-[var(--bg-elevated)] rounded-xl border border-[var(--border)]">
-                      <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase">{t("periods.from")}</span>
-                      <Select 
-                        value={fromMonth} 
-                        onChange={(val) => setFromMonth(Number(val))}
-                        className="min-w-[130px]"
-                        options={MOIS.map((m, i) => ({ value: i + 1, label: m }))}
-                      />
-                      <ChevronRight size={14} className="text-[var(--text-muted)]" />
-                      <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase">{t("periods.to")}</span>
-                      <Select 
-                        value={toMonth} 
-                        onChange={(val) => setToMonth(Number(val))}
-                        className="min-w-[130px]"
-                        options={MOIS.map((m, i) => ({ value: i + 1, label: m }))
-                          .filter(o => o.value >= fromMonth)}
-                      />
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-4 mt-6 pt-6 border-t border-[var(--border)]">
-                  <Text variant="small">Type</Text>
-                  <div className="flex gap-2">
-                    {CATEGORY_TABS.map(tab => (
-                      <button 
-                        key={tab.value} 
-                        onClick={() => setCategory(tab.value)}
-                        className={`
-                          px-4 py-1.5 rounded-xl text-[11px] font-bold uppercase tracking-widest transition-all duration-200 border
-                          ${category === tab.value 
-                            ? 'bg-[var(--bg-elevated)] border-[var(--accent-crimson)] text-[var(--accent-crimson)]' 
-                            : 'border-[var(--border)] text-[var(--text-muted)] hover:border-[var(--text-muted)]'}
-                        `}
-                      >
-                        {tab.label}
-                        {category === tab.value && (
-                          <span className="ml-2 opacity-60">({baseAssignments.length})</span>
-                        )}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </Card.Content>
-            </Card>
-
-            {!isLoading && <StatBar assignments={baseAssignments} />}
-
-            {isLoading ? (
-              <Card variant="normal" className="p-10 text-center">
-                <Text variant="muted">{t("labels.loadingData")}</Text>
-              </Card>
-            ) : period === "annee" || period === "custom" ? (
-              <FlatView
-                assignments={baseAssignments}
-                departments={departments}
-                trainingMap={trainingMap}
-                fromMonth={period === "custom" ? fromMonth : undefined}
-                toMonth={period === "custom" ? toMonth : undefined}
-                mois={MOIS}
+            {/* Stats */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <StatTile
+                label={t("report.totalAssignments")}
+                value={String(totalAssignments)}
+                accent="var(--accent-crimson)"
               />
-            ) : (
-              <Stack gap={12}>
-                {GROUPINGS[period]?.map((group, idx) => {
-                  const groupAssignments = baseAssignments.filter(a => assignmentInMonths(a, group.months));
-                  return (
-                    <AccordionSection
-                      key={idx}
-                      group={group}
-                      assignments={groupAssignments}
-                      departments={departments}
-                      trainingMap={trainingMap}
-                      isExpanded={expandedSections.has(idx)}
-                      onToggle={() => toggleSection(idx)}
-                      mois={MOIS}
-                    />
-                  );
-                })}
-              </Stack>
-            )}
+              <StatTile label={t("report.totalParticipants")} value={String(totalPart)} />
+              <StatTile
+                label={t("stats.totalEstimatedBudget")}
+                value={totalEst > 0 ? fmtDA(totalEst, language) : "—"}
+              />
+              <StatTile
+                label={t("stats.totalRealizedBudget")}
+                value={totalReal > 0 ? fmtDA(totalReal, language) : "—"}
+                accent="var(--color-ok)"
+              />
+            </div>
+
+            {/* Department sections */}
+            {report!.map((section) => {
+              const deptPart   = section.rows.reduce((s, r) => s + r.participants, 0);
+              const deptPartN1 = section.rows.reduce((s, r) => s + (r.prevParticipants ?? 0), 0);
+              const deptReal   = section.rows.reduce((s, r) => s + (r.assignment.realized_budget ?? 0), 0);
+
+              return (
+                <Stack key={section.department.id} gap={12}>
+                  {/* Dept header */}
+                  <div className="flex items-center justify-between gap-4 flex-wrap">
+                    <div className="flex items-center gap-3">
+                      <Building2 size={14} className="text-[var(--text-muted)]" />
+                      <Heading level={4} className="uppercase tracking-widest text-[11px] text-[var(--text-secondary)]">
+                        {section.department.name}
+                      </Heading>
+                      <Badge variant="default" className="w-fit px-2 h-5 text-[10px]">
+                        {section.rows.length}
+                      </Badge>
+                    </div>
+                    <div className="flex gap-6">
+                      <div className="flex gap-2 items-baseline">
+                        <Text variant="small">{t("report.deptParticipants")}</Text>
+                        <Text weight={700} className="font-mono">{deptPart}</Text>
+                        {deptPartN1 > 0 && (
+                          <>
+                            <Delta curr={deptPart} prev={deptPartN1} />
+                            <Text variant="muted" className="text-[10px] font-mono">
+                              {t("report.vsLastYear")}: {deptPartN1}
+                            </Text>
+                          </>
+                        )}
+                      </div>
+                      {deptReal > 0 && (
+                        <div className="flex gap-2 items-baseline">
+                          <Text variant="small">{t("stats.realized")}</Text>
+                          <Text weight={700} className="font-mono text-[var(--accent-crimson)]">
+                            {fmtDA(deptReal, language)}
+                          </Text>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Training rows */}
+                  <div className="flex flex-col gap-3 pl-6 border-l border-[var(--border)]">
+                    {section.rows.map((row) => (
+                      <ReportRowComp key={row.assignment.id} row={row} />
+                    ))}
+                  </div>
+                </Stack>
+              );
+            })}
+
           </Stack>
         </div>
       </Stack>

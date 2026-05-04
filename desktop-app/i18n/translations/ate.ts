@@ -130,6 +130,10 @@ export const ATE_EN = {
     employee: "Employee",
     none: "None",
     noAttendance: "No attendance records for this session.",
+    ateRoster: "ATE Roster",
+    selectAll: "Select All",
+    deselectAll: "Deselect All",
+    addAttendee: "Add Attendee",
   },
 
   // Messages & Dialogs
@@ -148,7 +152,9 @@ export const ATE_EN = {
     selectInstructor: "Select instructor...",
     chooseProgram: "Choose a program...",
     loadingProfile: "Loading profile...",
-    errorSaving: "Error while saving."
+    errorSaving: "Error while saving.",
+    selectEmployee: "Select an employee...",
+    noAtes: "No ATE technicians found."
   },
 
   // Time
@@ -290,6 +296,10 @@ export const ATE_FR = {
     employee: "Agent",
     none: "Aucun",
     noAttendance: "Aucune présence enregistrée pour cette session.",
+    ateRoster: "Liste ATE",
+    selectAll: "Tout sélectionner",
+    deselectAll: "Tout déselectionner",
+    addAttendee: "Ajouter un Agent",
   },
 
   // Messages & Dialogs
@@ -308,7 +318,9 @@ export const ATE_FR = {
     selectInstructor: "Sélectionner un formateur...",
     chooseProgram: "Choisir un programme...",
     loadingProfile: "Chargement du profil...",
-    errorSaving: "Erreur lors de la sauvegarde."
+    errorSaving: "Erreur lors de la sauvegarde.",
+    selectEmployee: "Sélectionner un agent...",
+    noAtes: "Aucun technicien ATE trouvé."
   },
 
   // Time

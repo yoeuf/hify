@@ -32,15 +32,23 @@ export function createApiClient(config: ApiClientConfig) {
 
   async function request<T>(path: string, options?: RequestInit): Promise<T> {
     const token = config.getToken?.();
+    const isFormData = options?.body instanceof FormData;
+    
+    // We pass any custom headers provided in options, but apply our auth token.
+    // If it's not FormData, we default to application/json unless explicitly overridden.
+    const customHeaders = (options?.headers as Record<string, string>) || {};
     const headers: Record<string, string> = {
-      "Content-Type": "application/json",
+      ...(!isFormData && { "Content-Type": "application/json" }),
+      ...customHeaders,
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     };
 
     const res = await fetch(`${baseUrl}${path}`, { ...options, headers });
     if (!res.ok) {
-      if (res.status === 204) return {} as T;
       throw new Error(`API error: ${res.status} ${res.statusText}`);
+    }
+    if (res.status === 204 || res.headers.get("content-length") === "0") {
+      return {} as T;
     }
     return res.json() as Promise<T>;
   }
@@ -88,7 +96,20 @@ export function createApiClient(config: ApiClientConfig) {
     seedAteProgress: () => request<{ seeded: number }>("/api/program-progress/seed-ate", { method: "POST" }),
     sessions: createCrud<Session>("sessions"),
     sessionAttendances: createCrud<SessionAttendance>("session-attendances"),
-    sessionProofs: createCrud<SessionProof>("session-proofs"),
+    sessionProofs: {
+      ...createCrud<SessionProof>("session-proofs"),
+      upload: (sessionId: number, file: File) => {
+        const formData = new FormData();
+        formData.append("session_id", sessionId.toString());
+        formData.append("file", file);
+        return request<SessionProof>("/api/session-proofs/upload", {
+          method: "POST",
+          body: formData,
+          // Do not set Content-Type header, let the browser set it with boundary
+          headers: config.getToken?.() ? { Authorization: `Bearer ${config.getToken()}` } : {},
+        });
+      },
+    },
     teachers: createCrud<Teacher>("teachers"),
     teacherPrograms: createCrud<TeacherProgram>("teacher-programs"),
     systemLogs: createCrud<SystemLog>("system-logs"),

@@ -1,5 +1,6 @@
 use axum::{routing::{get, post, put, delete}, Router};
 use tower_http::cors::{Any, CorsLayer};
+use tower_http::services::ServeDir;
 use tower_http::trace::TraceLayer;
 use sqlx::SqlitePool;
 
@@ -99,6 +100,7 @@ fn write_routes() -> Router<AppState> {
         .route("/api/program-progress/:id",            put(handlers::recurring::update_program_progress))
         .route("/api/program-progress/:id",            delete(handlers::recurring::delete_program_progress))
         .route("/api/session-proofs",                  post(handlers::recurring::create_session_proof))
+        .route("/api/session-proofs/upload",           post(handlers::recurring::upload_session_proof))
         .route("/api/session-proofs/:id",              put(handlers::recurring::update_session_proof))
         .route("/api/session-proofs/:id",              delete(handlers::recurring::delete_session_proof))
         .route("/api/sessions",                        post(handlers::recurring::create_session))
@@ -148,6 +150,7 @@ pub fn create_admin_router(state: AppState) -> Router {
 
     read_routes()
         .merge(write_routes())
+        .nest_service("/uploads", ServeDir::new("uploads"))
         .layer(cors)
         .layer(TraceLayer::new_for_http())
         .with_state(state)

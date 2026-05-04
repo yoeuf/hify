@@ -1,43 +1,13 @@
 export const REPORTS_EN = {
-  title: "Monitoring and",
+  title: "Training",
   subtitle: "Reports",
-  
-  // Periods
-  periods: {
-    month: "Month",
-    quarter: "Quarter",
-    semester: "Semester",
-    fullYear: "Full Year",
-    custom: "Period",
-    january: "January",
-    february: "February",
-    march: "March",
-    april: "April",
-    may: "May",
-    june: "June",
-    august: "August",
-    september: "September",
-    october: "October",
-    november: "November",
-    december: "December",
-    q1: "1st Quarter",
-    q2: "2nd Quarter",
-    q3: "3rd Quarter",
-    q4: "4th Quarter",
-    s1: "1st Semester",
-    s2: "2nd Semester",
-    from: "From",
-    to: "To"
-  },
 
-  // Categories
   categories: {
     all: "All",
     specific: "Specific",
-    common: "Common"
+    common: "Common",
   },
 
-  // Stats
   stats: {
     completedTrainings: "Completed Trainings",
     totalEstimatedBudget: "Total Estimated Budget",
@@ -45,10 +15,9 @@ export const REPORTS_EN = {
     globalVariance: "Global Variance",
     estimated: "Estimated",
     realized: "Realized",
-    variance: "Variance"
+    variance: "Variance",
   },
 
-  // Labels
   labels: {
     stageFees: "Stage Fees",
     missionFees: "Mission Fees",
@@ -59,51 +28,73 @@ export const REPORTS_EN = {
     external: "External",
     formations: "formations",
     notPlanned: "Not planned",
-    loadingData: "Loading data...",
-    noDataPeriod: "No completed training for this period."
-  }
+    loadingData: "Loading data…",
+    noDataPeriod: "No completed training for this period.",
+    da: "DA",
+  },
+
+  generate: {
+    yearLabel: "Year",
+    prevYearLabel: "N-1 year",
+    searchLabel: "Search training or department…",
+    selectAll: "Select all",
+    clearAll: "Clear",
+    selected: "selected",
+    selectedCount: "Selected assignments",
+    generateBtn: "Generate Report",
+    summaryTitle: "Report summary",
+    noPrevYear: "N/A",
+    noPrevYearWarn: "No previous year found — N vs N-1 comparisons will be unavailable.",
+    noAssignments: "No completed assignments match the current filters.",
+    deptCount: "Departments",
+  },
+
+  report: {
+    title: "Report",
+    backLabel: "New report",
+    downloadPdf: "Download PDF",
+    participants: "Participants",
+    noLastYear: "No N-1",
+    new: "New",
+    totalAssignments: "Trainings",
+    totalParticipants: "Participants",
+    deptParticipants: "Participants",
+    vsLastYear: "vs N-1",
+    pdfTitle: "Training Report",
+    pdfGenerated: "Generated on",
+    pdfYear: "Year",
+    pdfSummary: "Summary",
+    pdfMetric: "Metric",
+    pdfTrainings: "Trainings",
+    pdfParticipants: "Participants",
+    pdfEstBudget: "Estimated budget",
+    pdfRealBudget: "Realized budget",
+    pdfTraining: "Training",
+    pdfCat: "Cat.",
+    pdfDuration: "Duration",
+    pdfPartN: "Part. N",
+    pdfPartN1: "Part. N-1",
+    pdfDeltaPart: "Δ Part.",
+    pdfBudgetEst: "Est. Budget",
+    pdfRealN: "Realized N",
+    pdfRealN1: "Realized N-1",
+    pdfDeltaBudget: "Δ Budget",
+    pdfNew: "New",
+    pdfSp: "Sp.",
+    pdfCom: "Com.",
+  },
 };
 
 export const REPORTS_FR = {
-  title: "Suivi et",
-  subtitle: "Rapports",
+  title: "Rapport de",
+  subtitle: "Formations",
 
-  // Periods
-  periods: {
-    month: "Mois",
-    quarter: "Trimestre",
-    semester: "Semestre",
-    fullYear: "Année entière",
-    custom: "Période",
-    january: "Janvier",
-    february: "Février",
-    march: "Mars",
-    april: "Avril",
-    may: "Mai",
-    june: "Juin",
-    august: "Août",
-    september: "Septembre",
-    october: "Octobre",
-    november: "Novembre",
-    december: "Décembre",
-    q1: "1er Trimestre",
-    q2: "2ème Trimestre",
-    q3: "3ème Trimestre",
-    q4: "4ème Trimestre",
-    s1: "1er Semestre",
-    s2: "2ème Semestre",
-    from: "De",
-    to: "À"
-  },
-
-  // Categories
   categories: {
     all: "Toutes",
     specific: "Spécifique",
-    common: "Commune"
+    common: "Commune",
   },
 
-  // Stats
   stats: {
     completedTrainings: "Formations terminées",
     totalEstimatedBudget: "Budget estimé total",
@@ -111,10 +102,9 @@ export const REPORTS_FR = {
     globalVariance: "Écart global",
     estimated: "Estimé",
     realized: "Réalisé",
-    variance: "Écart"
+    variance: "Écart",
   },
 
-  // Labels
   labels: {
     stageFees: "Frais de stage",
     missionFees: "Frais de mission",
@@ -125,7 +115,59 @@ export const REPORTS_FR = {
     external: "Externe",
     formations: "formations",
     notPlanned: "Non planifié",
-    loadingData: "Chargement des données...",
-    noDataPeriod: "Aucune formation terminée pour cette période."
-  }
+    loadingData: "Chargement des données…",
+    noDataPeriod: "Aucune formation terminée pour cette période.",
+    da: "DA",
+  },
+
+  generate: {
+    yearLabel: "Année",
+    prevYearLabel: "Année N-1",
+    searchLabel: "Rechercher formation ou département…",
+    selectAll: "Tout sélectionner",
+    clearAll: "Effacer",
+    selected: "sélectionnées",
+    selectedCount: "Assignments sélectionnés",
+    generateBtn: "Générer le rapport",
+    summaryTitle: "Résumé du rapport",
+    noPrevYear: "N/D",
+    noPrevYearWarn: "Aucune année précédente trouvée — les comparaisons N vs N-1 ne seront pas disponibles.",
+    noAssignments: "Aucune formation terminée ne correspond aux filtres actuels.",
+    deptCount: "Départements",
+  },
+
+  report: {
+    title: "Rapport",
+    backLabel: "Nouveau rapport",
+    downloadPdf: "Télécharger PDF",
+    participants: "Participants",
+    noLastYear: "Pas de N-1",
+    new: "Nouveau",
+    totalAssignments: "Formations",
+    totalParticipants: "Participants",
+    deptParticipants: "Participants",
+    vsLastYear: "vs N-1",
+    pdfTitle: "Rapport de Formation",
+    pdfGenerated: "Généré le",
+    pdfYear: "Année",
+    pdfSummary: "Résumé",
+    pdfMetric: "Métrique",
+    pdfTrainings: "Formations",
+    pdfParticipants: "Participants",
+    pdfEstBudget: "Budget estimé",
+    pdfRealBudget: "Budget réalisé",
+    pdfTraining: "Formation",
+    pdfCat: "Cat.",
+    pdfDuration: "Durée",
+    pdfPartN: "Part. N",
+    pdfPartN1: "Part. N-1",
+    pdfDeltaPart: "Δ Part.",
+    pdfBudgetEst: "Budget Est.",
+    pdfRealN: "Réalisé N",
+    pdfRealN1: "Réalisé N-1",
+    pdfDeltaBudget: "Δ Budget",
+    pdfNew: "Nouveau",
+    pdfSp: "Sp.",
+    pdfCom: "Com.",
+  },
 };

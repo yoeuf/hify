@@ -38,11 +38,14 @@ const HOME: TreeNode = {
 };
 
 const BASE_GROUP_MAIN: TreeNode[] = [
-  { id: "budget",      label: "Budget",      icon: Wallet,          path: "/budget"      },
-  { id: "departments", label: "Departments", icon: Building2,       path: "/departments", children: [] },
-  { id: "employees",   label: "Employees",   icon: Users,           path: "/employees"   },
-//  { id: "reports",     label: "Reports",     icon: FileText,        path: "/reports"     },
-  { id: "realisation",  label: "Realisation",   icon: CheckSquare,   path: "/realisation"   },
+  { id: "budget",      label: "Budget",      icon: Wallet,    path: "/budget"      },
+  { id: "departments", label: "Departments", icon: Building2, path: "/departments", children: [] },
+  { id: "employees",   label: "Employees",   icon: Users,     path: "/employees"   },
+];
+
+const GROUP_REPORTS: TreeNode[] = [
+  { id: "realisation", label: "Realisation", icon: CheckSquare, path: "/realisation" },
+  { id: "reports",     label: "Reports",     icon: FileText,    path: "/reports"     },
 ];
 
 const GROUP_TOOLS: TreeNode[] = [
@@ -103,7 +106,7 @@ const Layout: React.FC = () => {
 
   // Full tree for breadcrumb walking
   const fullNav = useMemo<TreeNode[]>(
-    () => [HOME, ...(groupMain || []), ...GROUP_TOOLS, ...SETTINGS_TAB],
+    () => [HOME, ...(groupMain || []), ...GROUP_REPORTS, ...GROUP_TOOLS, ...SETTINGS_TAB],
     [groupMain]
   );
 
@@ -128,6 +131,7 @@ const Layout: React.FC = () => {
       <FloatingNav
         homeTab={HOME}
         groupMain={groupMain || []}
+        groupReports={GROUP_REPORTS}
         groupTools={GROUP_TOOLS || []}
         settingsTab={SETTINGS_TAB || []}
         activePath={location.pathname}
