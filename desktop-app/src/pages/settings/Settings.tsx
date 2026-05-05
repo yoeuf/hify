@@ -4,7 +4,7 @@ import {
   AlertTriangle, Trash2, Loader2, Check, X,
   LayoutDashboard, Clapperboard, RefreshCw,
   Globe, ChevronRight, Server, Wallet, Languages,
-  Download, Upload, LogIn,
+  Download, Upload, LogIn, ScrollText,
 } from "lucide-react";
 import { PageWrapper } from "../../components/layout/PageWrapper";
 import { Stack } from "../../components/layout/Stack";
@@ -265,7 +265,6 @@ export default function SettingsPage() {
                   }
                 />
                 <SettingRow
-                  noBorder
                   icon={<Wallet size={16} />}
                   label={t("budgetProfiles")}
                   description={t("budgetProfilesDesc")}
@@ -277,6 +276,22 @@ export default function SettingsPage() {
                       onClick={() => navigate("/settings/budget-profiles")}
                     >
                       {t("configure")}
+                    </Button>
+                  }
+                />
+                <SettingRow
+                  noBorder
+                  icon={<ScrollText size={16} />}
+                  label="System Logs"
+                  description="Audit trail of all create, update and delete operations across every entity."
+                  action={
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      rightIcon={<ChevronRight size={14} />}
+                      onClick={() => navigate("/settings/logs")}
+                    >
+                      View
                     </Button>
                   }
                 />

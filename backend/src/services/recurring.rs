@@ -1,5 +1,7 @@
 use sqlx::SqlitePool;
-use crate::db::models::{RecurringProgram, ProgramProgress, Session, SessionAttendance, SessionProof, Teacher, TeacherProgram};
+use serde_json::json;
+use crate::db::models::{RecurringProgram, ProgramProgress, Session, SessionAttendance, SessionProof, Teacher, TeacherProgram, LogType};
+use crate::services::system::write_log;
 use anyhow::{Result, anyhow};
 use chrono::{NaiveDate, Months, Utc};
 
@@ -14,18 +16,22 @@ pub async fn create_recurring_program(pool: &SqlitePool, rp: RecurringProgram) -
     let res = sqlx::query("INSERT INTO recurring_programs (name, target_group, hours, recurrence_months) VALUES (?, ?, ?, ?)")
         .bind(&rp.name).bind(&rp.target_group).bind(rp.hours).bind(rp.recurrence_months)
         .execute(pool).await?;
-    Ok(RecurringProgram { id: Some(res.last_insert_rowid()), ..rp })
+    let created = RecurringProgram { id: Some(res.last_insert_rowid()), ..rp };
+    write_log(pool, LogType::Audit, "RecurringProgram", created.id, "created", json!({"name": created.name})).await;
+    Ok(created)
 }
 pub async fn update_recurring_program(pool: &SqlitePool, id: i64, rp: RecurringProgram) -> Result<RecurringProgram> {
     sqlx::query("UPDATE recurring_programs SET name = ?, target_group = ?, hours = ?, recurrence_months = ? WHERE id = ?")
         .bind(&rp.name).bind(&rp.target_group).bind(rp.hours).bind(rp.recurrence_months).bind(id)
         .execute(pool).await?;
+    write_log(pool, LogType::Audit, "RecurringProgram", Some(id), "updated", json!({"name": rp.name})).await;
     Ok(RecurringProgram { id: Some(id), ..rp })
 }
 pub async fn delete_recurring_program(pool: &SqlitePool, id: i64) -> Result<()> {
     sqlx::query("DELETE FROM recurring_programs WHERE id = ?")
         .bind(id)
         .execute(pool).await?;
+    write_log(pool, LogType::Audit, "RecurringProgram", Some(id), "deleted", json!({})).await;
     Ok(())
 }
 
@@ -82,18 +88,22 @@ pub async fn create_session(pool: &SqlitePool, session: Session) -> Result<Sessi
     let res = sqlx::query("INSERT INTO sessions (program_id, teacher_id, date, duration_minutes, status, session_order) VALUES (?, ?, ?, ?, ?, ?)")
         .bind(session.program_id).bind(session.teacher_id).bind(&session.date).bind(session.duration_minutes).bind(&session.status).bind(session.session_order)
         .execute(pool).await?;
-    Ok(Session { id: Some(res.last_insert_rowid()), ..session })
+    let created = Session { id: Some(res.last_insert_rowid()), ..session };
+    write_log(pool, LogType::Audit, "Session", created.id, "created", json!({"program_id": created.program_id, "date": created.date})).await;
+    Ok(created)
 }
 pub async fn update_session(pool: &SqlitePool, id: i64, session: Session) -> Result<Session> {
     sqlx::query("UPDATE sessions SET program_id = ?, teacher_id = ?, date = ?, duration_minutes = ?, status = ?, session_order = ? WHERE id = ?")
         .bind(session.program_id).bind(session.teacher_id).bind(&session.date).bind(session.duration_minutes).bind(&session.status).bind(session.session_order).bind(id)
         .execute(pool).await?;
+    write_log(pool, LogType::Audit, "Session", Some(id), "updated", json!({"date": session.date, "status": format!("{:?}", session.status)})).await;
     Ok(Session { id: Some(id), ..session })
 }
 pub async fn delete_session(pool: &SqlitePool, id: i64) -> Result<()> {
     sqlx::query("DELETE FROM sessions WHERE id = ?")
         .bind(id)
         .execute(pool).await?;
+    write_log(pool, LogType::Audit, "Session", Some(id), "deleted", json!({})).await;
     Ok(())
 }
 
@@ -112,6 +122,8 @@ pub async fn create_session_attendance(pool: &SqlitePool, sa: SessionAttendance)
     if let Some(program_id) = program_id_of_session(pool, created.session_id).await? {
         recompute_employee_program(pool, created.employee_id, program_id).await?;
     }
+    write_log(pool, LogType::Attendance, "SessionAttendance", created.id, "created",
+        json!({"session_id": created.session_id, "employee_id": created.employee_id, "present": created.present})).await;
     Ok(created)
 }
 pub async fn update_session_attendance(pool: &SqlitePool, id: i64, sa: SessionAttendance) -> Result<SessionAttendance> {
@@ -122,6 +134,8 @@ pub async fn update_session_attendance(pool: &SqlitePool, id: i64, sa: SessionAt
     if let Some(program_id) = program_id_of_session(pool, updated.session_id).await? {
         recompute_employee_program(pool, updated.employee_id, program_id).await?;
     }
+    write_log(pool, LogType::Attendance, "SessionAttendance", Some(id), "updated",
+        json!({"session_id": updated.session_id, "employee_id": updated.employee_id, "present": updated.present})).await;
     Ok(updated)
 }
 pub async fn delete_session_attendance(pool: &SqlitePool, id: i64) -> Result<()> {
@@ -134,6 +148,8 @@ pub async fn delete_session_attendance(pool: &SqlitePool, id: i64) -> Result<()>
         if let Some(program_id) = program_id_of_session(pool, session_id).await? {
             recompute_employee_program(pool, employee_id, program_id).await?;
         }
+        write_log(pool, LogType::Attendance, "SessionAttendance", Some(id), "deleted",
+            json!({"session_id": session_id, "employee_id": employee_id})).await;
     }
     Ok(())
 }
@@ -149,18 +165,22 @@ pub async fn create_teacher(pool: &SqlitePool, teacher: Teacher) -> Result<Teach
     let res = sqlx::query("INSERT INTO teachers (name, email, phone, is_external, employee_id, is_active) VALUES (?, ?, ?, ?, ?, ?)")
         .bind(&teacher.name).bind(&teacher.email).bind(&teacher.phone).bind(teacher.is_external).bind(teacher.employee_id).bind(teacher.is_active)
         .execute(pool).await?;
-    Ok(Teacher { id: Some(res.last_insert_rowid()), ..teacher })
+    let created = Teacher { id: Some(res.last_insert_rowid()), ..teacher };
+    write_log(pool, LogType::Audit, "Teacher", created.id, "created", json!({"name": created.name})).await;
+    Ok(created)
 }
 pub async fn update_teacher(pool: &SqlitePool, id: i64, teacher: Teacher) -> Result<Teacher> {
     sqlx::query("UPDATE teachers SET name = ?, email = ?, phone = ?, is_external = ?, employee_id = ?, is_active = ? WHERE id = ?")
         .bind(&teacher.name).bind(&teacher.email).bind(&teacher.phone).bind(teacher.is_external).bind(teacher.employee_id).bind(teacher.is_active).bind(id)
         .execute(pool).await?;
+    write_log(pool, LogType::Audit, "Teacher", Some(id), "updated", json!({"name": teacher.name})).await;
     Ok(Teacher { id: Some(id), ..teacher })
 }
 pub async fn delete_teacher(pool: &SqlitePool, id: i64) -> Result<()> {
     sqlx::query("DELETE FROM teachers WHERE id = ?")
         .bind(id)
         .execute(pool).await?;
+    write_log(pool, LogType::Audit, "Teacher", Some(id), "deleted", json!({})).await;
     Ok(())
 }
 
@@ -180,18 +200,22 @@ pub async fn create_session_proof(pool: &SqlitePool, sp: SessionProof) -> Result
     let res = sqlx::query("INSERT INTO session_proofs (session_id, file_path, mime_type, uploaded_at) VALUES (?, ?, ?, ?)")
         .bind(sp.session_id).bind(&sp.file_path).bind(&sp.mime_type).bind(&uploaded_at)
         .execute(pool).await?;
-    Ok(SessionProof { id: Some(res.last_insert_rowid()), uploaded_at, ..sp })
+    let created = SessionProof { id: Some(res.last_insert_rowid()), uploaded_at, ..sp };
+    write_log(pool, LogType::Audit, "SessionProof", created.id, "created", json!({"session_id": created.session_id})).await;
+    Ok(created)
 }
 pub async fn update_session_proof(pool: &SqlitePool, id: i64, sp: SessionProof) -> Result<SessionProof> {
     sqlx::query("UPDATE session_proofs SET session_id = ?, file_path = ?, mime_type = ?, uploaded_at = ? WHERE id = ?")
         .bind(sp.session_id).bind(&sp.file_path).bind(&sp.mime_type).bind(&sp.uploaded_at).bind(id)
         .execute(pool).await?;
+    write_log(pool, LogType::Audit, "SessionProof", Some(id), "updated", json!({"session_id": sp.session_id})).await;
     Ok(SessionProof { id: Some(id), ..sp })
 }
 pub async fn delete_session_proof(pool: &SqlitePool, id: i64) -> Result<()> {
     sqlx::query("DELETE FROM session_proofs WHERE id = ?")
         .bind(id)
         .execute(pool).await?;
+    write_log(pool, LogType::Audit, "SessionProof", Some(id), "deleted", json!({})).await;
     Ok(())
 }
 
@@ -372,10 +396,14 @@ pub async fn create_teacher_program(pool: &SqlitePool, tp: TeacherProgram) -> Re
         .fetch_one(pool)
         .await?
     };
-    Ok(TeacherProgram { id: Some(id), ..tp })
+    let created = TeacherProgram { id: Some(id), ..tp };
+    write_log(pool, LogType::Audit, "TeacherProgram", created.id, "created",
+        json!({"teacher_id": created.teacher_id, "program_id": created.program_id})).await;
+    Ok(created)
 }
 pub async fn delete_teacher_program(pool: &SqlitePool, id: i64) -> Result<()> {
     sqlx::query("DELETE FROM teacher_programs WHERE id = ?").bind(id).execute(pool).await?;
+    write_log(pool, LogType::Audit, "TeacherProgram", Some(id), "deleted", json!({})).await;
     Ok(())
 }
 

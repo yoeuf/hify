@@ -72,7 +72,7 @@ export const AssignSection: React.FC<{
         ...a,
         status,
         ...rb,
-        realized_budget: total > 0 ? total : (a.realized_budget ?? null),
+        realized_budget: realized !== undefined ? (total > 0 ? total : 0) : (total > 0 ? total : (a.realized_budget ?? null)),
         end_date: status === "completed"
           ? new Date().toISOString().slice(0, 10)
           : (a.end_date ?? undefined),
@@ -90,6 +90,8 @@ export const AssignSection: React.FC<{
         frais_formation: a.realized_frais_formation != null ? String(Math.round(a.realized_frais_formation)) : "",
       });
       setShowRealModal(true);
+    } else if (status === "cancelled") {
+      doSave({ realized_cout_stage: 0, realized_frais_mission: 0, realized_frais_hebt_rest: 0, realized_frais_formation: 0 });
     } else {
       doSave();
     }

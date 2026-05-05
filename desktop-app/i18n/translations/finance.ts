@@ -77,10 +77,9 @@ export const FINANCE_EN = {
   // Statuses
   status: {
     pending: "Pending",
-    approved: "Approved",
-    completed: "Completed",
-    rejected: "Rejected",
     urgent: "Urgent",
+    on_going: "On Going",
+    completed: "Completed",
     cancelled: "Cancelled"
   },
 
@@ -210,10 +209,9 @@ export const FINANCE_FR = {
   // Statuses
   status: {
     pending: "En attente",
-    approved: "Approuvé",
-    completed: "Terminé",
-    rejected: "Rejeté",
     urgent: "Urgent",
+    on_going: "En cours",
+    completed: "Terminé",
     cancelled: "Annulé"
   },
 

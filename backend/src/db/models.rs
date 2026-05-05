@@ -36,10 +36,9 @@ pub enum TrainingCategory {
 #[serde(rename_all = "snake_case")]
 pub enum AssignmentStatus {
     Pending,
-    Approved,
-    Rejected,
-    Completed,
     Urgent,
+    OnGoing,
+    Completed,
     Cancelled,
 }
 

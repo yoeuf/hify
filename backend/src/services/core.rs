@@ -1,5 +1,7 @@
 use sqlx::SqlitePool;
-use crate::db::models::{Year, Department, BudgetProfile, Employee, Configuration};
+use serde_json::json;
+use crate::db::models::{Year, Department, BudgetProfile, Employee, Configuration, LogType};
+use crate::services::system::write_log;
 use anyhow::Result;
 
 // YEARS
@@ -13,19 +15,20 @@ pub async fn create_year(pool: &SqlitePool, year: Year) -> Result<Year> {
     let res = sqlx::query("INSERT INTO years (value) VALUES (?)")
         .bind(year.value)
         .execute(pool).await?;
-    Ok(Year { id: Some(res.last_insert_rowid()), ..year })
+    let created = Year { id: Some(res.last_insert_rowid()), ..year };
+    write_log(pool, LogType::Audit, "Year", created.id, "created", json!({"value": created.value})).await;
+    Ok(created)
 }
 pub async fn update_year(pool: &SqlitePool, id: i64, year: Year) -> Result<Year> {
     sqlx::query("UPDATE years SET value = ? WHERE id = ?")
-        .bind(year.value)
-        .bind(id)
+        .bind(year.value).bind(id)
         .execute(pool).await?;
+    write_log(pool, LogType::Audit, "Year", Some(id), "updated", json!({"value": year.value})).await;
     Ok(Year { id: Some(id), ..year })
 }
 pub async fn delete_year(pool: &SqlitePool, id: i64) -> Result<()> {
-    sqlx::query("DELETE FROM years WHERE id = ?")
-        .bind(id)
-        .execute(pool).await?;
+    sqlx::query("DELETE FROM years WHERE id = ?").bind(id).execute(pool).await?;
+    write_log(pool, LogType::Audit, "Year", Some(id), "deleted", json!({})).await;
     Ok(())
 }
 
@@ -40,19 +43,20 @@ pub async fn create_department(pool: &SqlitePool, dept: Department) -> Result<De
     let res = sqlx::query("INSERT INTO departments (name) VALUES (?)")
         .bind(&dept.name)
         .execute(pool).await?;
-    Ok(Department { id: Some(res.last_insert_rowid()), ..dept })
+    let created = Department { id: Some(res.last_insert_rowid()), ..dept };
+    write_log(pool, LogType::Audit, "Department", created.id, "created", json!({"name": created.name})).await;
+    Ok(created)
 }
 pub async fn update_department(pool: &SqlitePool, id: i64, dept: Department) -> Result<Department> {
     sqlx::query("UPDATE departments SET name = ? WHERE id = ?")
-        .bind(&dept.name)
-        .bind(id)
+        .bind(&dept.name).bind(id)
         .execute(pool).await?;
+    write_log(pool, LogType::Audit, "Department", Some(id), "updated", json!({"name": dept.name})).await;
     Ok(Department { id: Some(id), ..dept })
 }
 pub async fn delete_department(pool: &SqlitePool, id: i64) -> Result<()> {
-    sqlx::query("DELETE FROM departments WHERE id = ?")
-        .bind(id)
-        .execute(pool).await?;
+    sqlx::query("DELETE FROM departments WHERE id = ?").bind(id).execute(pool).await?;
+    write_log(pool, LogType::Audit, "Department", Some(id), "deleted", json!({})).await;
     Ok(())
 }
 
@@ -67,18 +71,20 @@ pub async fn create_budget_profile(pool: &SqlitePool, bp: BudgetProfile) -> Resu
     let res = sqlx::query("INSERT INTO budget_profiles (name, mission_fee, transport_fee, max_days, mission_per_night, transport_per_night) VALUES (?, ?, ?, ?, ?, ?)")
         .bind(&bp.name).bind(bp.mission_fee).bind(bp.transport_fee).bind(bp.max_days).bind(bp.mission_per_night).bind(bp.transport_per_night)
         .execute(pool).await?;
-    Ok(BudgetProfile { id: Some(res.last_insert_rowid()), ..bp })
+    let created = BudgetProfile { id: Some(res.last_insert_rowid()), ..bp };
+    write_log(pool, LogType::Audit, "BudgetProfile", created.id, "created", json!({"name": created.name})).await;
+    Ok(created)
 }
 pub async fn update_budget_profile(pool: &SqlitePool, id: i64, bp: BudgetProfile) -> Result<BudgetProfile> {
     sqlx::query("UPDATE budget_profiles SET name = ?, mission_fee = ?, transport_fee = ?, max_days = ?, mission_per_night = ?, transport_per_night = ? WHERE id = ?")
         .bind(&bp.name).bind(bp.mission_fee).bind(bp.transport_fee).bind(bp.max_days).bind(bp.mission_per_night).bind(bp.transport_per_night).bind(id)
         .execute(pool).await?;
+    write_log(pool, LogType::Audit, "BudgetProfile", Some(id), "updated", json!({"name": bp.name})).await;
     Ok(BudgetProfile { id: Some(id), ..bp })
 }
 pub async fn delete_budget_profile(pool: &SqlitePool, id: i64) -> Result<()> {
-    sqlx::query("DELETE FROM budget_profiles WHERE id = ?")
-        .bind(id)
-        .execute(pool).await?;
+    sqlx::query("DELETE FROM budget_profiles WHERE id = ?").bind(id).execute(pool).await?;
+    write_log(pool, LogType::Audit, "BudgetProfile", Some(id), "deleted", json!({})).await;
     Ok(())
 }
 
@@ -101,18 +107,20 @@ pub async fn create_employee(pool: &SqlitePool, emp: Employee) -> Result<Employe
     let res = sqlx::query("INSERT INTO employees (name, speciality, grade, department_id, budget_profile_id, ate_status, is_active, start_date, sub_department, metadata) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
         .bind(&emp.name).bind(&emp.speciality).bind(&emp.grade).bind(emp.department_id).bind(emp.budget_profile_id).bind(&emp.ate_status).bind(emp.is_active).bind(&emp.start_date).bind(&emp.sub_department).bind(&emp.metadata)
         .execute(pool).await?;
-    Ok(Employee { id: Some(res.last_insert_rowid()), ..emp })
+    let created = Employee { id: Some(res.last_insert_rowid()), ..emp };
+    write_log(pool, LogType::Audit, "Employee", created.id, "created", json!({"name": created.name, "department_id": created.department_id})).await;
+    Ok(created)
 }
 pub async fn update_employee(pool: &SqlitePool, id: i64, emp: Employee) -> Result<Employee> {
     sqlx::query("UPDATE employees SET name = ?, speciality = ?, grade = ?, department_id = ?, budget_profile_id = ?, ate_status = ?, is_active = ?, start_date = ?, sub_department = ?, metadata = ? WHERE id = ?")
         .bind(&emp.name).bind(&emp.speciality).bind(&emp.grade).bind(emp.department_id).bind(emp.budget_profile_id).bind(&emp.ate_status).bind(emp.is_active).bind(&emp.start_date).bind(&emp.sub_department).bind(&emp.metadata).bind(id)
         .execute(pool).await?;
+    write_log(pool, LogType::Audit, "Employee", Some(id), "updated", json!({"name": emp.name})).await;
     Ok(Employee { id: Some(id), ..emp })
 }
 pub async fn delete_employee(pool: &SqlitePool, id: i64) -> Result<()> {
-    sqlx::query("DELETE FROM employees WHERE id = ?")
-        .bind(id)
-        .execute(pool).await?;
+    sqlx::query("DELETE FROM employees WHERE id = ?").bind(id).execute(pool).await?;
+    write_log(pool, LogType::Audit, "Employee", Some(id), "deleted", json!({})).await;
     Ok(())
 }
 
@@ -127,17 +135,19 @@ pub async fn create_configuration(pool: &SqlitePool, config: Configuration) -> R
     let res = sqlx::query("INSERT INTO configurations (key, value) VALUES (?, ?)")
         .bind(&config.key).bind(&config.value)
         .execute(pool).await?;
-    Ok(Configuration { id: Some(res.last_insert_rowid()), ..config })
+    let created = Configuration { id: Some(res.last_insert_rowid()), ..config };
+    write_log(pool, LogType::Audit, "Configuration", created.id, "created", json!({"key": created.key})).await;
+    Ok(created)
 }
 pub async fn update_configuration(pool: &SqlitePool, id: i64, config: Configuration) -> Result<Configuration> {
     sqlx::query("UPDATE configurations SET key = ?, value = ? WHERE id = ?")
         .bind(&config.key).bind(&config.value).bind(id)
         .execute(pool).await?;
+    write_log(pool, LogType::Audit, "Configuration", Some(id), "updated", json!({"key": config.key})).await;
     Ok(Configuration { id: Some(id), ..config })
 }
 pub async fn delete_configuration(pool: &SqlitePool, id: i64) -> Result<()> {
-    sqlx::query("DELETE FROM configurations WHERE id = ?")
-        .bind(id)
-        .execute(pool).await?;
+    sqlx::query("DELETE FROM configurations WHERE id = ?").bind(id).execute(pool).await?;
+    write_log(pool, LogType::Audit, "Configuration", Some(id), "deleted", json!({})).await;
     Ok(())
 }

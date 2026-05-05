@@ -1,6 +1,9 @@
 use anyhow::{anyhow, Result};
 use bcrypt::{hash, verify, DEFAULT_COST};
 use chrono::{Duration, Utc};
+use serde_json::json;
+use crate::db::models::LogType;
+use crate::services::system::write_log;
 use jsonwebtoken::{encode, EncodingKey, Header};
 use sqlx::SqlitePool;
 
@@ -31,14 +34,16 @@ pub async fn create_web_user(pool: &SqlitePool, req: CreateWebUserRequest) -> Re
     .execute(pool)
     .await?;
 
-    Ok(WebUserView {
+    let created = WebUserView {
         id: Some(res.last_insert_rowid()),
         username: req.username,
         password_plain: req.password,
         department_id: req.department_id,
         is_active: true,
         created_at: None,
-    })
+    };
+    write_log(pool, LogType::Audit, "WebUser", created.id, "created", json!({"username": created.username})).await;
+    Ok(created)
 }
 
 pub async fn update_web_user(
@@ -72,14 +77,16 @@ pub async fn update_web_user(
     .execute(pool)
     .await?;
 
-    Ok(WebUserView {
+    let updated = WebUserView {
         id: Some(id),
         username: new_username.to_string(),
         password_plain: new_plain,
         department_id: new_dept,
         is_active: new_active,
         created_at: current.created_at,
-    })
+    };
+    write_log(pool, LogType::Audit, "WebUser", Some(id), "updated", json!({"username": updated.username})).await;
+    Ok(updated)
 }
 
 pub async fn delete_web_user(pool: &SqlitePool, id: i64) -> Result<()> {
@@ -87,6 +94,7 @@ pub async fn delete_web_user(pool: &SqlitePool, id: i64) -> Result<()> {
         .bind(id)
         .execute(pool)
         .await?;
+    write_log(pool, LogType::Audit, "WebUser", Some(id), "deleted", json!({})).await;
     Ok(())
 }
 

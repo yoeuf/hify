@@ -64,9 +64,9 @@ function parseQuota(notes: string | null): Record<string, number> | null {
 
 const STATUS_CFG: Record<string, { label: string; color: string; bg: string; border: string }> = {
   pending:   { label: 'En attente',  color: '#f59e0b', bg: '#fffbeb', border: '#fcd34d' },
-  rejected:  { label: 'Rejetée',     color: '#ef4444', bg: '#fef2f2', border: '#fecaca' },
-  completed: { label: 'Réalisée',    color: '#22c55e', bg: '#f0fdf4', border: '#bbf7d0' },
   urgent:    { label: 'Urgente',     color: '#e4241c', bg: '#fef2f2', border: '#fecaca' },
+  on_going:  { label: 'En cours',    color: '#3b82f6', bg: '#dbeafe', border: '#bfdbfe' },
+  completed: { label: 'Réalisée',    color: '#22c55e', bg: '#f0fdf4', border: '#bbf7d0' },
   cancelled: { label: 'Annulée',     color: '#6b7280', bg: '#f9fafb', border: '#e5e7eb' },
 }
 

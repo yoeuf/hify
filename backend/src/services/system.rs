@@ -1,6 +1,7 @@
 use sqlx::SqlitePool;
+use serde_json::Value;
 use crate::db::models::{
-    SystemLog, DbBackup, WebUserBackup,
+    SystemLog, LogType, DbBackup, WebUserBackup,
     Year, Department, BudgetProfile, Configuration,
     Employee, Training, RecurringProgram, Teacher, TeacherProgram,
     TrainingAssignment, TrainingHistory,
@@ -10,7 +11,7 @@ use anyhow::Result;
 use chrono::Utc;
 
 pub async fn list_logs(pool: &SqlitePool) -> Result<Vec<SystemLog>> {
-    Ok(sqlx::query_as::<_, SystemLog>("SELECT * FROM system_logs").fetch_all(pool).await?)
+    Ok(sqlx::query_as::<_, SystemLog>("SELECT * FROM system_logs ORDER BY id DESC").fetch_all(pool).await?)
 }
 pub async fn get_log(pool: &SqlitePool, id: i64) -> Result<SystemLog> {
     Ok(sqlx::query_as::<_, SystemLog>("SELECT * FROM system_logs WHERE id = ?").bind(id).fetch_one(pool).await?)
@@ -26,6 +27,20 @@ pub async fn delete_log(pool: &SqlitePool, id: i64) -> Result<()> {
         .bind(id)
         .execute(pool).await?;
     Ok(())
+}
+
+/// Fire-and-forget audit helper — errors are swallowed so logging never breaks CRUD.
+pub async fn write_log(pool: &SqlitePool, log_type: LogType, entity_type: &str, entity_id: Option<i64>, action: &str, payload: Value) {
+    let log = SystemLog {
+        id: None,
+        log_type,
+        entity_type: Some(entity_type.to_string()),
+        entity_id,
+        action: action.to_string(),
+        payload: payload.to_string(),
+        timestamp: Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string(),
+    };
+    let _ = create_log(pool, log).await;
 }
 
 pub async fn wipe_db(pool: &SqlitePool) -> Result<()> {

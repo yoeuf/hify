@@ -27,10 +27,9 @@ pub enum TrainingCategory {
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
 pub enum AssignmentStatus {
     Pending,
-    Approved,
-    Rejected,
-    Completed,
     Urgent,
+    OnGoing,
+    Completed,
     Cancelled,
 }
 

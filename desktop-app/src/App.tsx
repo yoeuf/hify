@@ -26,6 +26,7 @@ const Realisation     = lazy(() => import("./pages/realisation/RealisationOvervi
 const SettingsPage    = lazy(() => import("./pages/settings/Settings"));
 const ManageWebApp    = lazy(() => import("./pages/settings/ManageWebApp"));
 const BudgetProfiles  = lazy(() => import("./pages/settings/BudgetProfiles"));
+const SystemLogs      = lazy(() => import("./pages/settings/SystemLogs"));
 const LoginPage       = lazy(() => import("./pages/auth/LoginPage"));
 const DataImport      = lazy(() => import("./pages/data-import/DataImport"));
 const ReportsPage     = lazy(() => import("./pages/reports/ReportsOverview"));
@@ -182,6 +183,7 @@ function AppContent() {
                 <Route path="/settings" element={<SettingsPage />} />
                 <Route path="/settings/webapp" element={<ManageWebApp />} />
                 <Route path="/settings/budget-profiles" element={<BudgetProfiles />} />
+                <Route path="/settings/logs" element={<SystemLogs />} />
                 <Route path="/import" element={<DataImport />} />
                 <Route path="/reports" element={<ReportsPage />} />
               </Route>

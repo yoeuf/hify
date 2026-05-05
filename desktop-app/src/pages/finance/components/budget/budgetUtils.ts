@@ -4,10 +4,9 @@ import type { AssignmentStatus, Grade } from "@hify/shared";
 
 export const STATUS_CFG: Record<AssignmentStatus, { label: string; color: string; bg: string }> = {
   pending:   { label: "Pending",   color: "var(--color-warn)",    bg: "var(--color-warn-soft)" },
-  approved:  { label: "Approved",  color: "#1d4ed8",              bg: "#dbeafe" },
-  completed: { label: "Completed", color: "var(--color-ok)",      bg: "var(--color-ok-soft)" },
-  rejected:  { label: "Rejected",  color: "var(--danger)",        bg: "var(--danger-bg)" },
   urgent:    { label: "Urgent",    color: "#9a3412",              bg: "#ffedd5" },
+  on_going:  { label: "On Going",  color: "#1d4ed8",              bg: "#dbeafe" },
+  completed: { label: "Completed", color: "var(--color-ok)",      bg: "var(--color-ok-soft)" },
   cancelled: { label: "Cancelled", color: "var(--text-secondary)", bg: "var(--bg-secondary)" },
 };
 export const ALL_STATUSES = Object.keys(STATUS_CFG) as AssignmentStatus[];
