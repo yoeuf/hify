@@ -28,7 +28,7 @@ import PlusRotateButton from "../../components/ui/PlusRotateButton";
 import TrashShakeButton from "../../components/ui/TrashShakeButton";
 
 import {
-  fmt, parseQuota, qTotal, emptyTrainingForm, emptyAssignmentForm, 
+  fmt, parseQuota, qTotal, emptyTrainingForm, emptyAssignmentForm, emptyDeptData,
   trainingFormValid, assignmentFormValid, computeBarSegments
 } from "./components/budget/budgetUtils";
 import type { TrainingForm, AssignmentForm, Instance, BarSegment } from "./components/budget/budgetUtils";
@@ -148,20 +148,31 @@ export default function Budget() {
     setSavingA(true);
     try {
       for (const deptId of assignmentForm.department_ids) {
-        const data = assignmentForm.deptData[deptId] || { budget_override: "", is_reallocated: false, notes: "" };
-        await api.trainingAssignments.create({ 
-          training_id: parseInt(assignmentForm.training_id), 
-          department_id: deptId, 
-          year_id: parseInt(assignmentForm.year_id), 
-          duration_days: parseInt(assignmentForm.duration_days) || 1, 
-          status: "pending", 
-          is_reallocated: data.is_reallocated, 
-          budget_override: data.is_reallocated ? 0 : (parseFloat(data.budget_override) || undefined), 
-          notes: data.notes.trim() || undefined 
+        const data = assignmentForm.deptData[deptId] || emptyDeptData();
+        const quota = {
+          cadre: parseInt(data?.quota_cadre ?? "") || 0,
+          maitrise: parseInt(data?.quota_maitrise ?? "") || 0,
+          execution: parseInt(data?.quota_execution ?? "") || 0,
+        };
+        const noteText = data?.notes?.trim();
+        const notesPayload = JSON.stringify(noteText ? { quota, note: noteText } : { quota });
+        await api.trainingAssignments.create({
+          training_id: parseInt(assignmentForm.training_id),
+          department_id: deptId,
+          year_id: parseInt(assignmentForm.year_id),
+          duration_days: parseInt(assignmentForm.duration_days) || 1,
+          status: "pending",
+          is_reallocated: data?.is_reallocated ?? false,
+          budget_override: data?.is_reallocated ? 0 : (parseFloat(data?.budget_override ?? "") || undefined),
+          notes: notesPayload,
+          realized_cout_stage: parseFloat(data?.realized_cout_stage ?? "") || undefined,
+          realized_frais_mission: parseFloat(data?.realized_frais_mission ?? "") || undefined,
+          realized_frais_hebt_rest: parseFloat(data?.realized_frais_hebt_rest ?? "") || undefined,
+          realized_frais_formation: parseFloat(data?.realized_frais_formation ?? "") || undefined,
         });
       }
-      await qc.invalidateQueries({ queryKey: ["trainingAssignments"] }); 
-      setCreateOpen(false); 
+      await qc.invalidateQueries({ queryKey: ["trainingAssignments"] });
+      setCreateOpen(false);
       setAssignmentForm(emptyAssignmentForm());
     } finally { setSavingA(false); }
   };

@@ -12,9 +12,9 @@ import { FormGroup } from "../../../../components/layout/FormGroup";
 import { DeptMultiSelect } from "./DeptMultiSelect";
 
 import {
-  trainingFormValid, assignmentFormValid
+  trainingFormValid, assignmentFormValid, emptyDeptData, GRADE_CFG, GRADES,
 } from "./budgetUtils";
-import type { TrainingForm, AssignmentForm } from "./budgetUtils";
+import type { TrainingForm, AssignmentForm, DeptData } from "./budgetUtils";
 import { useTranslation } from "l_i18n";
 
 // ─── CreateModal (Cinematic Form) ───────────────────────────────────────────
@@ -44,14 +44,11 @@ export const CreateModal: React.FC<CreateModalProps> = (p) => {
   const isSpecific = selectedTraining?.category === "specific";
   const selectedDepts = p.assignmentForm.department_ids;
 
-  // Initialize deptData when departments are selected
   useEffect(() => {
     p.setAssignmentForm(f => {
       const nextData = { ...f.deptData };
       f.department_ids.forEach(id => {
-        if (!nextData[id]) {
-          nextData[id] = { budget_override: "", is_reallocated: false, notes: "" };
-        }
+        if (!nextData[id]) nextData[id] = emptyDeptData();
       });
       return { ...f, deptData: nextData };
     });
@@ -75,14 +72,11 @@ export const CreateModal: React.FC<CreateModalProps> = (p) => {
   const currentDept = p.departments.find(d => d.id === currentDeptId);
   const currentData = currentDeptId ? p.assignmentForm.deptData[currentDeptId] : null;
 
-  const updateCurrentData = (updates: Partial<{ budget_override: string; is_reallocated: boolean; notes: string }>) => {
+  const updateCurrentData = (updates: Partial<DeptData>) => {
     if (!currentDeptId) return;
     p.setAssignmentForm(f => ({
       ...f,
-      deptData: {
-        ...f.deptData,
-        [currentDeptId]: { ...f.deptData[currentDeptId], ...updates }
-      }
+      deptData: { ...f.deptData, [currentDeptId]: { ...f.deptData[currentDeptId], ...updates } }
     }));
   };
 
@@ -192,43 +186,94 @@ export const CreateModal: React.FC<CreateModalProps> = (p) => {
                   </div>
                 ) : (
                   <div key={currentDeptId} className="animate-in fade-in slide-in-from-right-8 duration-500">
-                    <Stack gap={32}>
+                    <Stack gap={28}>
+                      {/* Quota per Grade */}
+                      <FormGroup label={t("labels.quotaByGrade")}>
+                        <div className="grid grid-cols-3 gap-3">
+                          {GRADES.map(grade => (
+                            <div key={grade} className="rounded-2xl border border-[var(--border)] bg-black/[0.02] p-4 flex flex-col gap-3">
+                              <div className="flex items-center gap-2">
+                                <div className="w-2 h-2 rounded-full" style={{ background: GRADE_CFG[grade].color }} />
+                                <Text variant="small" weight={800} className="uppercase tracking-widest" style={{ color: GRADE_CFG[grade].color }}>
+                                  {t(`grades.${grade}`)}
+                                </Text>
+                              </div>
+                              <Input
+                                type="number"
+                                min="0"
+                                value={currentData?.[`quota_${grade}` as "quota_cadre" | "quota_maitrise" | "quota_execution"] ?? ""}
+                                onChange={e => updateCurrentData({ [`quota_${grade}`]: e.target.value } as Partial<DeptData>)}
+                                placeholder="0"
+                                className="text-center font-bold text-lg"
+                              />
+                            </div>
+                          ))}
+                        </div>
+                      </FormGroup>
+
                       {isSpecific && (
                         <div className="flex items-center justify-between p-6 rounded-3xl bg-black/[0.02] border border-[var(--border)]">
                           <Stack gap={4}>
                             <Text variant="small" weight={800} className="uppercase tracking-widest">{t("labels.reallocated")}</Text>
                             <Text variant="muted" size="xs">{t("messages.internalReserve")}</Text>
                           </Stack>
-                          <button 
+                          <button
                             onClick={() => updateCurrentData({ is_reallocated: !currentData?.is_reallocated })}
-                            className={`w-14 h-8 rounded-full p-1.5 transition-all duration-500 flex items-center ${currentData?.is_reallocated ? 'bg-[var(--accent-crimson)]' : 'bg-black/10'}`}
+                            className={`w-14 h-8 rounded-full p-1.5 transition-all duration-500 flex items-center ${currentData?.is_reallocated ? "bg-[var(--accent-crimson)]" : "bg-black/10"}`}
                           >
-                            <div className={`w-5 h-5 rounded-full bg-white shadow-md transition-transform duration-500 ${currentData?.is_reallocated ? 'translate-x-6' : 'translate-x-0'}`} />
+                            <div className={`w-5 h-5 rounded-full bg-white shadow-md transition-transform duration-500 ${currentData?.is_reallocated ? "translate-x-6" : "translate-x-0"}`} />
                           </button>
                         </div>
                       )}
 
                       {!currentData?.is_reallocated && (
-                        <FormGroup label={t("labels.estimatedBudgetOverride")} helperText={t("messages.projectedCostDzd")}>
-                          <div className="relative">
-                            <Input 
-                              type="number"
-                              value={currentData?.budget_override}
-                              onChange={e => updateCurrentData({ budget_override: e.target.value })}
-                              placeholder="0.00"
-                              className="text-2xl font-serif h-16 pl-10"
-                            />
-                            <span className="absolute left-4 top-1/2 -translate-y-1/2 font-serif text-[var(--text-muted)]">د.ج</span>
-                          </div>
-                        </FormGroup>
+                        <>
+                          <FormGroup label={t("labels.estimatedBudgetOverride")} helperText={t("messages.projectedCostDzd")}>
+                            <div className="relative">
+                              <Input
+                                type="number"
+                                value={currentData?.budget_override}
+                                onChange={e => updateCurrentData({ budget_override: e.target.value })}
+                                placeholder="0.00"
+                                className="text-2xl font-serif h-16 pl-10"
+                              />
+                              <span className="absolute left-4 top-1/2 -translate-y-1/2 font-serif text-[var(--text-muted)]">د.ج</span>
+                            </div>
+                          </FormGroup>
+
+                          <FormGroup label={t("labels.costBreakdown")}>
+                            <div className="grid grid-cols-2 gap-4">
+                              {([
+                                { key: "realized_cout_stage",    label: t("labels.coutStage") },
+                                { key: "realized_frais_mission", label: t("labels.fraisMission") },
+                                { key: "realized_frais_hebt_rest", label: t("labels.fraisHebtRest") },
+                                { key: "realized_frais_formation", label: t("labels.fraisFormation") },
+                              ] as const).map(({ key, label }) => (
+                                <div key={key}>
+                                  <Text variant="small" weight={700} className="mb-2 opacity-60 block">{label}</Text>
+                                  <div className="relative">
+                                    <Input
+                                      type="number"
+                                      value={(currentData as DeptData | null)?.[key] ?? ""}
+                                      onChange={e => updateCurrentData({ [key]: e.target.value } as Partial<DeptData>)}
+                                      placeholder="0.00"
+                                      className="pr-12 font-bold"
+                                    />
+                                    <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-black opacity-20">DA</span>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </FormGroup>
+                        </>
                       )}
 
                       <FormGroup label={t("labels.internalNotes")}>
-                        <textarea 
+                        <textarea
                           value={currentData?.notes}
                           onChange={e => updateCurrentData({ notes: e.target.value })}
                           placeholder={t("messages.financeTeamDetails")}
-                          className="w-full min-h-[120px] p-5 rounded-3xl bg-black/[0.02] border border-[var(--border)] focus:bg-white focus:border-[var(--accent-crimson)] outline-none transition-all duration-300 text-sm font-medium resize-none placeholder:opacity-40"
+                          className="w-full min-h-[80px] p-5 rounded-3xl bg-black/[0.02] border border-[var(--border)] focus:bg-white focus:border-[var(--accent-crimson)] outline-none transition-all duration-300 text-sm font-medium resize-none placeholder:opacity-40"
                         />
                       </FormGroup>
                     </Stack>

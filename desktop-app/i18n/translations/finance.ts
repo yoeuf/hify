@@ -70,7 +70,8 @@ export const FINANCE_EN = {
     financeTeamDetails: "Provide additional details for the finance team...",
     trainingTitleExample: "e.g. Strategic Asset Management 2026",
     locationExample: "e.g. Algiers HQ · Flight Operations Center",
-    noEmployeesForGrade: "No active employees found for this grade."
+    noEmployeesForGrade: "No active employees found for this grade.",
+    assignmentLocked: "Assignment completed — attendee list is locked"
   },
 
   // Statuses
@@ -120,7 +121,13 @@ export const FINANCE_EN = {
     days: "Day",
     days_plural: "Days",
     assignedOfQuota: "{assigned} / {total}",
-    da: "DA"
+    da: "DA",
+    quotaByGrade: "Quota by Grade",
+    costBreakdown: "Cost Breakdown (Optional)",
+    coutStage: "Stage Cost",
+    fraisMission: "Mission Fees",
+    fraisHebtRest: "Lodging & Meals",
+    fraisFormation: "Training Fees"
   }
 };
 
@@ -196,7 +203,8 @@ export const FINANCE_FR = {
     financeTeamDetails: "Fournir des détails supplémentaires pour l'équipe financière...",
     trainingTitleExample: "ex. Gestion Stratégique des Actifs 2026",
     locationExample: "ex. Siège Alger · Centre des Opérations Aériennes",
-    noEmployeesForGrade: "Aucun employé actif trouvé pour ce grade."
+    noEmployeesForGrade: "Aucun employé actif trouvé pour ce grade.",
+    assignmentLocked: "Affectation terminée — la liste des participants est verrouillée"
   },
 
   // Statuses
@@ -246,6 +254,12 @@ export const FINANCE_FR = {
     days: "Jour",
     days_plural: "Jours",
     assignedOfQuota: "{assigned} / {total}",
-    da: "DA"
+    da: "DA",
+    quotaByGrade: "Quotas par Grade",
+    costBreakdown: "Détail des Coûts (Optionnel)",
+    coutStage: "Coût de Stage",
+    fraisMission: "Frais de Mission",
+    fraisHebtRest: "Hébergement & Restauration",
+    fraisFormation: "Frais de Formation"
   }
 };

@@ -44,31 +44,52 @@ export interface TrainingForm {
   is_internal: boolean; 
 }
 
-export interface AssignmentForm { 
-  training_id: string; 
-  year_id: string; 
-  department_ids: number[]; 
-  duration_days: string; 
-  // Per-department data
-  deptData: Record<number, { 
-    budget_override: string; 
-    is_reallocated: boolean; 
-    notes: string; 
-  }>;
+export interface DeptData {
+  budget_override: string;
+  is_reallocated: boolean;
+  notes: string;
+  quota_cadre: string;
+  quota_maitrise: string;
+  quota_execution: string;
+  realized_cout_stage: string;
+  realized_frais_mission: string;
+  realized_frais_hebt_rest: string;
+  realized_frais_formation: string;
 }
 
-export const emptyTrainingForm = (): TrainingForm => ({ 
-  title: "", 
-  location: "", 
-  category: "common", 
-  is_internal: true 
+export interface AssignmentForm {
+  training_id: string;
+  year_id: string;
+  department_ids: number[];
+  duration_days: string;
+  deptData: Record<number, DeptData>;
+}
+
+export const emptyDeptData = (): DeptData => ({
+  budget_override: "",
+  is_reallocated: false,
+  notes: "",
+  quota_cadre: "",
+  quota_maitrise: "",
+  quota_execution: "",
+  realized_cout_stage: "",
+  realized_frais_mission: "",
+  realized_frais_hebt_rest: "",
+  realized_frais_formation: "",
 });
 
-export const emptyAssignmentForm = (currentYearId?: string): AssignmentForm => ({ 
-  training_id: "", 
-  year_id: currentYearId ?? "", 
-  department_ids: [], 
-  duration_days: "", 
+export const emptyTrainingForm = (): TrainingForm => ({
+  title: "",
+  location: "",
+  category: "common",
+  is_internal: true
+});
+
+export const emptyAssignmentForm = (currentYearId?: string): AssignmentForm => ({
+  training_id: "",
+  year_id: currentYearId ?? "",
+  department_ids: [],
+  duration_days: "",
   deptData: {}
 });
 

@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   GraduationCap, Search, Loader2, X, Globe,
   Building2, Check, Trash2, MapPin, Plus,
-  ChevronDown, LayoutGrid, List, ChevronRight,
+  ChevronDown, LayoutGrid, List, ChevronRight, Lock,
 } from "lucide-react";
 import { api } from "../../../../lib/api";
 import { T, serif, sans, mono } from "../../../../lib/tokens";
@@ -105,7 +105,10 @@ export const AssignSection: React.FC<{
     });
   };
 
+  const isLocked = a.status === "completed";
+
   const toggleEmp = async (emp: Employee) => {
+    if (isLocked) return;
     const existing = histories.find(h => h.employee_id === emp.id);
     if (existing?.id) { await api.trainingHistories.delete(existing.id); }
     else {
@@ -230,11 +233,20 @@ export const AssignSection: React.FC<{
         })}
       </div>
 
+      {isLocked && (
+        <div className="flex items-center gap-3 mb-6 px-5 py-3.5 rounded-2xl bg-[var(--color-ok-soft)] border border-[var(--color-ok)]/20 w-fit">
+          <Lock size={13} className="text-[var(--color-ok)] shrink-0" />
+          <Text variant="small" weight={700} className="uppercase tracking-widest text-[var(--color-ok)]">
+            {t("messages.assignmentLocked")}
+          </Text>
+        </div>
+      )}
+
       <div className="flex gap-2 mb-8 p-1.5 bg-[rgba(0,0,0,0.04)] rounded-2xl w-fit border border-[rgba(0,0,0,0.04)]">
         {(["all", ...GRADES] as const).map(g => (
-          <button 
-            key={g} 
-            onClick={() => onGradeFilter(g)} 
+          <button
+            key={g}
+            onClick={() => onGradeFilter(g)}
             className={`
               px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-[0.15em] transition-all duration-300
               ${gradeFilter === g ? "bg-white text-[var(--text-main)] shadow-xl shadow-black/5" : "text-[var(--text-muted)] hover:text-[var(--text-main)]"}
@@ -270,24 +282,25 @@ export const AssignSection: React.FC<{
               ) : (
                 <div className="flex flex-wrap gap-3">
                   {emps.map(emp => {
-                    const isA = assignedIds.has(emp.id!), isDis = !isA && full;
+                    const isA = assignedIds.has(emp.id!), isDis = !isA && (full || isLocked);
                     return (
-                      <button 
-                        key={emp.id} 
-                        onClick={() => !isDis && toggleEmp(emp)} 
-                        disabled={isDis}
+                      <button
+                        key={emp.id}
+                        onClick={() => !isDis && !isLocked && toggleEmp(emp)}
+                        disabled={isDis || isLocked}
                         title={emp.speciality ?? undefined}
                         className={`
                           flex items-center gap-4 px-6 py-3.5 rounded-[20px] border-2 transition-all duration-300 group
-                          ${isA 
-                            ? "bg-white shadow-xl scale-[1.01] border-current" 
+                          ${isA
+                            ? "bg-white shadow-xl scale-[1.01] border-current"
                             : "bg-white/40 border-[var(--border)] hover:border-[rgba(0,0,0,0.15)] text-[var(--text-main)]"}
-                          ${isDis ? "opacity-20 cursor-not-allowed grayscale" : "cursor-pointer"}
+                          ${isDis || isLocked ? "opacity-40 cursor-not-allowed" : "cursor-pointer"}
+                          ${isLocked && isA ? "grayscale-[0.4]" : ""}
                         `}
                         style={isA ? { color: gc.color, borderColor: gc.color } : {}}
                       >
                         <div className={`w-5 h-5 rounded-lg flex items-center justify-center border-2 transition-all ${isA ? "bg-current border-current" : "border-[rgba(0,0,0,0.1)] group-hover:border-[rgba(0,0,0,0.2)]"}`}>
-                          {isA && <Check size={12} color="#fff" />}
+                          {isA && (isLocked ? <Lock size={10} color="#fff" /> : <Check size={12} color="#fff" />)}
                         </div>
                         <Text weight={isA ? 700 : 600} className="text-current tracking-tight">{emp.name}</Text>
                       </button>

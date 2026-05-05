@@ -82,6 +82,8 @@ export const REPORTS_EN = {
     pdfNew: "New",
     pdfSp: "Sp.",
     pdfCom: "Com.",
+    pdfDownloaded: "PDF saved to Downloads",
+    pdfDownloadedDesc: "File: rapport-{year}.pdf",
   },
 };
 
@@ -169,5 +171,7 @@ export const REPORTS_FR = {
     pdfNew: "Nouveau",
     pdfSp: "Sp.",
     pdfCom: "Com.",
+    pdfDownloaded: "PDF enregistré dans Téléchargements",
+    pdfDownloadedDesc: "Fichier : rapport-{year}.pdf",
   },
 };

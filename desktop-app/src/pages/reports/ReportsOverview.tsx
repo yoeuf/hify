@@ -19,6 +19,7 @@ import { Button } from "../../components/ui/Button";
 import { Input } from "../../components/ui/Input";
 import { Select } from "../../components/ui/Select";
 import { useTranslation } from "l_i18n";
+import { useToast } from "../../components/ui/toast-tsx";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -335,6 +336,7 @@ function buildPdf(
 
 const ReportsPage: React.FC = () => {
   const { t, language } = useTranslation("reports");
+  const toast = useToast();
 
   const [phase, setPhase] = useState<"configure" | "report">("configure");
   const [selectedYearId, setSelectedYearId] = useState<number | null>(null);
@@ -737,7 +739,13 @@ const ReportsPage: React.FC = () => {
             <Button
               variant="primary"
               leftIcon={<Download size={14} />}
-              onClick={() => buildPdf(report!, activeYear?.value, language, t)}
+              onClick={() => {
+                buildPdf(report!, activeYear?.value, language, t);
+                toast.success(t("report.pdfDownloaded"), {
+                  description: t("report.pdfDownloadedDesc").replace("{year}", String(activeYear?.value ?? "export")),
+                  kicker: "DOWNLOAD",
+                });
+              }}
             >
               {t("report.downloadPdf")}
             </Button>
