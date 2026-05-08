@@ -82,7 +82,7 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({
                   <GraduationCap size={42} strokeWidth={1.5} />
                 </div>
                 <div>
-                  <Text variant="small" weight={700} className="mb-3 tracking-[0.25em] uppercase opacity-40">
+                  <Text variant="small" weight={700} className="mb-3 tracking-[0.25em] uppercase opacity-60">
                     {trans("labels.trainingCampaignAnalysis")}
                   </Text>
                   <Heading level={1} className="text-6xl tracking-tight leading-none mb-6">
@@ -104,32 +104,32 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({
                 </div>
               </div>
               <Button variant="ghost" onClick={onClose} className="w-14 h-14 hover:bg-black/10 shrink-0">
-                <X size={24} className="opacity-30" />
+                <X size={24} className="opacity-55" />
               </Button>
             </div>
 
             <div className="flex gap-16 items-end mt-12 flex-wrap">
               <div className="shrink-0">
-                <Text variant="small" weight={700} className="mb-3 uppercase tracking-widest opacity-40">{trans("stats.year")}</Text>
+                <Text variant="small" weight={700} className="mb-3 uppercase tracking-widest opacity-60">{trans("stats.year")}</Text>
                 <Text weight={700} className="font-mono text-4xl leading-none">{inst.year.value}</Text>
               </div>
               {inst.totalBudget > 0 && (
                 <div className="shrink-0">
-                  <Text variant="small" weight={700} className="mb-3 uppercase tracking-widest opacity-40">{trans("stats.budgetUtilization")}</Text>
+                  <Text variant="small" weight={700} className="mb-3 uppercase tracking-widest opacity-60">{trans("stats.budgetUtilization")}</Text>
                   <Text weight={700} className="font-mono text-3xl leading-none">
-                    {fmt(inst.totalBudget)} <span className="text-sm opacity-30">{trans("labels.da")}</span>
+                    {fmt(inst.totalBudget)} <span className="text-sm opacity-55">{trans("labels.da")}</span>
                   </Text>
                 </div>
               )}
               <div className="shrink-0">
-                <Text variant="small" weight={700} className="mb-3 uppercase tracking-widest opacity-40">{trans("stats.globalCapacity")}</Text>
+                <Text variant="small" weight={700} className="mb-3 uppercase tracking-widest opacity-60">{trans("stats.globalCapacity")}</Text>
                 <Text weight={700} className="font-mono text-3xl leading-none">
-                  {inst.totalAssigned}<span className="text-lg opacity-20"> / {inst.totalQuota}</span>
+                  {inst.totalAssigned}<span className="text-lg opacity-40"> / {inst.totalQuota}</span>
                 </Text>
               </div>
               <div className="flex-1 pb-2 min-w-[200px]">
                 <div className="flex justify-between mb-4">
-                  <Text weight={700} className="uppercase tracking-[0.2em] text-[10px] opacity-40">{trans("stats.consolidationProgress")}</Text>
+                  <Text weight={700} className="uppercase tracking-[0.2em] text-[10px] opacity-60">{trans("stats.consolidationProgress")}</Text>
                   <Text weight={700} className="font-mono text-xl" style={{ color: cfg.color }}>{pct}%</Text>
                 </div>
                 <div className="h-3 rounded-full bg-black/5 overflow-hidden p-0.5">
@@ -146,8 +146,8 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({
           <div className="p-12">
             <div className="flex items-center justify-between mb-10">
               <div className="flex items-center gap-4">
-                <div className="w-2 h-6 rounded-full bg-current opacity-20" style={{ color: cfg.color }} />
-                <Text variant="small" weight={700} className="tracking-[0.2em] uppercase opacity-40">{trans("stats.departmentalQuotas")}</Text>
+                <div className="w-2 h-6 rounded-full bg-current opacity-40" style={{ color: cfg.color }} />
+                <Text variant="small" weight={700} className="tracking-[0.2em] uppercase opacity-60">{trans("stats.departmentalQuotas")}</Text>
               </div>
               <TrashShakeButton
                 label={trans("actions.decommissionInstance")}
@@ -203,7 +203,7 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({
                           return (
                             <div
                               key={g}
-                              className={`px-2.5 py-1 rounded-lg border flex items-center gap-1.5 transition-all ${isFull ? "shadow-sm" : "opacity-40"}`}
+                              className={`px-2.5 py-1 rounded-lg border flex items-center gap-1.5 transition-all ${isFull ? "shadow-sm" : "opacity-60"}`}
                               style={{ backgroundColor: isFull ? gc.bg : "transparent", borderColor: isFull ? gc.color + "44" : "rgba(0,0,0,0.1)", color: isFull ? gc.color : "inherit" }}
                             >
                               {isFull && <Check size={8} />}
@@ -215,7 +215,7 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({
 
                       <div className="mt-auto">
                         <div className="flex justify-between items-end mb-3">
-                          <Text weight={700} className="font-mono text-sm leading-none opacity-40">{assigned} / {total}</Text>
+                          <Text weight={700} className="font-mono text-sm leading-none opacity-60">{assigned} / {total}</Text>
                           <Text weight={700} className="font-mono text-base leading-none" style={{ color: dpct >= 100 ? "var(--success)" : cfg.color }}>
                             {dpct}%
                           </Text>

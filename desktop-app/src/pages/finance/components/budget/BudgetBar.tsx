@@ -71,7 +71,7 @@ export const BudgetBar: React.FC<{ segments: BarSegment[]; totalBudget: number; 
 
       <div className="flex justify-between mt-3 px-1">
         {segments.map(s => (
-          <div key={s.key} className={`flex items-center gap-2 transition-opacity duration-300 ${s.active ? "opacity-100" : "opacity-40"}`}>
+          <div key={s.key} className={`flex items-center gap-2 transition-opacity duration-300 ${s.active ? "opacity-100" : "opacity-60"}`}>
             <span className="w-1.5 h-1.5 rounded-full" style={{ background: s.dotColor }} />
             <Text variant="muted" weight={700} className="uppercase tracking-widest">{s.label}</Text>
           </div>

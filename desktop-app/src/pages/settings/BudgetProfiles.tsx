@@ -392,7 +392,7 @@ export default function BudgetProfiles() {
                 {profiles.length === 0 ? (
                   <Card variant="normal" className="p-16">
                     <div className="flex flex-col items-center gap-4 text-center">
-                      <Layers size={40} className="text-[var(--text-muted)] opacity-20" />
+                      <Layers size={40} className="text-[var(--text-muted)] opacity-40" />
                       <Stack gap={4}>
                         <Heading level={3}>{t("noProfileDefined")}</Heading>
                         <Text variant="muted">{t("createFirstProfile")}</Text>

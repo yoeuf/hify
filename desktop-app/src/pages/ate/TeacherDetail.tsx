@@ -101,7 +101,7 @@ export default function TeacherProfile() {
     return (
       <div className="h-[70vh] flex flex-col items-center justify-center gap-4">
         <Loader2 className="animate-spin text-[var(--accent-crimson)]" size={32} />
-        <Text variant="small" weight={700} className="opacity-40 tracking-[0.2em]">{t("messages.loadingProfile")}</Text>
+        <Text variant="small" weight={700} className="opacity-60 tracking-[0.2em]">{t("messages.loadingProfile")}</Text>
       </div>
     );
   }
@@ -208,7 +208,7 @@ export default function TeacherProfile() {
                             </TableCell>
                             <TableCell>
                               <Text weight={600} className="truncate max-w-[220px]">
-                                {prog?.name ?? <span className="opacity-40 italic">{t("messages.unknownProgram")}</span>}
+                                {prog?.name ?? <span className="opacity-60 italic">{t("messages.unknownProgram")}</span>}
                               </Text>
                             </TableCell>
                             <TableCell>
@@ -306,7 +306,7 @@ export default function TeacherProfile() {
                     {teacher.name.charAt(0)}
                   </div>
                   <div className="flex flex-col items-center gap-2">
-                    <Text variant="small" weight={700} className="font-mono opacity-40 tracking-widest">
+                    <Text variant="small" weight={700} className="font-mono opacity-60 tracking-widest">
                       TCH-{String(teacher.id).padStart(4, "0")}
                     </Text>
                     <div className="flex gap-2 flex-wrap justify-center">
@@ -534,7 +534,7 @@ function EditPanel({ teacher, onClose, onSaved }: {
         {/* Header */}
         <div className="flex items-center justify-between p-8 pb-6 border-b border-[var(--border)] sticky top-0 bg-[var(--bg-main)] z-10">
           <div>
-            <Text variant="small" weight={700} className="opacity-40 tracking-[0.15em] mb-1">{t("actions.editProfile")}</Text>
+            <Text variant="small" weight={700} className="opacity-60 tracking-[0.15em] mb-1">{t("actions.editProfile")}</Text>
             <Heading level={3}>{teacher.name}</Heading>
           </div>
           <Button variant="ghost" size="sm" onClick={onClose}>

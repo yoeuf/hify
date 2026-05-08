@@ -83,7 +83,7 @@ export default function ATEBudget() {
     return (
       <div className="h-[70vh] flex flex-col items-center justify-center gap-6">
         <Activity className="animate-spin text-[var(--accent-crimson)]" size={48} strokeWidth={1.5} />
-        <Text weight={700} className="text-[10px] uppercase tracking-[0.3em] opacity-40">{t("actions.analyzingBudget")}</Text>
+        <Text weight={700} className="text-[10px] uppercase tracking-[0.3em] opacity-60">{t("actions.analyzingBudget")}</Text>
       </div>
     );
   }
@@ -153,7 +153,7 @@ export default function ATEBudget() {
             {filtered.length === 0 ? (
               <div className="py-40 text-center">
                 <RefreshCw size={64} className="text-black/5 mx-auto mb-6" />
-                <Heading level={2} className="opacity-40 italic">{t("labels.noBudgetModules")}</Heading>
+                <Heading level={2} className="opacity-60 italic">{t("labels.noBudgetModules")}</Heading>
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-8">
@@ -205,7 +205,7 @@ function ProgramCard({ program: p, sessionCount, onClick, index }: { program: Re
       width="100%" 
       height={260} 
       theme="bone"
-      config={{ lift: 8, glow: 0.4, radius: 32 }}
+      config={{ radius: 32 }}
       onClick={onClick}
       className="group cursor-pointer"
     >
@@ -216,7 +216,7 @@ function ProgramCard({ program: p, sessionCount, onClick, index }: { program: Re
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2 mb-1.5">
-              <Text weight={700} className="text-[10px] opacity-30 tracking-widest uppercase">ID-{String(p.id).padStart(3, "0")}</Text>
+              <Text weight={700} className="text-[10px] opacity-55 tracking-widest uppercase">ID-{String(p.id).padStart(3, "0")}</Text>
               <Badge variant="outline" className="text-[8px] px-2 py-0.5 border-black/10 text-black/40">{p.target_group}</Badge>
             </div>
             <Heading level={3} className="truncate text-lg">{p.name}</Heading>
@@ -226,24 +226,24 @@ function ProgramCard({ program: p, sessionCount, onClick, index }: { program: Re
         <div className="flex gap-10 mb-8 border-t border-black/[0.04] pt-6">
           <div>
             <div className="flex items-center gap-2 mb-1 text-black/60">
-              <Clock size={14} className="opacity-40" />
+              <Clock size={14} className="opacity-60" />
               <Text weight={700} className="font-mono text-lg">{p.hours}h</Text>
             </div>
-            <Text weight={700} className="text-[9px] uppercase tracking-widest opacity-30">{t("stats.volume")}</Text>
+            <Text weight={700} className="text-[9px] uppercase tracking-widest opacity-55">{t("stats.volume")}</Text>
           </div>
           <div>
             <div className="flex items-center gap-2 mb-1 text-black/60">
-              <RefreshCw size={14} className="opacity-40" />
+              <RefreshCw size={14} className="opacity-60" />
               <Text weight={700} className="font-mono text-lg">{p.recurrence_months}m</Text>
             </div>
-            <Text weight={700} className="text-[9px] uppercase tracking-widest opacity-30">{t("stats.period")}</Text>
+            <Text weight={700} className="text-[9px] uppercase tracking-widest opacity-55">{t("stats.period")}</Text>
           </div>
           <div>
             <div className="flex items-center gap-2 mb-1 text-black/60">
-              <CalendarDays size={14} className="opacity-40" />
+              <CalendarDays size={14} className="opacity-60" />
               <Text weight={700} className="font-mono text-lg">{sessionCount}</Text>
             </div>
-            <Text weight={700} className="text-[9px] uppercase tracking-widest opacity-30">{t("stats.sessions")}</Text>
+            <Text weight={700} className="text-[9px] uppercase tracking-widest opacity-55">{t("stats.sessions")}</Text>
           </div>
         </div>
 
@@ -300,7 +300,7 @@ function DetailModal({ program, sessions, teachers, teacherPrograms, onClose, ST
 
             {/* Formateurs Section */}
             <section>
-              <Text weight={700} className="text-[10px] uppercase tracking-widest mb-6 opacity-40">{t("labels.activeInstructors")}</Text>
+              <Text weight={700} className="text-[10px] uppercase tracking-widest mb-6 opacity-60">{t("labels.activeInstructors")}</Text>
               <Stack gap={10}>
                 {programTeachers.map(t => (
                   <div key={t.id} className="flex items-center gap-4 p-4 rounded-2xl border border-black/5 bg-gray-50/50">
@@ -309,7 +309,7 @@ function DetailModal({ program, sessions, teachers, teacherPrograms, onClose, ST
                     </div>
                     <div className="flex-1 min-w-0">
                       <Text weight={700} className="text-sm truncate">{t.name}</Text>
-                      <Text variant="small" className="opacity-40">{t.email || t("labels.contactInfoNone")}</Text>
+                      <Text variant="small" className="opacity-60">{t.email || t("labels.contactInfoNone")}</Text>
                     </div>
                     <Badge variant="outline" className={`text-[8px] uppercase font-black ${t.is_external ? "border-amber-200 text-amber-600" : "border-blue-200 text-blue-600"}`}>
                       {t.is_external ? "Ext" : "Int"}
@@ -321,7 +321,7 @@ function DetailModal({ program, sessions, teachers, teacherPrograms, onClose, ST
 
             {/* Sessions History */}
             <section>
-              <Text weight={700} className="text-[10px] uppercase tracking-widest mb-6 opacity-40">{t("labels.sessionHistory")}</Text>
+              <Text weight={700} className="text-[10px] uppercase tracking-widest mb-6 opacity-60">{t("labels.sessionHistory")}</Text>
               <div className="rounded-2xl border border-black/5 overflow-hidden">
                 {recentSessions.map((s, i) => {
                   const teacher = s.teacher_id != null ? teacherMap.get(s.teacher_id) : undefined;
@@ -330,11 +330,11 @@ function DetailModal({ program, sessions, teachers, teacherPrograms, onClose, ST
                     <div key={s.id} className={`flex items-center gap-4 p-5 ${i < recentSessions.length - 1 ? "border-b border-black/5" : ""}`}>
                       <div className="text-center min-w-[50px]">
                         <Text weight={700} className="text-xs font-mono">{new Date(s.date).toLocaleDateString(language === "fr" ? "fr-FR" : "en-US", { day: "2-digit", month: "short" })}</Text>
-                        <Text weight={700} className="text-[9px] opacity-30 uppercase">{new Date(s.date).getFullYear()}</Text>
+                        <Text weight={700} className="text-[9px] opacity-55 uppercase">{new Date(s.date).getFullYear()}</Text>
                       </div>
                       <div className="flex-1">
                         <Text weight={700} className="text-sm">{teacher?.name || "Unknown"}</Text>
-                        <Text variant="small" className="opacity-40">{fmtDuration(s.duration_minutes)} · Order #{s.session_order}</Text>
+                        <Text variant="small" className="opacity-60">{fmtDuration(s.duration_minutes)} · Order #{s.session_order}</Text>
                       </div>
                       <Badge variant={s.status === "completed" ? "success" : s.status === "cancelled" ? "destructive" : "outline"} className="text-[8px] font-black uppercase">
                         {cfg.label}
@@ -354,7 +354,7 @@ function DetailModal({ program, sessions, teachers, teacherPrograms, onClose, ST
 function DataTile({ icon, label, value }: { icon: any; label: string; value: string }) {
   return (
     <div className="p-6 rounded-2xl border border-black/5 bg-gray-50/50">
-      <div className="flex items-center gap-2 mb-3 opacity-30">
+      <div className="flex items-center gap-2 mb-3 opacity-55">
         {icon}
         <Text weight={700} className="text-[9px] uppercase tracking-widest">{label}</Text>
       </div>

@@ -28,6 +28,7 @@ export const Select: React.FC<SelectProps> = ({
   style
 }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const [dropdownStyle, setDropdownStyle] = useState<React.CSSProperties>({});
   const containerRef = useRef<HTMLDivElement>(null);
   const selectedOption = options.find(o => o.value === value);
 
@@ -41,11 +42,37 @@ export const Select: React.FC<SelectProps> = ({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleScroll = () => setIsOpen(false);
+    window.addEventListener('scroll', handleScroll, true);
+    return () => window.removeEventListener('scroll', handleScroll, true);
+  }, [isOpen]);
+
+  const handleOpen = () => {
+    if (disabled) return;
+    if (!isOpen && containerRef.current) {
+      const rect = containerRef.current.getBoundingClientRect();
+      setDropdownStyle({
+        position: 'fixed',
+        top: rect.bottom + 8,
+        left: rect.left,
+        width: rect.width,
+        zIndex: 9999,
+      });
+    }
+    setIsOpen(o => !o);
+  };
+
   return (
-    <div ref={containerRef} className={`relative w-full group ${disabled ? 'opacity-50 pointer-events-none' : ''} ${className}`} style={style}>
-      {/* Trigger Area */}
+    <div
+      ref={containerRef}
+      className={`relative w-full min-w-[180px] group ${disabled ? 'opacity-50 pointer-events-none' : ''} ${className}`}
+      style={style}
+    >
+      {/* Trigger */}
       <div
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={handleOpen}
         className={`
           w-full h-[var(--h-unit)] px-5
           bg-[var(--bg-sidebar)] border rounded-[var(--radius-md)]
@@ -64,23 +91,23 @@ export const Select: React.FC<SelectProps> = ({
         </div>
       </div>
 
-      {/* Dropdown Menu */}
+      {/* Dropdown — rendered with fixed positioning to escape any overflow:hidden parent */}
       {isOpen && (
-        <div className="absolute top-[calc(100%+8px)] left-0 right-0 z-50 p-2 bg-[var(--bg-card)] border border-[var(--border)] rounded-[var(--radius-lg)] shadow-[var(--shadow-lg)] animate-in fade-in slide-in-from-top-2 duration-200">
+        <div
+          style={dropdownStyle}
+          className="p-2 bg-[var(--bg-card)] border border-[var(--border)] rounded-[var(--radius-lg)] shadow-[var(--shadow-lg)] animate-in fade-in slide-in-from-top-2 duration-200"
+        >
           <div className="max-h-[240px] overflow-y-auto custom-scrollbar">
             {options.map((option) => {
               const isSelected = option.value === value;
               return (
                 <div
                   key={option.value}
-                  onClick={() => {
-                    onChange(option.value);
-                    setIsOpen(false);
-                  }}
+                  onClick={() => { onChange(option.value); setIsOpen(false); }}
                   className={`
                     flex items-center justify-between px-5 py-3 rounded-[10px] cursor-pointer text-[13px] transition-all duration-150 whitespace-nowrap leading-tight
-                    ${isSelected 
-                      ? 'bg-[var(--primary-soft)] text-[var(--accent-crimson)] font-bold' 
+                    ${isSelected
+                      ? 'bg-[var(--primary-soft)] text-[var(--accent-crimson)] font-bold'
                       : 'text-[var(--text-main)] font-bold hover:bg-[var(--bg-elevated)]'}
                   `}
                 >

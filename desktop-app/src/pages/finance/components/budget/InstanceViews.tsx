@@ -39,11 +39,9 @@ export const InstCard: React.FC<{ instance: Instance; onClick: () => void }> = (
   const cfg = CAT_CFG[t.category as keyof typeof CAT_CFG] || CAT_CFG.common;
   
   return (
-    <Card 
-      width="100%" 
-      height={260} 
-      theme={cfg.theme} 
-      config={{ lift: 6, glow: 0.8, iridescence: 0.2 }} 
+    <Card
+      width="100%"
+      height={260}
       onClick={onClick}
     >
       <div className="flex flex-col h-full p-6 box-border">
@@ -65,7 +63,7 @@ export const InstCard: React.FC<{ instance: Instance; onClick: () => void }> = (
         <div className="mt-auto">
           <div className="flex items-center justify-between mb-2">
             <Text weight={700} variant="muted" className="font-mono">
-              {inst.totalAssigned}<span className="opacity-30">/{inst.totalQuota}</span>
+              {inst.totalAssigned}<span className="opacity-55">/{inst.totalQuota}</span>
             </Text>
             <Text weight={700} className="font-mono">
               {inst.totalBudget > 0 ? `${fmt(inst.totalBudget)} ${trans("labels.da")}` : `${inst.assignments.length} ${inst.assignments.length > 1 ? trans("labels.depts_plural") : trans("labels.depts")}`}
@@ -87,11 +85,9 @@ export const InstRow: React.FC<{ instance: Instance; onClick: () => void }> = ({
   const cfg = CAT_CFG[t.category as keyof typeof CAT_CFG] || CAT_CFG.common;
   
   return (
-    <Row 
-      height={100} 
-      theme={cfg.theme} 
-      onClick={onClick} 
-      config={{ glow: 0.6, iridescence: 0.1, lift: 4 }}
+    <Row
+      height={100}
+      onClick={onClick}
     >
       <div className="flex items-center gap-8 h-full px-8">
         <div className="w-12 h-12 rounded-2xl shrink-0 flex items-center justify-center shadow-sm" style={{ backgroundColor: cfg.bg, color: cfg.color }}>
@@ -131,7 +127,7 @@ export const InstRow: React.FC<{ instance: Instance; onClick: () => void }> = ({
         <div className="shrink-0 flex-[3] ml-4">
           <div className="flex justify-between items-end mb-2">
             <Text weight={700} className="font-mono text-sm leading-none">
-              {inst.totalAssigned}<span className="text-[11px] opacity-30">/{inst.totalQuota}</span>
+              {inst.totalAssigned}<span className="text-[11px] opacity-55">/{inst.totalQuota}</span>
             </Text>
             <Text weight={700} className="font-mono" style={{ color: cfg.color }}>{pct}%</Text>
           </div>
@@ -141,7 +137,7 @@ export const InstRow: React.FC<{ instance: Instance; onClick: () => void }> = ({
         </div>
 
         <div className="flex-[1] flex justify-end">
-          <ChevronRight size={18} className="text-[var(--text-muted)] opacity-30" />
+          <ChevronRight size={18} className="text-[var(--text-muted)] opacity-55" />
         </div>
       </div>
     </Row>

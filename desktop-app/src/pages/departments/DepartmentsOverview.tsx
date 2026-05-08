@@ -249,11 +249,9 @@ const DeptRow: React.FC<DeptCompProps> = ({ index, dept, stats: s, onClick }) =>
   const barColor = progress >= 100 ? "var(--color-ok)" : color;
   
   return (
-    <Row 
-      height={100} 
+    <Row
+      height={100}
       onClick={onClick}
-      theme={theme}
-      config={{ iridescence: 0.1, glow: 0.6 }}
     >
       <div className="flex items-center gap-8 px-10 h-full">
         <div className="w-12 h-12 rounded-[20px] shrink-0 bg-white shadow-xl flex items-center justify-center transition-transform hover:scale-110" style={{ color }}>
@@ -262,7 +260,7 @@ const DeptRow: React.FC<DeptCompProps> = ({ index, dept, stats: s, onClick }) =>
         
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-3 mb-1">
-            <Text variant="small" weight={700} className="opacity-40">REF {String(index + 1).padStart(3, '0')}</Text>
+            <Text variant="small" weight={700} className="opacity-60">REF {String(index + 1).padStart(3, '0')}</Text>
             {dept.isApi && <Badge variant="outline" className="h-5 px-3 text-[7px] font-black uppercase border-current" style={{ color }}>{t("system")}</Badge>}
           </div>
           <Heading level={3} className="truncate">{dept.name}</Heading>
@@ -271,20 +269,20 @@ const DeptRow: React.FC<DeptCompProps> = ({ index, dept, stats: s, onClick }) =>
         <div className="flex gap-16 items-center shrink-0">
           <div className="text-center min-w-[80px]">
             <Text weight={700} className="font-mono text-2xl leading-none mb-1">{s.employees}</Text>
-            <Text variant="small" weight={700} className="opacity-30">{t("staff")}</Text>
+            <Text variant="small" weight={700} className="opacity-55">{t("staff")}</Text>
           </div>
           
           <div className="text-center min-w-[80px]">
             <div className="flex items-baseline justify-center gap-1 mb-1">
               <Text weight={700} className="font-mono text-2xl leading-none">{s.realizedCount}</Text>
-              <Text weight={700} className="font-mono text-sm opacity-20">/{s.trainings}</Text>
+              <Text weight={700} className="font-mono text-sm opacity-40">/{s.trainings}</Text>
             </div>
-            <Text variant="small" weight={700} className="opacity-30">{t("realized")}</Text>
+            <Text variant="small" weight={700} className="opacity-55">{t("realized")}</Text>
           </div>
 
           <div className="w-48">
             <div className="flex justify-between mb-2">
-              <Text weight={700} className="font-mono text-[10px] opacity-40">{fmt(s.usedBudget)} DA</Text>
+              <Text weight={700} className="font-mono text-[10px] opacity-60">{fmt(s.usedBudget)} DA</Text>
               <Text weight={700} className="font-mono text-[10px]" style={{ color: barColor }}>{Math.round(progress)}%</Text>
             </div>
             <div className="h-1.5 rounded-full bg-black/5 overflow-hidden">
@@ -296,7 +294,7 @@ const DeptRow: React.FC<DeptCompProps> = ({ index, dept, stats: s, onClick }) =>
           </div>
         </div>
 
-        <ChevronRight size={18} className="opacity-20 ml-4" />
+        <ChevronRight size={18} className="opacity-40 ml-4" />
       </div>
     </Row>
   );
@@ -309,11 +307,9 @@ const DeptCard: React.FC<DeptCompProps> = ({ index, dept, stats: s, onClick }) =
   const barColor = progress >= 100 ? "oklch(65% 0.2 160)" : color;
   
   return (
-    <Card 
-      width="100%" 
-      height={260} 
-      theme={theme}
-      config={{ lift: 12, glow: 0.8, iridescence: 0.2 }} 
+    <Card
+      width="100%"
+      height={260}
       onClick={onClick}
     >
       <div className="flex flex-col h-full p-6 box-border">
@@ -323,7 +319,7 @@ const DeptCard: React.FC<DeptCompProps> = ({ index, dept, stats: s, onClick }) =
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2 mb-0.5">
-              <Text variant="small" weight={700} className="opacity-40">REF {String(index + 1).padStart(3, '0')}</Text>
+              <Text variant="small" weight={700} className="opacity-60">REF {String(index + 1).padStart(3, '0')}</Text>
               {dept.isApi && <Badge variant="outline" className="h-4 px-2 text-[6px] font-black uppercase border-current" style={{ color }}>{t("system")}</Badge>}
             </div>
             <Heading level={4} className="line-clamp-2 leading-tight">{dept.name}</Heading>
@@ -333,23 +329,23 @@ const DeptCard: React.FC<DeptCompProps> = ({ index, dept, stats: s, onClick }) =
         <div className="flex gap-10 mb-8">
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <Users size={14} className="opacity-30" />
+              <Users size={14} className="opacity-55" />
               <Text weight={700} className="font-mono text-xl">{s.employees}</Text>
             </div>
-            <Text variant="small" weight={700} className="opacity-30">{t("staff")}</Text>
+            <Text variant="small" weight={700} className="opacity-55">{t("staff")}</Text>
           </div>
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <GraduationCap size={14} className="opacity-30" />
+              <GraduationCap size={14} className="opacity-55" />
               <Text weight={700} className="font-mono text-xl">{s.realizedCount}</Text>
             </div>
-            <Text variant="small" weight={700} className="opacity-30">{t("training")}</Text>
+            <Text variant="small" weight={700} className="opacity-55">{t("training")}</Text>
           </div>
         </div>
 
         <div className="mt-auto">
           <div className="flex justify-between mb-2">
-            <Text weight={700} className="font-mono text-[10px] opacity-40">{fmt(s.usedBudget)} DA</Text>
+            <Text weight={700} className="font-mono text-[10px] opacity-60">{fmt(s.usedBudget)} DA</Text>
             <Text weight={700} className="font-mono text-[10px]" style={{ color: barColor }}>{Math.round(progress)}%</Text>
           </div>
           <div className="h-2 rounded-full bg-black/5 overflow-hidden">

@@ -10,12 +10,11 @@ const CARD_STYLE = `
     box-shadow: var(--shadow-sm);
     overflow: hidden;
     cursor: pointer;
-    transition: transform .25s cubic-bezier(.2,.7,.2,1), box-shadow .25s ease;
-    will-change: transform;
+    transition: box-shadow .2s ease, background .2s ease;
   }
   .mc-card:hover{
-    transform: scale(1.01);
-    box-shadow: 0 24px 64px -12px rgba(0,0,0,.55), 0 12px 32px -8px rgba(0,0,0,.4);
+    background: var(--bg-hover);
+    box-shadow: var(--shadow-md);
   }
   .mc-content{ position: relative; height: 100%; display: flex; flex-direction: column; }
 `;

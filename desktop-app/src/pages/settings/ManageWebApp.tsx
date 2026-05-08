@@ -198,7 +198,7 @@ export default function ManageWebApp() {
             ) : filteredUsers.length === 0 ? (
               <Card variant="normal" className="p-16">
                 <div className="flex flex-col items-center gap-4 text-center">
-                  <ShieldCheck size={40} className="text-[var(--text-muted)] opacity-30" />
+                  <ShieldCheck size={40} className="text-[var(--text-muted)] opacity-55" />
                   <Stack gap={4}>
                     <Heading level={3}>{t("noAccountFound")}</Heading>
                     <Text variant="muted">{t("adjustSearch")}</Text>

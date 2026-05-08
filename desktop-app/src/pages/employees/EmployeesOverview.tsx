@@ -271,7 +271,7 @@ const EmpRow: React.FC<{ employee: any; deptName?: string; onClick: () => void }
   const cfg = GRADE_CONFIG[e.grade?.toLowerCase() || ""] || GRADE_CONFIG.execution;
   
   return (
-    <Row height={84} theme={cfg.theme} onClick={onClick} config={{ iridescence: 0.1, glow: 0.4 }}>
+    <Row height={84} onClick={onClick}>
       <div className="flex items-center gap-6 px-10 h-full">
         <div className="w-11 h-11 rounded-[16px] shrink-0 bg-white shadow-xl flex items-center justify-center font-serif text-xl border border-black/5" style={{ color: cfg.color }}>
           {e.name.charAt(0)}
@@ -279,7 +279,7 @@ const EmpRow: React.FC<{ employee: any; deptName?: string; onClick: () => void }
         
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-3 mb-1">
-            <Text variant="small" weight={700} className="opacity-40">{t("employees.id")}-{String(e.id).padStart(4,'0')}</Text>
+            <Text variant="small" weight={700} className="opacity-60">{t("employees.id")}-{String(e.id).padStart(4,'0')}</Text>
             {e.ate_status === "active" && <Badge variant="success" className="h-5 px-3 text-[7px] font-black uppercase">{t("employees.ateFilter")}</Badge>}
           </div>
           <Heading level={3} className="truncate">{e.name}</Heading>
@@ -287,7 +287,7 @@ const EmpRow: React.FC<{ employee: any; deptName?: string; onClick: () => void }
 
         <div className="flex gap-12 items-center shrink-0">
           <div className="min-w-[120px]">
-            <Text variant="small" weight={700} className="opacity-30 mb-2">{t("employees.grade")}</Text>
+            <Text variant="small" weight={700} className="opacity-55 mb-2">{t("employees.grade")}</Text>
             <div className="flex items-center gap-2">
               <div className="w-2 h-2 rounded-full shadow-[0_0_8px_currentcolor]" style={{ color: cfg.color, backgroundColor: cfg.color }} />
               <Text weight={700} className="text-sm" style={{ color: cfg.color }}>{t(`employees.${cfg.labelKey as any}`)}</Text>
@@ -295,23 +295,23 @@ const EmpRow: React.FC<{ employee: any; deptName?: string; onClick: () => void }
           </div>
           
           <div className="min-w-[200px]">
-            <Text variant="small" weight={700} className="opacity-30 mb-2">{t("employees.unit")}</Text>
+            <Text variant="small" weight={700} className="opacity-55 mb-2">{t("employees.unit")}</Text>
             <div className="flex items-center gap-2">
-              <Building2 size={14} className="opacity-30" />
+              <Building2 size={14} className="opacity-55" />
               <Text weight={700} className="text-sm truncate">{deptName || t("employees.unassigned")}</Text>
             </div>
           </div>
 
           <div className="min-w-[140px]">
-            <Text variant="small" weight={700} className="opacity-30 mb-2">{t("employees.speciality")}</Text>
+            <Text variant="small" weight={700} className="opacity-55 mb-2">{t("employees.speciality")}</Text>
             <div className="flex items-center gap-2">
-              <Briefcase size={14} className="opacity-30" />
+              <Briefcase size={14} className="opacity-55" />
               <Text weight={700} className="text-sm truncate">{e.speciality || t("employees.generalist")}</Text>
             </div>
           </div>
         </div>
 
-        <ChevronRight size={18} className="opacity-20 ml-4" />
+        <ChevronRight size={18} className="opacity-40 ml-4" />
       </div>
     </Row>
   );
@@ -322,7 +322,7 @@ const EmpCard: React.FC<{ employee: any; deptName?: string; onClick: () => void 
   const cfg = GRADE_CONFIG[e.grade?.toLowerCase() || ""] || GRADE_CONFIG.execution;
   
   return (
-    <Card width="100%" height={260} theme={cfg.theme} onClick={onClick} config={{ lift: 12, glow: 0.8, iridescence: 0.2 }}>
+    <Card width="100%" height={260} onClick={onClick}>
       <div className="flex flex-col h-full p-6 box-border">
         <div className="flex justify-between items-start mb-6">
           <div className="w-14 h-14 rounded-2xl bg-white shadow-xl flex items-center justify-center font-serif text-3xl border border-black/5" style={{ color: cfg.color }}>
@@ -338,13 +338,13 @@ const EmpCard: React.FC<{ employee: any; deptName?: string; onClick: () => void 
 
         <div className="flex-1 min-w-0 mb-4">
           <div className="flex items-center gap-2 mb-1">
-            <Text variant="small" weight={700} className="opacity-30">{t("employees.id")}-{e.id}</Text>
+            <Text variant="small" weight={700} className="opacity-55">{t("employees.id")}-{e.id}</Text>
             <div className="w-1 h-1 rounded-full bg-black/10" />
             <Text variant="small" weight={700} style={{ color: cfg.color }}>{t(`employees.${cfg.labelKey as any}`)}</Text>
           </div>
           <Heading level={4} className="line-clamp-2 leading-tight mb-2">{e.name}</Heading>
           <div className="flex items-center gap-2 text-[var(--text-muted)]">
-            <Building2 size={13} className="opacity-30" />
+            <Building2 size={13} className="opacity-55" />
             <Text weight={600} className="text-xs truncate">{deptName || t("employees.unassigned")}</Text>
           </div>
         </div>
@@ -430,7 +430,7 @@ const CreateEmployeeDialog: React.FC<{
         width="100%" 
         height="100%" 
         theme="bone"
-        config={{ radius: 40, lift: 0, glow: 1 }}
+        config={{ radius: 40 }}
         className="relative max-w-[880px] max-h-[85vh] shadow-[0_60px_120px_-20px_rgba(0,0,0,0.6)] flex flex-col overflow-hidden animate-in slide-in-from-bottom-8 duration-500"
       >
         {/* Header Section */}
@@ -446,13 +446,13 @@ const CreateEmployeeDialog: React.FC<{
             <div className="w-px h-10 bg-black/10" />
 
             <div className="flex items-center gap-3 px-5 py-2 rounded-2xl bg-black/5 border border-black/5">
-              <Text variant="small" weight={900} className="uppercase tracking-[0.15em] opacity-40">
+              <Text variant="small" weight={900} className="uppercase tracking-[0.15em] opacity-60">
                 {t("employees.onboardingPortal")}
               </Text>
             </div>
           </div>
           <Button variant="ghost" onClick={onClose} className="w-12 h-12">
-            <X size={20} className="opacity-30" />
+            <X size={20} className="opacity-55" />
           </Button>
         </div>
 

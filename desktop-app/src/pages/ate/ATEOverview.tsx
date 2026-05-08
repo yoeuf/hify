@@ -277,7 +277,7 @@ export default function ATE() {
                 <thead className="sticky top-0 z-[40]">
                   <tr className="h-[60px]">
                     <th className="sticky left-0 top-0 z-[50] bg-white/95 backdrop-blur-xl px-4 py-2 text-left border-b border-r border-black/5 w-[140px] align-bottom">
-                      <Text variant="small" weight={700} className="text-[9px] tracking-[0.2em] opacity-40 uppercase">{t("labels.technician")}</Text>
+                      <Text variant="small" weight={700} className="text-[9px] tracking-[0.2em] opacity-60 uppercase">{t("labels.technician")}</Text>
                     </th>
                     {(programs || []).map(mod => (
                       <th key={mod.id} className="bg-white/95 backdrop-blur-xl border-b border-black/5 relative align-bottom p-0 overflow-visible">
@@ -298,7 +298,7 @@ export default function ATE() {
                           </div>
                           <div className="min-w-0">
                             <Heading level={4} className="text-[10px] truncate mb-0">{emp.name}</Heading>
-                            <Text variant="small" weight={700} className="text-[7px] opacity-20 tracking-widest uppercase leading-none">ID-{emp.id}</Text>
+                            <Text variant="small" weight={700} className="text-[7px] opacity-40 tracking-widest uppercase leading-none">ID-{emp.id}</Text>
                           </div>
                         </div>
                       </td>
@@ -356,7 +356,7 @@ export default function ATE() {
               {(Object.entries(STATUS_CFG) as [Status, typeof STATUS_CFG[Status]][]).map(([s, cfg]) => (
                 <div key={s} className="flex items-center gap-3">
                   <div className="w-2.5 h-2.5 rounded-full shadow-[0_0_8px_currentcolor]" style={{ color: cfg.color, backgroundColor: cfg.color }} />
-                  <Text variant="small" weight={700} className="opacity-40 uppercase tracking-widest">{cfg.label}</Text>
+                  <Text variant="small" weight={700} className="opacity-60 uppercase tracking-widest">{cfg.label}</Text>
                 </div>
               ))}
             </div>

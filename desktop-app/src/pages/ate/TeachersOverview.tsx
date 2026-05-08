@@ -76,7 +76,7 @@ export default function ATETeachers() {
     return (
       <div className="h-[70vh] flex flex-col items-center justify-center gap-6">
         <Activity className="animate-spin text-[var(--accent-crimson)]" size={48} strokeWidth={1.5} />
-        <Text weight={700} className="text-[10px] uppercase tracking-[0.3em] opacity-40">{t("actions.loadingDirectory")}</Text>
+        <Text weight={700} className="text-[10px] uppercase tracking-[0.3em] opacity-60">{t("actions.loadingDirectory")}</Text>
       </div>
     );
   }
@@ -193,7 +193,7 @@ export default function ATETeachers() {
             {filtered.length === 0 ? (
               <div className="py-40 text-center animate-in fade-in zoom-in-95 duration-700">
                 <Users size={64} className="text-black/5 mx-auto mb-6" />
-                <Heading level={2} className="opacity-40 italic">{t("labels.noMatches")}</Heading>
+                <Heading level={2} className="opacity-60 italic">{t("labels.noMatches")}</Heading>
               </div>
             ) : (
               <div className={viewMode === "table" ? "flex flex-col gap-4" : "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-8"}>
@@ -228,7 +228,7 @@ const TeacherRow: React.FC<TeacherProps> = ({ index, teacher: t, onClick }) => {
   const { t: trans } = useTranslation("ate");
   const { color, theme } = getTeacherTheme(t.name);
   return (
-    <Row height={100} onClick={onClick} theme={theme} config={{ iridescence: 0.1, glow: 0.6 }}>
+    <Row height={100} onClick={onClick}>
       <div className="flex items-center gap-8 px-10 h-full">
         <div className="w-12 h-12 rounded-[20px] shrink-0 bg-white shadow-xl flex items-center justify-center text-lg font-bold" style={{ color }}>
           {t.name.charAt(0)}
@@ -236,7 +236,7 @@ const TeacherRow: React.FC<TeacherProps> = ({ index, teacher: t, onClick }) => {
         
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-3 mb-1">
-            <Text weight={700} className="text-[10px] opacity-30 tracking-widest uppercase font-mono">ID-{t.id}</Text>
+            <Text weight={700} className="text-[10px] opacity-55 tracking-widest uppercase font-mono">ID-{t.id}</Text>
             <Badge variant="outline" className={`text-[7px] uppercase font-black px-2 py-0 border-current`} style={{ color }}>
               {t.is_external ? trans("status.externalPartner") : trans("status.internalStaff")}
             </Badge>
@@ -246,21 +246,21 @@ const TeacherRow: React.FC<TeacherProps> = ({ index, teacher: t, onClick }) => {
 
         <div className="flex gap-16 items-center shrink-0">
           <div className="flex items-center gap-3">
-            <Mail size={16} className="opacity-20" />
+            <Mail size={16} className="opacity-40" />
             <Text weight={700} className="text-sm opacity-60 truncate max-w-[200px]">{t.email || "—"}</Text>
           </div>
           <div className="flex items-center gap-3">
-            <Phone size={16} className="opacity-20" />
+            <Phone size={16} className="opacity-40" />
             <Text weight={700} className="text-sm opacity-60 font-mono">{t.phone || "—"}</Text>
           </div>
           <div className="min-w-[80px] text-right">
-             <Text weight={700} className={`text-[10px] uppercase tracking-widest ${t.is_active ? "text-[var(--color-ok)]" : "opacity-30"}`}>
+             <Text weight={700} className={`text-[10px] uppercase tracking-widest ${t.is_active ? "text-[var(--color-ok)]" : "opacity-55"}`}>
                {t.is_active ? trans("stats.active") : trans("stats.inactive")}
              </Text>
           </div>
         </div>
 
-        <ChevronRight size={18} className="opacity-20 ml-4" />
+        <ChevronRight size={18} className="opacity-40 ml-4" />
       </div>
     </Row>
   );
@@ -270,7 +270,7 @@ const TeacherCard: React.FC<TeacherProps> = ({ index, teacher: t, onClick }) => 
   const { t: trans } = useTranslation("ate");
   const { color, theme } = getTeacherTheme(t.name);
   return (
-    <Card width="100%" height={260} theme={theme} config={{ lift: 12, glow: 0.8, iridescence: 0.2 }} onClick={onClick}>
+    <Card width="100%" height={260} onClick={onClick}>
       <div className="flex flex-col h-full p-8">
         <div className="flex items-center gap-5 mb-8">
           <div className="w-12 h-12 rounded-2xl shrink-0 bg-white shadow-lg flex items-center justify-center text-xl font-bold" style={{ color }}>
@@ -278,7 +278,7 @@ const TeacherCard: React.FC<TeacherProps> = ({ index, teacher: t, onClick }) => 
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2 mb-1">
-              <Text weight={700} className="text-[10px] opacity-30 tracking-widest uppercase font-mono">ID-{t.id}</Text>
+              <Text weight={700} className="text-[10px] opacity-55 tracking-widest uppercase font-mono">ID-{t.id}</Text>
               <div className={`w-1.5 h-1.5 rounded-full ${t.is_active ? "bg-[var(--color-ok)]" : "bg-black/20"}`} />
             </div>
             <Heading level={4} className="line-clamp-2 leading-tight">{t.name}</Heading>
@@ -287,11 +287,11 @@ const TeacherCard: React.FC<TeacherProps> = ({ index, teacher: t, onClick }) => 
 
         <Stack gap={12} className="mb-6 border-t border-black/[0.04] pt-6">
           <div className="flex items-center gap-3">
-            <Mail size={14} className="opacity-20" />
+            <Mail size={14} className="opacity-40" />
             <Text weight={700} className="text-xs opacity-60 truncate">{t.email || trans("labels.contactInfoNone")}</Text>
           </div>
           <div className="flex items-center gap-3">
-            <Phone size={14} className="opacity-20" />
+            <Phone size={14} className="opacity-40" />
             <Text weight={700} className="text-xs opacity-60 font-mono">{t.phone || trans("labels.contactInfoNone")}</Text>
           </div>
         </Stack>
@@ -300,7 +300,7 @@ const TeacherCard: React.FC<TeacherProps> = ({ index, teacher: t, onClick }) => 
            <Badge variant="outline" className="text-[8px] uppercase font-black px-3 py-1 border-current" style={{ color }}>
               {t.is_external ? trans("status.external") : trans("status.internal")}
            </Badge>
-           <ChevronRight size={16} className="opacity-20" />
+           <ChevronRight size={16} className="opacity-40" />
         </div>
       </div>
     </Card>

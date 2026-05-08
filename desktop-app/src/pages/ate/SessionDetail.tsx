@@ -213,7 +213,7 @@ export default function SessionDetail() {
     return (
       <div className="h-[70vh] flex flex-col items-center justify-center gap-4">
         <Loader2 className="animate-spin text-[var(--accent-crimson)]" size={32} />
-        <Text variant="small" weight={700} className="opacity-40 tracking-[0.2em]">{t("actions.loading")}</Text>
+        <Text variant="small" weight={700} className="opacity-60 tracking-[0.2em]">{t("actions.loading")}</Text>
       </div>
     );
   }
@@ -446,7 +446,7 @@ export default function SessionDetail() {
                     <div className="flex items-center gap-2">
                       <RefreshCw size={12} className="text-[var(--text-muted)] flex-shrink-0" />
                       <Text weight={600} className="leading-tight">
-                        {program?.name ?? <span className="opacity-40 italic">{t("messages.unknownProgram")}</span>}
+                        {program?.name ?? <span className="opacity-60 italic">{t("messages.unknownProgram")}</span>}
                       </Text>
                     </div>
                   </MetaRow>
@@ -552,7 +552,7 @@ function StatTile({ icon, label, value, accent }: {
 function MetaRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-1">
-      <Text variant="small" weight={700} className="opacity-40 tracking-[0.12em]">{label}</Text>
+      <Text variant="small" weight={700} className="opacity-60 tracking-[0.12em]">{label}</Text>
       <div>{children}</div>
     </div>
   );
@@ -612,7 +612,7 @@ function ProofViewer({ proof, onClose }: {
           )}
           {!isImage && !isPdf && (
             <div className="flex flex-col items-center gap-4 text-center p-10">
-              <FileText size={48} className="opacity-20" />
+              <FileText size={48} className="opacity-40" />
               <Text variant="muted">Preview not available for this file type.</Text>
               <a
                 href={proof.url}
@@ -685,7 +685,7 @@ function EditPanel({ session, programs, teachers, onClose, onSaved }: {
         {/* Header */}
         <div className="flex items-center justify-between p-8 pb-6 border-b border-[var(--border)] sticky top-0 bg-[var(--bg-main)] z-10">
           <div>
-            <Text variant="small" weight={700} className="opacity-40 tracking-[0.15em] mb-1">{t("actions.modify")}</Text>
+            <Text variant="small" weight={700} className="opacity-60 tracking-[0.15em] mb-1">{t("actions.modify")}</Text>
             <Heading level={3}>{t("labels.session")} #{session.session_order}</Heading>
           </div>
           <Button variant="ghost" size="sm" onClick={onClose}><X size={16} /></Button>

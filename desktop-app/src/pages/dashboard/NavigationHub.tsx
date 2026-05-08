@@ -311,7 +311,7 @@ export default function NavigationHub() {
             src="/air_algerie_plane.png"
             alt=""
             aria-hidden
-            className="w-full h-full object-cover opacity-30"
+            className="w-full h-full object-cover opacity-55"
             style={{ filter: "saturate(0.7) contrast(1.1)" }}
           />
         </motion.div>
@@ -409,7 +409,7 @@ export default function NavigationHub() {
         {/* Buttons column */}
         <div className="flex flex-col items-end gap-8">
         {/* Section index counter */}
-        <div className="flex items-center gap-2 mb-2 opacity-30">
+        <div className="flex items-center gap-2 mb-2 opacity-55">
           <span className="text-[10px] font-mono text-white tracking-widest">
             {String(currentIndex + 1).padStart(2, "0")} / {String(SECTIONS.length).padStart(2, "0")}
           </span>

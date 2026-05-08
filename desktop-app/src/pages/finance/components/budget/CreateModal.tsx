@@ -87,7 +87,7 @@ export const CreateModal: React.FC<CreateModalProps> = (p) => {
         width="100%" 
         height="100%" 
         theme="bone"
-        config={{ radius: 40, lift: 0, glow: 1 }}
+        config={{ radius: 40 }}
         className="relative max-w-[880px] max-h-[85vh] shadow-[0_60px_120px_-20px_rgba(0,0,0,0.6)] flex flex-col overflow-hidden animate-in slide-in-from-bottom-8 duration-500"
       >
         {/* Header Section */}
@@ -123,7 +123,7 @@ export const CreateModal: React.FC<CreateModalProps> = (p) => {
             {step >= 0 && (
               <div className="flex items-center gap-4 animate-in fade-in slide-in-from-left-4 duration-500">
                 <div className="px-5 py-2 rounded-2xl bg-black/5 border border-black/5">
-                  <Text variant="small" weight={900} className="uppercase tracking-[0.15em] opacity-40">
+                  <Text variant="small" weight={900} className="uppercase tracking-[0.15em] opacity-60">
                     {t("labels.stepOf", { step: step + 1, total: selectedDepts.length })}
                   </Text>
                 </div>
@@ -132,7 +132,7 @@ export const CreateModal: React.FC<CreateModalProps> = (p) => {
             )}
           </div>
           <Button variant="ghost" onClick={p.onClose} className="w-12 h-12">
-            <X size={20} className="opacity-30" />
+            <X size={20} className="opacity-55" />
           </Button>
         </div>
 
@@ -179,7 +179,7 @@ export const CreateModal: React.FC<CreateModalProps> = (p) => {
                             placeholder="e.g. 5"
                             className="pr-16 font-bold"
                           />
-                          <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-black uppercase opacity-20">{t("labels.days_plural")}</span>
+                          <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-black uppercase opacity-40">{t("labels.days_plural")}</span>
                         </div>
                       </FormGroup>
                     </Stack>
@@ -259,7 +259,7 @@ export const CreateModal: React.FC<CreateModalProps> = (p) => {
                                       placeholder="0.00"
                                       className="pr-12 font-bold"
                                     />
-                                    <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-black opacity-20">DA</span>
+                                    <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-black opacity-40">DA</span>
                                   </div>
                                 </div>
                               ))}
@@ -273,7 +273,7 @@ export const CreateModal: React.FC<CreateModalProps> = (p) => {
                           value={currentData?.notes}
                           onChange={e => updateCurrentData({ notes: e.target.value })}
                           placeholder={t("messages.financeTeamDetails")}
-                          className="w-full min-h-[80px] p-5 rounded-3xl bg-black/[0.02] border border-[var(--border)] focus:bg-white focus:border-[var(--accent-crimson)] outline-none transition-all duration-300 text-sm font-medium resize-none placeholder:opacity-40"
+                          className="w-full min-h-[80px] p-5 rounded-3xl bg-black/[0.02] border border-[var(--border)] focus:bg-white focus:border-[var(--accent-crimson)] outline-none transition-all duration-300 text-sm font-medium resize-none placeholder:opacity-60"
                         />
                       </FormGroup>
                     </Stack>

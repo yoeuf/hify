@@ -96,7 +96,7 @@ export default function ATESessions() {
     return (
       <div className="h-[70vh] flex flex-col items-center justify-center gap-6">
         <Activity className="animate-spin text-[var(--accent-crimson)]" size={48} strokeWidth={1.5} />
-        <Text weight={700} className="text-[10px] uppercase tracking-[0.3em] opacity-40">{t("actions.loadingLedger")}</Text>
+        <Text weight={700} className="text-[10px] uppercase tracking-[0.3em] opacity-60">{t("actions.loadingLedger")}</Text>
       </div>
     );
   }
@@ -202,7 +202,7 @@ export default function ATESessions() {
             {filtered.length === 0 ? (
               <div className="py-40 text-center animate-in fade-in zoom-in-95 duration-700">
                 <CalendarDays size={64} className="text-black/5 mx-auto mb-6" />
-                <Heading level={2} className="opacity-40 italic">{t("labels.noHistoricalEntries")}</Heading>
+                <Heading level={2} className="opacity-60 italic">{t("labels.noHistoricalEntries")}</Heading>
               </div>
             ) : (
               <div className="flex flex-col gap-4">
@@ -216,7 +216,6 @@ export default function ATESessions() {
                       session={s} 
                       program={prog} 
                       teacher={teacher} 
-                      theme={theme} 
                       onClick={() => navigate(`/ate/sessions/${s.id}`)} 
                       STATUS_CFG={STATUS_CFG}
                     />
@@ -253,20 +252,20 @@ function StatTile({ label, value, color = "text-[var(--text-main)]" }: { label: 
   );
 }
 
-function SessionRow({ session: s, program: p, teacher: tch, theme, onClick, STATUS_CFG }: { session: Session; program?: RecurringProgram; teacher?: Teacher | null; theme: any; onClick: () => void; STATUS_CFG: any }) {
+function SessionRow({ session: s, program: p, teacher: tch, onClick, STATUS_CFG }: { session: Session; program?: RecurringProgram; teacher?: Teacher | null; onClick: () => void; STATUS_CFG: any }) {
   const { t, language } = useTranslation("ate");
   const cfg = STATUS_CFG[s.status] || STATUS_CFG.scheduled;
   return (
-    <Row height={100} onClick={onClick} theme={theme} config={{ iridescence: 0.1, glow: 0.4 }}>
+    <Row height={100} onClick={onClick}>
       <div className="flex items-center gap-8 px-10 h-full">
         <div className="flex flex-col items-center justify-center min-w-[70px] border-r border-black/[0.04] pr-8">
           <Text weight={700} className="text-lg font-mono leading-none">{new Date(s.date).toLocaleDateString(language === "fr" ? "fr-FR" : "en-US", { day: "2-digit", month: "short" })}</Text>
-          <Text weight={700} className="text-[10px] opacity-30 uppercase mt-1">{new Date(s.date).getFullYear()}</Text>
+          <Text weight={700} className="text-[10px] opacity-55 uppercase mt-1">{new Date(s.date).getFullYear()}</Text>
         </div>
 
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-3 mb-1">
-            <Text weight={700} className="text-[10px] opacity-30 tracking-widest uppercase font-mono">#{s.session_order}</Text>
+            <Text weight={700} className="text-[10px] opacity-55 tracking-widest uppercase font-mono">#{s.session_order}</Text>
             <Badge variant="outline" className="text-[7px] font-black uppercase px-2">{p?.target_group}</Badge>
           </div>
           <Heading level={3} className="truncate text-xl">{p?.name || "Unknown Module"}</Heading>
@@ -279,15 +278,15 @@ function SessionRow({ session: s, program: p, teacher: tch, theme, onClick, STAT
             </div>
             <div>
               <Text weight={700} className="text-sm">{tch?.name || "—"}</Text>
-              <Text weight={700} className="text-[10px] opacity-30 uppercase tracking-widest">{t("labels.instructor")}</Text>
+              <Text weight={700} className="text-[10px] opacity-55 uppercase tracking-widest">{t("labels.instructor")}</Text>
             </div>
           </div>
 
           <div className="flex items-center gap-4">
-            <Clock size={16} className="opacity-20" />
+            <Clock size={16} className="opacity-40" />
             <div>
               <Text weight={700} className="text-sm font-mono">{fmtDuration(s.duration_minutes)}</Text>
-              <Text weight={700} className="text-[10px] opacity-30 uppercase tracking-widest">{t("labels.duration")}</Text>
+              <Text weight={700} className="text-[10px] opacity-55 uppercase tracking-widest">{t("labels.duration")}</Text>
             </div>
           </div>
 
@@ -296,7 +295,7 @@ function SessionRow({ session: s, program: p, teacher: tch, theme, onClick, STAT
           </Badge>
         </div>
 
-        <ChevronRight size={18} className="opacity-20 ml-4" />
+        <ChevronRight size={18} className="opacity-40 ml-4" />
       </div>
     </Row>
   );
@@ -385,38 +384,38 @@ function CreateModal({ programs, teachers, onClose, onSaved, STATUS_CFG }: { pro
 
             {/* Module */}
             <div className="space-y-2">
-              <Text weight={700} className="text-[10px] uppercase tracking-widest opacity-40 ml-1">{t("labels.trainingModule")}</Text>
+              <Text weight={700} className="text-[10px] uppercase tracking-widest opacity-60 ml-1">{t("labels.trainingModule")}</Text>
               <Select value={programId} onChange={handleProgramChange} placeholder={t("messages.selectProgram")} options={programs.map(p => ({value: p.id, label: p.name}))} />
             </div>
 
             {/* Instructor */}
             <div className="space-y-2">
-              <Text weight={700} className={`text-[10px] uppercase tracking-widest ml-1 ${programId ? "opacity-40" : "opacity-20"}`}>{t("labels.instructor")}</Text>
+              <Text weight={700} className={`text-[10px] uppercase tracking-widest ml-1 ${programId ? "opacity-60" : "opacity-40"}`}>{t("labels.instructor")}</Text>
               <Select value={teacherId} onChange={setTeacherId} placeholder={programId ? t("messages.selectInstructor") : t("messages.selectProgram")} options={eligibleTeachers.map(t => ({value: t.id, label: t.name}))} disabled={!programId} />
             </div>
 
             {/* Date + Duration */}
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Text weight={700} className="text-[10px] uppercase tracking-widest opacity-40 ml-1">{t("labels.date")}</Text>
+                <Text weight={700} className="text-[10px] uppercase tracking-widest opacity-60 ml-1">{t("labels.date")}</Text>
                 <Input type="date" value={date} onChange={e => setDate(e.target.value)} />
               </div>
               <div className="space-y-2">
-                <Text weight={700} className="text-[10px] uppercase tracking-widest opacity-40 ml-1">{t("labels.duration")}</Text>
+                <Text weight={700} className="text-[10px] uppercase tracking-widest opacity-60 ml-1">{t("labels.duration")}</Text>
                 <Input type="number" value={duration} onChange={e => setDuration(e.target.value)} />
               </div>
             </div>
 
             {/* Status */}
             <div className="space-y-2">
-              <Text weight={700} className="text-[10px] uppercase tracking-widest opacity-40 ml-1">{t("labels.sessionStatus")}</Text>
+              <Text weight={700} className="text-[10px] uppercase tracking-widest opacity-60 ml-1">{t("labels.sessionStatus")}</Text>
               <Select value={status} onChange={setStatus} options={Object.keys(STATUS_CFG).map(s => ({value: s, label: STATUS_CFG[s].label}))} />
             </div>
 
             {/* ── Attendees section ─────────────────────────────────────── */}
             <div className="pt-2 border-t border-[var(--border)]">
               <div className="flex items-center justify-between mb-4">
-                <Text weight={700} className="text-[10px] uppercase tracking-widest opacity-40">{t("labels.attendance")}</Text>
+                <Text weight={700} className="text-[10px] uppercase tracking-widest opacity-60">{t("labels.attendance")}</Text>
                 <Text variant="muted" className="font-mono text-[10px]">{attendees.length} {t("labels.employee").toLowerCase()}{attendees.length !== 1 ? "s" : ""}</Text>
               </div>
 

@@ -154,7 +154,7 @@ export const AssignSection: React.FC<{
                       placeholder="0.00"
                       className="h-12 bg-white/50 border-[var(--border)] focus:border-[var(--accent-crimson)] text-lg font-bold pr-14"
                     />
-                    <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[11px] font-bold uppercase tracking-wider opacity-30">{t("labels.da")}</span>
+                    <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[11px] font-bold uppercase tracking-wider opacity-55">{t("labels.da")}</span>
                   </div>
                 </div>
               ))}
@@ -189,7 +189,7 @@ export const AssignSection: React.FC<{
     <div className="mt-12 pt-12 border-t border-[rgba(0,0,0,0.08)] animate-in fade-in slide-in-from-bottom-4 duration-700">
       <div className="flex items-center justify-between mb-8 flex-wrap gap-6">
         <div className="flex items-center gap-3">
-          <div className="w-1.5 h-6 rounded-full bg-[var(--accent-crimson)] opacity-20" />
+          <div className="w-1.5 h-6 rounded-full bg-[var(--accent-crimson)] opacity-40" />
           <Text variant="small" weight={700} className="tracking-[0.2em] uppercase text-[var(--text-muted)]">
             {t("labels.assignments")} · <span className="text-[var(--text-main)]">{dept?.name ?? `#${a.department_id}`}</span>
           </Text>
@@ -275,7 +275,7 @@ export const AssignSection: React.FC<{
                 </div>
                 <div className="flex-1 h-px bg-[rgba(0,0,0,0.08)]" />
                 <Text weight={700} className="font-mono tracking-widest" style={{ color: full ? gc.color : "var(--text-muted)" }}>
-                  {cnt}<span className="opacity-30"> / {cap}</span>
+                  {cnt}<span className="opacity-55"> / {cap}</span>
                 </Text>
               </div>
               
@@ -296,7 +296,7 @@ export const AssignSection: React.FC<{
                           ${isA
                             ? "bg-white shadow-xl scale-[1.01] border-current"
                             : "bg-white/40 border-[var(--border)] hover:border-[rgba(0,0,0,0.15)] text-[var(--text-main)]"}
-                          ${isDis || isLocked ? "opacity-40 cursor-not-allowed" : "cursor-pointer"}
+                          ${isDis || isLocked ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}
                           ${isLocked && isA ? "grayscale-[0.4]" : ""}
                         `}
                         style={isA ? { color: gc.color, borderColor: gc.color } : {}}
