@@ -133,24 +133,38 @@ fn write_routes() -> Router<AppState> {
         .route("/api/web-users/:id", delete(handlers::auth::delete_web_user))
 }
 
-pub fn create_public_router(state: AppState) -> Router {
+pub fn create_public_router(state: AppState, frontend_path: Option<String>) -> Router {
     let cors = CorsLayer::new()
         .allow_origin(Any)
         .allow_methods([http::Method::GET, http::Method::POST])
         .allow_headers(Any);
 
-    read_routes()
+    let mut router = read_routes();
+
+    if let Some(path) = frontend_path {
+        tracing::info!("Serving bundled public frontend from: {}", path);
+        router = router.fallback_service(ServeDir::new(path));
+    }
+
+    router
         .layer(cors)
         .layer(TraceLayer::new_for_http())
         .with_state(state)
 }
 
-pub fn create_admin_router(state: AppState) -> Router {
+pub fn create_admin_router(state: AppState, frontend_path: Option<String>) -> Router {
     let cors = CorsLayer::permissive();
 
-    read_routes()
+    let mut router = read_routes()
         .merge(write_routes())
-        .nest_service("/uploads", ServeDir::new("uploads"))
+        .nest_service("/uploads", ServeDir::new("uploads"));
+
+    if let Some(path) = frontend_path {
+        tracing::info!("Serving bundled admin frontend from: {}", path);
+        router = router.fallback_service(ServeDir::new(path));
+    }
+
+    router
         .layer(cors)
         .layer(TraceLayer::new_for_http())
         .with_state(state)

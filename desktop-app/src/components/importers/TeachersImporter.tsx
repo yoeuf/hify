@@ -106,6 +106,8 @@ const TeachersImporter: React.FC<{ onComplete?: () => void; columnMapping?: Part
               name: row.name,
               email: row.email,
               phone: row.phone,
+              is_active: true,
+              is_external: false
             });
             created++;
           }

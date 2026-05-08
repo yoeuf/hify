@@ -47,7 +47,7 @@ export default function LoginPage() {
         <Card className="w-full max-w-[380px] border-none shadow-none bg-transparent">
           <form onSubmit={handleSubmit}>
             <CardHeader className="space-y-4 flex flex-col items-center mb-2">
-              <img src="/air-algerie-logo.svg" alt="Air Algérie" className="h-14 w-auto object-contain" />
+              <img src="/hify.png" alt="Hify" className="h-14 w-auto object-contain" />
               <div className="text-center w-full">
                 <CardTitle className="text-2xl tracking-tight">Sign in</CardTitle>
                 <CardDescription className="mt-1">

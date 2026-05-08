@@ -2,6 +2,7 @@ import React, { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, LayoutDashboard, Calendar } from "lucide-react";
 import { api } from "../../lib/api";
+import type { Year } from "@hify/shared";
 import { PageWrapper } from "../../components/layout/PageWrapper";
 import { Stack } from "../../components/layout/Stack";
 import { Heading, Text } from "../../components/ui/Typography";
@@ -23,7 +24,7 @@ export default function Dashboard() {
   });
   const years = [...yearList].sort((a, b) => a.value - b.value);
   const defaultYear = years.find((y) => y.value === CURRENT_YEAR) ?? years[years.length - 1] ?? null;
-  const [selectedYear, setSelectedYear] = useState<typeof defaultYear>(null);
+  const [selectedYear, setSelectedYear] = useState<Year | null>(null);
   const resolvedYear = selectedYear ?? defaultYear;
 
   const scroll = (dir: -1 | 1) => {

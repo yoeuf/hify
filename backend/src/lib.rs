@@ -11,7 +11,10 @@ pub mod middleware;
 pub mod router;
 pub mod services;
 
-pub async fn start_server() -> Result<()> {
+pub async fn start_server(
+    custom_db_url: Option<String>,
+    custom_frontend_path: Option<String>
+) -> Result<()> {
     dotenv().ok();
 
     // Check if a global tracing subscriber has already been set (e.g. by Tauri)
@@ -19,9 +22,10 @@ pub async fn start_server() -> Result<()> {
         .with(tracing_subscriber::fmt::layer())
         .try_init();
 
-    // DB - Always use a predictable path for dev
-    let database_url = env::var("DATABASE_URL")
-        .unwrap_or_else(|_| "sqlite:hify.db".to_string());
+    // DB - Use provided URL or environment variable or default
+    let database_url = custom_db_url
+        .or_else(|| env::var("DATABASE_URL").ok())
+        .unwrap_or_else(|| "sqlite:hify.db".to_string());
     
     tracing::info!("🗄️ Using database at: {}", database_url);
     let pool = db::init::create_pool(&database_url).await?;
@@ -44,17 +48,17 @@ pub async fn start_server() -> Result<()> {
     };
 
     // Routers
-    let public_app = router::create_public_router(state.clone());
-    let admin_app = router::create_admin_router(state);
+    let public_app = router::create_public_router(state.clone(), custom_frontend_path.clone());
+    let admin_app = router::create_admin_router(state, custom_frontend_path);
 
     // 🌐 BIND PUBLIC SERVER
-    let public_port = env::var("SERVER_PORT").unwrap_or_else(|_| "3000".to_string());
+    let public_port = env::var("SERVER_PORT").unwrap_or_else(|_| "3010".to_string());
     let public_addr = format!("0.0.0.0:{}", public_port);
     tracing::info!("🌐 Public server running on http://{}", public_addr);
     let public_listener = tokio::net::TcpListener::bind(&public_addr).await?;
 
     // 🔐 BIND ADMIN SERVER (Restricted to localhost for security)
-    let admin_port = env::var("ADMIN_PORT").unwrap_or_else(|_| "3001".to_string());
+    let admin_port = env::var("ADMIN_PORT").unwrap_or_else(|_| "3011".to_string());
     let admin_addr = format!("0.0.0.0:{}", admin_port);
     tracing::info!("🔐 Admin server running on http://{}", admin_addr);
     let admin_listener = tokio::net::TcpListener::bind(&admin_addr).await?;

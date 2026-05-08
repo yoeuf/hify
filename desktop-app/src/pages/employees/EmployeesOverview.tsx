@@ -499,7 +499,7 @@ const CreateEmployeeDialog: React.FC<{
 
               <FormGroup label={t("employees.primaryAssignment")}>
                 <Select 
-                  value={form.department_id} 
+                  value={form.department_id ?? ""} 
                   onChange={v => setForm({...form, department_id: v as number})} 
                   placeholder={t("employees.deptPlaceholder")}
                   options={departments.map(d => ({ value: d.id!, label: d.name }))}

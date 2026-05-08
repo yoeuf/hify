@@ -24,19 +24,25 @@ export default function LoginPage() {
       const { token } = await api.login({ username: "admin", password });
       useAuthStore.getState().setToken(token);
       
-      const user = await api.me();
-
-      login(token, {
-        id: user.id ?? null,
-        username: user.username,
-        department_id: user.department_id ?? null,
-        role: user.username === "admin" ? "admin" : "manager",
-        is_active: user.is_active,
-        created_at: user.created_at,
-      });
-      
-      toast.success("Welcome back!", { description: `Logged in as ${user.username}` });
+      // Login immediately with just the token to unblock the UI
+      login(token);
       navigate("/", { replace: true });
+      toast.success("Welcome back!", { description: "Authenticating profile..." });
+
+      // Load full user profile in the background
+      try {
+        const user = await api.me();
+        useAuthStore.getState().setUser({
+          id: user.id ?? null,
+          username: user.username,
+          department_id: user.department_id ?? null,
+          role: user.username === "admin" ? "admin" : "manager",
+          is_active: user.is_active,
+          created_at: user.created_at,
+        });
+      } catch (meErr) {
+        console.error("Failed to fetch user profile in background:", meErr);
+      }
     } catch (err) {
       console.error("Login failed:", err);
       setError("Invalid password");
@@ -72,7 +78,7 @@ export default function LoginPage() {
           <form onSubmit={handleSubmit} className="overflow-visible">
             <CardHeader className="space-y-6 flex flex-col items-center mb-10">
               <div className="h-16 w-full flex items-center justify-center">
-                <img src="/air-algerie-logo.svg" alt="Air Algérie" className="h-16 w-auto object-contain" />
+                <img src="/hify.png" alt="Hify" className="h-16 w-auto object-contain" />
               </div>
               <div className="text-center w-full">
                 <CardTitle className="text-4xl font-bold tracking-tight text-[#1c1a18]">Admin Access</CardTitle>

@@ -322,7 +322,7 @@ const EmployeeDetailPanel: React.FC<EmployeeDetailPanelProps> = ({ id: employeeI
                     const oc = OUTCOME_CONFIG[h.outcome as keyof typeof OUTCOME_CONFIG] || OUTCOME_CONFIG.partial;
                     const OutcomeIcon = oc.icon;
                     return (
-                      <div key={i} style={{ display: "flex", alignItems: "center", justifySpaceBetween: "space-between", padding: "16px", background: "rgba(0,0,0,0.02)", borderRadius: 16 }}>
+                      <div key={i} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "16px", background: "rgba(0,0,0,0.02)", borderRadius: 16 }}>
                         <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
                           <div style={{ width: 36, height: 36, borderRadius: 10, background: oc.bg, color: oc.color, display: "flex", alignItems: "center", justifyContent: "center", border: `1px solid ${oc.border}` }}>
                             <OutcomeIcon size={18} />

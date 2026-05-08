@@ -47,12 +47,9 @@ pub async fn me(
     State(state): State<AppState>,
     auth: AuthUser,
 ) -> impl IntoResponse {
-    // Return the web user record (safe view, no password)
-    match services::auth::list_web_users(&state.pool).await {
-        Ok(users) => match users.into_iter().find(|u| u.id == Some(auth.id)) {
-            Some(user) => (StatusCode::OK, Json(user)).into_response(),
-            None => (StatusCode::NOT_FOUND, "User not found").into_response(),
-        },
+    match services::auth::get_web_user(&state.pool, auth.id).await {
+        Ok(Some(user)) => (StatusCode::OK, Json(user)).into_response(),
+        Ok(None) => (StatusCode::NOT_FOUND, "User not found").into_response(),
         Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
     }
 }

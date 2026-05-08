@@ -293,7 +293,7 @@ function ReadView({ note, onBack, onRemove, onDismiss }: {
 
 function CreateView({ onBack, onCreate }: {
   onBack: () => void;
-  onCreate: (note: Parameters<ReturnType<typeof useNotesStore>["add"]>[0]) => void;
+  onCreate: (note: Omit<Note, "id" | "createdAt" | "dismissed">) => void;
 }) {
   const [type, setType]         = useState<NoteType>("note");
   const [title, setTitle]       = useState("");

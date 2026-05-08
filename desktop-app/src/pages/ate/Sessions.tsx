@@ -151,7 +151,7 @@ export default function ATESessions() {
                 value={programFilter} 
                 onChange={setProgramFilter}
                 placeholder={t("filters.allModules")}
-                options={[{value: "ALL", label: t("filters.allModules")}, ...programs.map(p => ({value: p.id, label: p.name}))]}
+                options={[{value: "ALL", label: t("filters.allModules")}, ...programs.map(p => ({value: p.id!, label: p.name}))]}
               />
             </div>
 
@@ -162,7 +162,7 @@ export default function ATESessions() {
                 value={teacherFilter} 
                 onChange={setTeacherFilter}
                 placeholder={t("filters.allInstructors")}
-                options={[{value: "ALL", label: t("filters.allInstructors")}, ...teachers.map(t => ({value: t.id, label: t.name}))]}
+                options={[{value: "ALL", label: t("filters.allInstructors")}, ...teachers.map(t => ({value: t.id!, label: t.name}))]}
               />
             </div>
 
@@ -385,13 +385,13 @@ function CreateModal({ programs, teachers, onClose, onSaved, STATUS_CFG }: { pro
             {/* Module */}
             <div className="space-y-2">
               <Text weight={700} className="text-[10px] uppercase tracking-widest opacity-60 ml-1">{t("labels.trainingModule")}</Text>
-              <Select value={programId} onChange={handleProgramChange} placeholder={t("messages.selectProgram")} options={programs.map(p => ({value: p.id, label: p.name}))} />
+              <Select value={programId} onChange={handleProgramChange} placeholder={t("messages.selectProgram")} options={programs.map(p => ({value: p.id!, label: p.name}))} />
             </div>
 
             {/* Instructor */}
             <div className="space-y-2">
               <Text weight={700} className={`text-[10px] uppercase tracking-widest ml-1 ${programId ? "opacity-60" : "opacity-40"}`}>{t("labels.instructor")}</Text>
-              <Select value={teacherId} onChange={setTeacherId} placeholder={programId ? t("messages.selectInstructor") : t("messages.selectProgram")} options={eligibleTeachers.map(t => ({value: t.id, label: t.name}))} disabled={!programId} />
+              <Select value={teacherId} onChange={setTeacherId} placeholder={programId ? t("messages.selectInstructor") : t("messages.selectProgram")} options={eligibleTeachers.map(t => ({value: t.id!, label: t.name}))} disabled={!programId} />
             </div>
 
             {/* Date + Duration */}

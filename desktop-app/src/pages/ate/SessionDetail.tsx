@@ -190,7 +190,7 @@ export default function SessionDetail() {
   }
 
   function openProof(proof: { file_path: string; mime_type?: string | null }) {
-    const url = `http://127.0.0.1:3001/${proof.file_path.replace(/\\/g, "/")}`;
+    const url = `http://localhost:3011/${proof.file_path.replace(/\\/g, "/")}`;
     const mime = proof.mime_type ?? "application/octet-stream";
     const name = proof.file_path.split("/").pop() ?? "document";
     setViewingProof({ url, mime, name });

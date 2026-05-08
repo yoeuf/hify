@@ -47,7 +47,7 @@ export function PeopleSection({ yearValue }: { yearValue: number }) {
   const { data: webUsers = [], isLoading: l2 } = useQuery({
     queryKey: ["web-users"],
     queryFn: () =>
-      fetch("http://127.0.0.1:3001/api/web-users", {
+      fetch("http://localhost:3011/api/web-users", {
         headers: { Authorization: `Bearer ${token ?? ""}` },
       })
         .then((r) => (r.ok ? (r.json() as Promise<WebUser[]>) : []))

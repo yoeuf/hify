@@ -544,7 +544,7 @@ const RealisationPage: React.FC = () => {
                       value={activeYearId ?? ""}
                       onChange={(val) => setSelectedYearId(Number(val))}
                       className="min-w-[120px]"
-                      options={years.map(y => ({ value: y.id, label: String(y.value) }))}
+                      options={years.map(y => ({ value: y.id!, label: String(y.value) }))}
                     />
                   </div>
 

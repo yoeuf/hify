@@ -112,7 +112,7 @@ const RecurringProgramsImporter: React.FC<{
             await api.recurringPrograms.update(existing.id!, {
               ...existing,
               hours: row.hours || existing.hours,
-              recurrence: row.recurrence || existing.recurrence,
+              recurrence_months: row.recurrence_months || existing.recurrence_months,
               target_group: row.target_group || existing.target_group,
             });
             updated++;
@@ -120,9 +120,8 @@ const RecurringProgramsImporter: React.FC<{
             await api.recurringPrograms.create({
               name: row.name,
               hours: row.hours,
-              recurrence: row.recurrence,
+              recurrence_months: row.recurrence_months,
               target_group: row.target_group,
-              is_active: true,
             });
             created++;
           }
@@ -364,11 +363,11 @@ const RecurringProgramsImporter: React.FC<{
 
             <div style={{ display: "flex", justifyContent: "center", gap: 32, marginBottom: 24 }}>
               <div>
-                <div style={{ fontSize: 28, fontWeight: 700, color: T.success }}>{result.created}</div>
+                <div style={{ fontSize: 28, fontWeight: 700, color: T.success }}>{result.programsCreated}</div>
                 <div style={{ fontSize: 12, color: T.muted }}>Créés</div>
               </div>
               <div>
-                <div style={{ fontSize: 28, fontWeight: 700, color: T.muted }}>{result.skipped}</div>
+                <div style={{ fontSize: 28, fontWeight: 700, color: T.muted }}>{result.programsUpdated}</div>
                 <div style={{ fontSize: 12, color: T.muted }}>Ignorés</div>
               </div>
             </div>

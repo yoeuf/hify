@@ -48,23 +48,23 @@ export const AssignSection: React.FC<{
   const assignedIds = useMemo(() => new Set(histories.map(h => h.employee_id)), [histories]);
   const isDirty = status !== a.status;
 
-  const parseBudget = (s: string): number | null => {
+  const parseBudget = (s: string): number | undefined => {
     const v = parseFloat(s.trim().replace(/\s/g, "").replace(",", "."));
-    return isNaN(v) || v < 0 ? null : v;
+    return isNaN(v) || v < 0 ? undefined : v;
   };
 
   const doSave = async (realized?: {
-    realized_cout_stage: number | null;
-    realized_frais_mission: number | null;
-    realized_frais_hebt_rest: number | null;
-    realized_frais_formation: number | null;
+    realized_cout_stage: number | undefined;
+    realized_frais_mission: number | undefined;
+    realized_frais_hebt_rest: number | undefined;
+    realized_frais_formation: number | undefined;
   }) => {
     setUpdSt(true);
     const rb = realized ?? {
-      realized_cout_stage: a.realized_cout_stage ?? null,
-      realized_frais_mission: a.realized_frais_mission ?? null,
-      realized_frais_hebt_rest: a.realized_frais_hebt_rest ?? null,
-      realized_frais_formation: a.realized_frais_formation ?? null,
+      realized_cout_stage: a.realized_cout_stage ?? undefined,
+      realized_frais_mission: a.realized_frais_mission ?? undefined,
+      realized_frais_hebt_rest: a.realized_frais_hebt_rest ?? undefined,
+      realized_frais_formation: a.realized_frais_formation ?? undefined,
     };
     const total = (rb.realized_cout_stage ?? 0) + (rb.realized_frais_mission ?? 0) + (rb.realized_frais_hebt_rest ?? 0) + (rb.realized_frais_formation ?? 0);
     try {
@@ -72,7 +72,7 @@ export const AssignSection: React.FC<{
         ...a,
         status,
         ...rb,
-        realized_budget: realized !== undefined ? (total > 0 ? total : 0) : (total > 0 ? total : (a.realized_budget ?? null)),
+        realized_budget: realized !== undefined ? (total > 0 ? total : 0) : (total > 0 ? total : (a.realized_budget ?? undefined)),
         end_date: status === "completed"
           ? new Date().toISOString().slice(0, 10)
           : (a.end_date ?? undefined),

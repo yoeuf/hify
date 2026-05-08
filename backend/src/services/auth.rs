@@ -1,5 +1,5 @@
 use anyhow::{anyhow, Result};
-use bcrypt::{hash, verify, DEFAULT_COST};
+use bcrypt;
 use chrono::{Duration, Utc};
 use serde_json::json;
 use crate::db::models::LogType;
@@ -22,8 +22,21 @@ pub async fn list_web_users(pool: &SqlitePool) -> Result<Vec<WebUserView>> {
     .await?)
 }
 
+pub async fn get_web_user(pool: &SqlitePool, id: i64) -> Result<Option<WebUserView>> {
+    Ok(sqlx::query_as::<_, WebUserView>(
+        "SELECT id, username, password_plain, department_id, is_active, created_at FROM web_users WHERE id = ?",
+    )
+    .bind(id)
+    .fetch_optional(pool)
+    .await?)
+}
+
 pub async fn create_web_user(pool: &SqlitePool, req: CreateWebUserRequest) -> Result<WebUserView> {
-    let password_hash = hash(&req.password, DEFAULT_COST)?;
+    let pwd = req.password.clone();
+    let password_hash = tokio::task::spawn_blocking(move || {
+        bcrypt::hash(&pwd, bcrypt::DEFAULT_COST)
+    }).await.map_err(|e| anyhow!("Bcrypt panic: {}", e))??;
+
     let res = sqlx::query(
         "INSERT INTO web_users (username, password_hash, password_plain, department_id) VALUES (?, ?, ?, ?)",
     )
@@ -58,8 +71,14 @@ pub async fn update_web_user(
         .ok_or_else(|| anyhow!("web_user {} not found", id))?;
 
     let new_username = req.username.as_deref().unwrap_or(&current.username);
-    let (new_hash, new_plain) = match req.password.as_deref() {
-        Some(pwd) => (hash(pwd, DEFAULT_COST)?, pwd.to_string()),
+    let (new_hash, new_plain) = match req.password.clone() {
+        Some(pwd) => {
+            let pwd_for_hash = pwd.clone();
+            let h = tokio::task::spawn_blocking(move || {
+                bcrypt::hash(&pwd_for_hash, bcrypt::DEFAULT_COST)
+            }).await.map_err(|e| anyhow!("Bcrypt panic: {}", e))??;
+            (h, pwd)
+        }
         None => (current.password_hash.clone(), current.password_plain.clone()),
     };
     let new_dept = req.department_id.unwrap_or(current.department_id);
@@ -105,6 +124,7 @@ pub async fn login(
     username: &str,
     password: &str,
 ) -> Result<Option<WebUserView>> {
+    tracing::info!("🔑 Attempting login for user: {}", username);
     let user = sqlx::query_as::<_, WebUser>(
         "SELECT * FROM web_users WHERE username = ? AND is_active = 1",
     )
@@ -112,17 +132,33 @@ pub async fn login(
     .fetch_optional(pool)
     .await?;
 
-    match user {
-        Some(u) if verify(password, &u.password_hash)? => Ok(Some(WebUserView {
-            id: u.id,
-            username: u.username,
-            password_plain: u.password_plain,
-            department_id: u.department_id,
-            is_active: u.is_active,
-            created_at: u.created_at,
-        })),
-        _ => Ok(None),
+    if let Some(u) = user {
+        let pwd = password.to_string();
+        let hash = u.password_hash.clone();
+        
+        tracing::debug!("⏳ Verifying bcrypt hash for {}", username);
+        let is_valid = tokio::task::spawn_blocking(move || {
+            bcrypt::verify(&pwd, &hash)
+        }).await.map_err(|e| anyhow!("Bcrypt panic: {}", e))??;
+
+        if is_valid {
+            tracing::info!("✅ Login successful for {}", username);
+            return Ok(Some(WebUserView {
+                id: u.id,
+                username: u.username,
+                password_plain: u.password_plain,
+                department_id: u.department_id,
+                is_active: u.is_active,
+                created_at: u.created_at,
+            }));
+        } else {
+            tracing::warn!("❌ Invalid password for {}", username);
+        }
+    } else {
+        tracing::warn!("❌ User not found or inactive: {}", username);
     }
+    
+    Ok(None)
 }
 
 pub fn create_jwt(user_id: i64, department_id: i64, secret: &str) -> Result<String> {

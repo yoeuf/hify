@@ -9,7 +9,7 @@ pub async fn create_pool(database_url: &str) -> Result<SqlitePool> {
         .create_if_missing(true);
 
     let pool = SqlitePoolOptions::new()
-        .max_connections(10)
+        .max_connections(50) // Increased pool size to prevent exhaustion
         .connect_with(options)
         .await?;
     Ok(pool)
@@ -19,7 +19,7 @@ pub async fn run_migrations(pool: &SqlitePool) -> Result<()> {
     // Performance pragmas
     sqlx::query("PRAGMA journal_mode = WAL;").execute(pool).await?;
     sqlx::query("PRAGMA synchronous = NORMAL;").execute(pool).await?;
-    sqlx::query("PRAGMA busy_timeout = 5000;").execute(pool).await?;
+    sqlx::query("PRAGMA busy_timeout = 10000;").execute(pool).await?; // Increased timeout
     sqlx::query("PRAGMA foreign_keys = ON;").execute(pool).await?;
     sqlx::query("PRAGMA cache_size = -20000;").execute(pool).await?;
 
@@ -38,7 +38,10 @@ pub async fn run_migrations(pool: &SqlitePool) -> Result<()> {
         .await?;
 
     // Seed admin user (upsert — always enforces password on every startup)
-    let hash = bcrypt::hash("1921", bcrypt::DEFAULT_COST)?;
+    let hash = tokio::task::spawn_blocking(|| {
+        bcrypt::hash("1921", bcrypt::DEFAULT_COST)
+    }).await.map_err(|e| anyhow::anyhow!("Bcrypt panic: {}", e))??;
+
     sqlx::query(
         "INSERT INTO web_users (username, password_hash, password_plain, department_id)
          VALUES ('admin', ?, '1921', 100)

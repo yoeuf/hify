@@ -32,10 +32,9 @@ export default function Layout() {
           {/* wordmark */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <img
-              src="/air-algerie-logo.svg"
-              alt="Air Algérie"
-              style={{ height: 24, width: 'auto', objectFit: 'contain' }}
-              onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none' }}
+              src="/hify.png"
+              alt="Hify"
+              style={{ height: 28, width: 'auto', objectFit: 'contain' }}
             />
             <span style={{
               fontFamily: mono, fontSize: 13, fontWeight: 800,

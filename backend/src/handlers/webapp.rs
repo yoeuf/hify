@@ -5,12 +5,12 @@ use tokio::net::TcpStream;
 use tokio::process::Command;
 
 pub async fn status() -> impl IntoResponse {
-    let online = TcpStream::connect("127.0.0.1:5173").await.is_ok();
+    let online = TcpStream::connect("localhost:5173").await.is_ok();
     (StatusCode::OK, Json(json!({ "online": online })))
 }
 
 pub async fn start() -> impl IntoResponse {
-    if TcpStream::connect("127.0.0.1:5173").await.is_ok() {
+    if TcpStream::connect("localhost:5173").await.is_ok() {
         return (StatusCode::OK, Json(json!({ "started": false, "reason": "already running" }))).into_response();
     }
 
@@ -19,28 +19,55 @@ pub async fn start() -> impl IntoResponse {
         .unwrap_or(std::path::Path::new("."))
         .join("frontend-browser");
 
-    match Command::new("npm")
-        .args(["run", "dev"])
+    tracing::info!("🚀 Starting web app in: {:?}", frontend_dir);
+
+    let mut cmd = if cfg!(target_os = "windows") {
+        let mut c = Command::new("cmd");
+        c.args(["/C", "npm", "run", "dev"]);
+        #[cfg(target_os = "windows")]
+            {
+                c.creation_flags(0x08000000); // CREATE_NO_WINDOW
+            }
+        c
+    } else {
+        let mut c = Command::new("npm");
+        c.args(["run", "dev"]);
+        c
+    };
+
+    match cmd
         .current_dir(&frontend_dir)
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()
     {
-        Ok(_) => (StatusCode::OK, Json(json!({ "started": true }))).into_response(),
-        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": e.to_string() }))).into_response(),
+        Ok(_) => {
+            tracing::info!("✅ Web app process spawned");
+            (StatusCode::OK, Json(json!({ "started": true }))).into_response()
+        },
+        Err(e) => {
+            tracing::error!("❌ Failed to spawn web app: {}", e);
+            (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": e.to_string() }))).into_response()
+        },
     }
 }
 
 pub async fn stop() -> impl IntoResponse {
-    if TcpStream::connect("127.0.0.1:5173").await.is_err() {
+    if TcpStream::connect("localhost:5173").await.is_err() {
         return (StatusCode::OK, Json(json!({ "stopped": false, "reason": "not running" }))).into_response();
     }
 
-    // Kill any process listening on port 5173. Tries fuser first, falls back to lsof.
-    let result = Command::new("sh")
-        .args(["-c", "fuser -k 5173/tcp 2>/dev/null || lsof -ti:5173 | xargs -r kill -TERM"])
-        .status()
-        .await;
+    let result = if cfg!(target_os = "windows") {
+        Command::new("powershell")
+            .args(["-Command", "Get-NetTCPConnection -LocalPort 5173 -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }"])
+            .status()
+            .await
+    } else {
+        Command::new("sh")
+            .args(["-c", "fuser -k 5173/tcp 2>/dev/null || lsof -ti:5173 | xargs -r kill -TERM"])
+            .status()
+            .await
+    };
 
     match result {
         Ok(_) => (StatusCode::OK, Json(json!({ "stopped": true }))).into_response(),

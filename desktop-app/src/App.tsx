@@ -121,23 +121,33 @@ function AppContent() {
 
     async function autoLogin() {
       try {
-        const res = await fetch("http://127.0.0.1:3001/api/auth/desktop-token", { method: "POST" });
+        const res = await fetch("http://127.0.0.1:3011/api/auth/desktop-token", { method: "POST" });
         if (!res.ok) return;
         const { token: newToken } = await res.json();
         setToken(newToken);
-        const meRes = await fetch("http://127.0.0.1:3001/api/auth/me", {
-          headers: { Authorization: `Bearer ${newToken}` },
-        });
-        if (!meRes.ok) return;
-        const user = await meRes.json();
-        login(newToken, {
-          id: user.id ?? null,
-          username: user.username,
-          department_id: user.department_id ?? null,
-          role: user.username === "admin" ? "admin" : "manager",
-          is_active: user.is_active,
-          created_at: user.created_at,
-        });
+        
+        // Login immediately to unblock app rendering
+        login(newToken);
+
+        // Fetch user info in the background
+        try {
+          const meRes = await fetch("http://127.0.0.1:3011/api/auth/me", {
+            headers: { Authorization: `Bearer ${newToken}` },
+          });
+          if (meRes.ok) {
+            const user = await meRes.json();
+            useAuthStore.getState().setUser({
+              id: user.id ?? null,
+              username: user.username,
+              department_id: user.department_id ?? null,
+              role: user.username === "admin" ? "admin" : "manager",
+              is_active: user.is_active,
+              created_at: user.created_at,
+            });
+          }
+        } catch (meErr) {
+          console.error("Auto-login background profile fetch failed:", meErr);
+        }
       } catch {
         // Backend not reachable yet — user will see the login page
       }

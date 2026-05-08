@@ -302,17 +302,17 @@ function DetailModal({ program, sessions, teachers, teacherPrograms, onClose, ST
             <section>
               <Text weight={700} className="text-[10px] uppercase tracking-widest mb-6 opacity-60">{t("labels.activeInstructors")}</Text>
               <Stack gap={10}>
-                {programTeachers.map(t => (
-                  <div key={t.id} className="flex items-center gap-4 p-4 rounded-2xl border border-black/5 bg-gray-50/50">
-                    <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm ${t.is_external ? "bg-amber-100 text-amber-600" : "bg-blue-100 text-blue-600"}`}>
-                      {t.name.charAt(0)}
+                {programTeachers.map(teacher => (
+                  <div key={teacher.id} className="flex items-center gap-4 p-4 rounded-2xl border border-black/5 bg-gray-50/50">
+                    <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm ${teacher.is_external ? "bg-amber-100 text-amber-600" : "bg-blue-100 text-blue-600"}`}>
+                      {teacher.name.charAt(0)}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <Text weight={700} className="text-sm truncate">{t.name}</Text>
-                      <Text variant="small" className="opacity-60">{t.email || t("labels.contactInfoNone")}</Text>
+                      <Text weight={700} className="text-sm truncate">{teacher.name}</Text>
+                      <Text variant="small" className="opacity-60">{teacher.email || t("labels.contactInfoNone")}</Text>
                     </div>
-                    <Badge variant="outline" className={`text-[8px] uppercase font-black ${t.is_external ? "border-amber-200 text-amber-600" : "border-blue-200 text-blue-600"}`}>
-                      {t.is_external ? "Ext" : "Int"}
+                    <Badge variant="outline" className={`text-[8px] uppercase font-black ${teacher.is_external ? "border-amber-200 text-amber-600" : "border-blue-200 text-blue-600"}`}>
+                      {teacher.is_external ? "Ext" : "Int"}
                     </Badge>
                   </div>
                 ))}

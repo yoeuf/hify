@@ -42,7 +42,8 @@ interface TextProps {
   variant?: 'base' | 'muted' | 'small';
   children: React.ReactNode;
   className?: string;
-  weight?: 400 | 500 | 600 | 700;
+  weight?: 100 | 200 | 300 | 400 | 500 | 600 | 700 | 800 | 900;
+  size?: string;
   style?: React.CSSProperties;
 }
 
@@ -51,6 +52,7 @@ export const Text: React.FC<TextProps> = ({
   children, 
   className = '',
   weight,
+  size,
   style
 }) => {
   const variants = {
@@ -59,12 +61,15 @@ export const Text: React.FC<TextProps> = ({
     small: 'text-[11px] text-[var(--text-muted2)] uppercase tracking-widest font-bold',
   };
 
+  const fontSize = size ? (size === 'xs' ? '11px' : size === 'sm' ? '12px' : size) : undefined;
+
   return (
     <p 
       className={`${variants[variant]} ${className}`}
       style={{ 
         fontFamily: sans,
         fontWeight: weight,
+        fontSize,
         margin: 0,
         ...style
       }}
