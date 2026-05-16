@@ -13,6 +13,7 @@ import {
   Download,
   UserPlus,
   Trash2,
+  ChevronDown,
 } from "lucide-react";
 import { api } from "../../lib/api";
 import { PageWrapper } from "../../components/layout/PageWrapper";
@@ -23,6 +24,7 @@ import { Input } from "../../components/ui/Input";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { Select } from "../../components/ui/Select";
+import { Card } from "../../components/ui/card";
 import PlusRotateButton from "../../components/ui/PlusRotateButton";
 import type { Session, RecurringProgram, Teacher, Employee } from "@hify/shared";
 
@@ -110,7 +112,7 @@ export default function ATESessions() {
   return (
     <PageWrapper locked={true}>
       <Stack gap={40} className="flex-1 overflow-hidden">
-        {/* === Cinematic Header === */}
+        {/* === Pinned Header === */}
         <header className="flex-none pt-2 flex items-end justify-between">
           <div className="flex-1">
             <Heading level={1}>
@@ -119,82 +121,58 @@ export default function ATESessions() {
           </div>
           
           <div className="flex gap-12 flex-shrink-0 mb-4 pr-6">
-            <StatTile label={t("stats.total")} value={stats.total} />
-            <StatTile label={t("stats.realized")} value={stats.realized} color="text-[var(--color-ok)]" />
-            <StatTile label={t("stats.pending")} value={stats.pending} color="text-[var(--color-warn)]" />
-            <div className="flex items-center ml-4">
-              <PlusRotateButton primary="var(--accent-crimson)" onClick={() => setShowCreate(true)} style={{ width: 52, height: 52, borderRadius: 20 }} />
-            </div>
+            <HeaderStat label={t("stats.total")} value={stats.total} />
+            <HeaderStat label={t("stats.realized")} value={stats.realized} accent="var(--color-ok)" />
+            <HeaderStat label={t("stats.pending")} value={stats.pending} accent="var(--color-warn)" />
           </div>
         </header>
 
         {/* === Ledger Content === */}
         <div className="flex-1 overflow-hidden flex flex-col gap-8">
           
-          {/* Action Toolbar */}
+          {/* High-Energy Toolbar */}
           <div className="flex items-center gap-4 py-3 sticky top-0 z-50 bg-white/70 backdrop-blur-xl rounded-[28px] border border-[var(--border)] p-3 pr-5 shadow-2xl shadow-black/5">
             <div className="relative flex-1 group">
-              <Search size={20} className="absolute left-5 top-1/2 -translate-y-1/2 text-black/20 group-focus-within:text-[var(--accent-crimson)] transition-colors" />
+              <Search size={20} className="absolute left-5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] group-focus-within:text-[var(--accent-crimson)] transition-all duration-300" />
               <Input 
                 value={search} 
                 onChange={e => setSearch(e.target.value)} 
                 placeholder={t("filters.searchLedger")} 
-                className="pl-14 h-12 bg-transparent border-none focus:ring-0 text-base font-medium placeholder:text-black/20"
+                className="pl-14 h-12 bg-transparent border-none focus:ring-0 text-base font-medium placeholder:text-[var(--text-muted)] placeholder:opacity-50"
               />
-              {search && <Button variant="ghost" size="sm" onClick={() => setSearch("")} className="absolute right-5 top-1/2 -translate-y-1/2"><X size={18} /></Button>}
+              {search && <button onClick={() => setSearch("")} className="absolute right-5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors"><X size={18} /></button>}
             </div>
 
+            <ProgramFilterDropdown programs={programs} value={programFilter} onChange={setProgramFilter} />
             <div className="w-px h-8 bg-black/5 mx-1" />
 
-            <div className="w-[140px]">
-              <Select 
-                value={programFilter} 
-                onChange={setProgramFilter}
-                placeholder={t("filters.allModules")}
-                options={[{value: "ALL", label: t("filters.allModules")}, ...programs.map(p => ({value: p.id!, label: p.name}))]}
-              />
-            </div>
-
-            <div className="w-px h-8 bg-black/5 mx-1" />
-
-            <div className="w-[140px]">
-              <Select 
-                value={teacherFilter} 
-                onChange={setTeacherFilter}
-                placeholder={t("filters.allInstructors")}
-                options={[{value: "ALL", label: t("filters.allInstructors")}, ...teachers.map(t => ({value: t.id!, label: t.name}))]}
-              />
-            </div>
-
+            <TeacherFilterDropdown teachers={teachers} value={teacherFilter} onChange={setTeacherFilter} />
             <div className="w-px h-8 bg-black/5 mx-1" />
 
             <div className="flex p-1 bg-[rgba(0,0,0,0.05)] rounded-2xl gap-1">
               {(["ALL", "scheduled", "completed", "cancelled"] as const).map(s => (
-                <Button
+                <button
                   key={s}
-                  variant={statusFilter === s ? "primary" : "ghost"}
                   onClick={() => setStatusFilter(s)}
-                  className={`h-9 px-4 rounded-xl text-[10px] font-black uppercase tracking-[0.15em] transition-all duration-300 ${statusFilter === s ? "bg-white !text-[var(--accent-crimson)] shadow-lg shadow-black/5 scale-105" : "!text-black/30 hover:!text-black"}`}
+                  className={`px-5 py-2 rounded-xl text-[10px] font-black uppercase tracking-[0.15em] transition-all duration-300 ${statusFilter === s ? "bg-white text-[var(--accent-crimson)] shadow-lg shadow-black/5 scale-[1.01]" : "text-[var(--text-muted)] hover:text-[var(--text-main)]"}`}
                 >
                   {s === "ALL" ? t("filters.all") : STATUS_CFG[s].label}
-                </Button>
+                </button>
               ))}
             </div>
 
             <div className="w-px h-8 bg-black/5 mx-1" />
 
-            <Button 
-              variant="ghost"
+            <button 
               onClick={() => {/* Export */}}
-              className="group flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all hover:bg-black/[0.02]"
+              className="h-11 px-6 rounded-xl text-[10px] font-black uppercase tracking-[0.1em] transition-all duration-300 flex items-center gap-3 bg-black/5 text-[var(--text-muted)] hover:bg-[var(--accent-crimson)]/5 hover:text-[var(--accent-crimson)]"
             >
-              <div className="w-8 h-8 rounded-lg bg-black/5 flex items-center justify-center text-black/40 group-hover:text-[var(--accent-crimson)] group-hover:bg-[var(--accent-crimson)]/5 transition-all">
-                <Download size={14} />
-              </div>
-              <Text weight={700} className="text-[9px] font-mono uppercase tracking-[0.2em] text-black/40 group-hover:text-black transition-colors">
-                {t("actions.exportLedger")}
-              </Text>
-            </Button>
+              <Download size={16} /> {t("actions.exportLedger")}
+            </button>
+
+            <div className="w-px h-8 bg-black/5 mx-1" />
+
+            <PlusRotateButton primary="var(--accent-crimson)" style={{ width: 52, height: 52, borderRadius: 20 }} onClick={() => setShowCreate(true)} />
           </div>
 
           {/* Activity Ledger Grid */}
@@ -241,16 +219,74 @@ export default function ATESessions() {
   );
 }
 
-// ─── Internal Components ───────────────────────────────────────────────────────
+// ─── Filter Dropdowns ─────────────────────────────────────────────────────────
 
-function StatTile({ label, value, color = "text-[var(--text-main)]" }: { label: string; value: string | number; color?: string }) {
+function ProgramFilterDropdown({ programs, value, onChange }: { programs: RecurringProgram[]; value: number | string; onChange: (v: number | string) => void }) {
+  const { t } = useTranslation("ate");
+  const [open, setOpen] = useState(false);
+  const selected = programs.find(p => p.id === value);
+
   return (
-    <div className="text-center px-6">
-      <Text variant="small" weight={700} className="mb-3 tracking-[0.2em] uppercase text-[var(--text-muted)] opacity-50">{label}</Text>
-      <div className={`font-serif text-5xl leading-none tracking-tighter ${color}`}>{value}</div>
+    <div className="relative">
+      <button 
+        onClick={() => setOpen(!open)}
+        className={`h-11 px-5 rounded-xl text-[10px] font-black uppercase tracking-[0.1em] transition-all flex items-center gap-3 border ${value !== "ALL" ? "bg-[rgba(227,18,30,0.06)] text-[var(--accent-crimson)] border-[var(--accent-crimson)]/30" : "bg-black/5 text-[var(--text-muted)] border-transparent"}`}
+      >
+        <Activity size={14} /> {value === "ALL" ? t("filters.allModules") : selected?.name}
+        <ChevronDown size={12} className={`transition-transform duration-500 ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-[100]" onClick={() => setOpen(false)} />
+          <div className="absolute top-[calc(100%+8px)] right-0 z-[110] bg-white border border-[rgba(0,0,0,0.08)] rounded-[24px] p-3 min-w-[280px] max-h-[320px] overflow-y-auto shadow-2xl animate-in fade-in slide-in-from-top-2">
+            <button onClick={() => { onChange("ALL"); setOpen(false); }} className={`w-full p-3 mb-1 rounded-xl text-[10px] font-black uppercase tracking-[0.1em] text-left transition-all ${value === "ALL" ? "bg-[rgba(227,18,30,0.06)] text-[var(--accent-crimson)]" : "hover:bg-black/5 text-[var(--text-muted)]"}`}>{t("filters.all")}</button>
+            {programs.map(p => (
+              <button key={p.id} onClick={() => { onChange(p.id!); setOpen(false); }} className={`w-full p-3 rounded-xl text-[10px] font-bold uppercase tracking-[0.05em] text-left transition-all ${value === p.id ? "bg-[rgba(227,18,30,0.06)] text-[var(--accent-crimson)]" : "hover:bg-black/5 text-[var(--text-muted)]"}`}>{p.name}</button>
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 }
+
+function TeacherFilterDropdown({ teachers, value, onChange }: { teachers: Teacher[]; value: number | string; onChange: (v: number | string) => void }) {
+  const { t } = useTranslation("ate");
+  const [open, setOpen] = useState(false);
+  const selected = teachers.find(t => t.id === value);
+
+  return (
+    <div className="relative">
+      <button 
+        onClick={() => setOpen(!open)}
+        className={`h-11 px-5 rounded-xl text-[10px] font-black uppercase tracking-[0.1em] transition-all flex items-center gap-3 border ${value !== "ALL" ? "bg-[rgba(227,18,30,0.06)] text-[var(--accent-crimson)] border-[var(--accent-crimson)]/30" : "bg-black/5 text-[var(--text-muted)] border-transparent"}`}
+      >
+        <User size={14} /> {value === "ALL" ? t("filters.allInstructors") : selected?.name}
+        <ChevronDown size={12} className={`transition-transform duration-500 ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-[100]" onClick={() => setOpen(false)} />
+          <div className="absolute top-[calc(100%+8px)] right-0 z-[110] bg-white border border-[rgba(0,0,0,0.08)] rounded-[24px] p-3 min-w-[240px] max-h-[320px] overflow-y-auto shadow-2xl animate-in fade-in slide-in-from-top-2">
+            <button onClick={() => { onChange("ALL"); setOpen(false); }} className={`w-full p-3 mb-1 rounded-xl text-[10px] font-black uppercase tracking-[0.1em] text-left transition-all ${value === "ALL" ? "bg-[rgba(227,18,30,0.06)] text-[var(--accent-crimson)]" : "hover:bg-black/5 text-[var(--text-muted)]"}`}>{t("filters.all")}</button>
+            {teachers.map(tch => (
+              <button key={tch.id} onClick={() => { onChange(tch.id!); setOpen(false); }} className={`w-full p-3 rounded-xl text-[10px] font-bold uppercase tracking-[0.05em] text-left transition-all ${value === tch.id ? "bg-[rgba(227,18,30,0.06)] text-[var(--accent-crimson)]" : "hover:bg-black/5 text-[var(--text-muted)]"}`}>{tch.name}</button>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+// ─── Micro-components ────────────────────────────────────────────────────────
+
+const HeaderStat: React.FC<{ label: string; value: string | number; accent?: string }> = ({ label, value, accent }) => (
+  <div className="text-center px-6">
+    <Text variant="small" weight={700} className="mb-3 tracking-[0.2em] uppercase text-[var(--text-muted)] opacity-50">{label}</Text>
+    <div className="font-serif text-5xl text-[var(--text-main)] leading-none tracking-tighter" style={{ color: accent }}>{value}</div>
+  </div>
+);
 
 function SessionRow({ session: s, program: p, teacher: tch, onClick, STATUS_CFG }: { session: Session; program?: RecurringProgram; teacher?: Teacher | null; onClick: () => void; STATUS_CFG: any }) {
   const { t, language } = useTranslation("ate");
@@ -314,7 +350,6 @@ function CreateModal({ programs, teachers, onClose, onSaved, STATUS_CFG }: { pro
 
   const [attendees,   setAttendees]   = useState<AttendeeEntry[]>([]);
   const [addEmpId,    setAddEmpId]    = useState<string | number>("");
-  const [addPresent,  setAddPresent]  = useState<string | number>("present");
 
   const { data: teacherPrograms = [] } = useQuery({ queryKey: ["teacher-programs"], queryFn: api.teacherPrograms.list });
   const { data: employees       = [] } = useQuery({ queryKey: ["employees"],         queryFn: api.employees.list });
@@ -326,22 +361,21 @@ function CreateModal({ programs, teachers, onClose, onSaved, STATUS_CFG }: { pro
   }, [programId, teacherPrograms, teachers]);
 
   const attendeeIds    = useMemo(() => new Set(attendees.map(a => a.employee_id)), [attendees]);
-  const availableEmps  = useMemo(() => employees.filter(e => !attendeeIds.has(e.id!)), [employees, attendeeIds]);
+  const availableEmps  = useMemo(() => 
+    employees.filter(e => e.ate_status !== "none" && e.is_active && !attendeeIds.has(e.id!)), 
+    [employees, attendeeIds]
+  );
 
   function handleProgramChange(v: string | number) { setProgramId(v); setTeacherId(""); }
 
   function addAttendee() {
     if (!addEmpId) return;
-    setAttendees(prev => [...prev, { employee_id: Number(addEmpId), present: addPresent === "present" }]);
+    setAttendees(prev => [...prev, { employee_id: Number(addEmpId), present: false }]);
     setAddEmpId("");
   }
 
   function removeAttendee(empId: number) {
     setAttendees(prev => prev.filter(a => a.employee_id !== empId));
-  }
-
-  function toggleAttendee(empId: number) {
-    setAttendees(prev => prev.map(a => a.employee_id === empId ? { ...a, present: !a.present } : a));
   }
 
   const employeeMap = useMemo(() => new Map(employees.map(e => [e.id!, e])), [employees]);
@@ -370,7 +404,14 @@ function CreateModal({ programs, teachers, onClose, onSaved, STATUS_CFG }: { pro
   return (
     <div className="fixed inset-0 z-[4000] flex items-center justify-center p-4">
       <div onClick={onClose} className="absolute inset-0 bg-black/60 backdrop-blur-xl" />
-      <div className="relative w-[540px] max-h-[90vh] bg-white rounded-[40px] shadow-2xl overflow-hidden animate-in zoom-in-95 duration-500 flex flex-col">
+      <Card 
+        width={600} 
+        height="90vh" 
+        theme="white"
+        interactive={false}
+        config={{ radius: 32 }}
+        className="relative shadow-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-300"
+      >
 
         {/* Header */}
         <div className="flex justify-between items-center p-10 pb-6 flex-shrink-0">
@@ -436,11 +477,11 @@ function CreateModal({ programs, teachers, onClose, onSaved, STATUS_CFG }: { pro
                             {emp?.ate_status === "inactive" && <Badge variant="outline" className="text-[8px] px-1 py-0 opacity-50">ATE</Badge>}
                           </div>
                         </div>
-                        <button onClick={() => toggleAttendee(a.employee_id)} className="flex-shrink-0">
-                          <Badge variant={a.present ? "success" : "destructive"} className="cursor-pointer text-[9px]">
-                            {a.present ? t("labels.present") : t("labels.absent")}
+                        <div className="flex-shrink-0">
+                          <Badge variant="outline" className="text-[9px] opacity-60">
+                            {t("labels.absent")}
                           </Badge>
-                        </button>
+                        </div>
                         <Button variant="ghost" size="sm" onClick={() => removeAttendee(a.employee_id)} className="flex-shrink-0 text-[var(--text-muted)] hover:text-[var(--danger)] p-1">
                           <Trash2 size={12} />
                         </Button>
@@ -450,7 +491,7 @@ function CreateModal({ programs, teachers, onClose, onSaved, STATUS_CFG }: { pro
                 </div>
               )}
 
-              {/* Add attendee row */}
+               {/* Add attendee row */}
               {availableEmps.length > 0 && (
                 <div className="flex items-center gap-2">
                   <div className="flex-1">
@@ -464,14 +505,6 @@ function CreateModal({ programs, teachers, onClose, onSaved, STATUS_CFG }: { pro
                       }))}
                     />
                   </div>
-                  <Select
-                    value={addPresent}
-                    onChange={setAddPresent}
-                    options={[
-                      { value: "present", label: t("labels.present") },
-                      { value: "absent",  label: t("labels.absent")  },
-                    ]}
-                  />
                   <Button variant="secondary" size="sm" onClick={addAttendee} disabled={!addEmpId} leftIcon={<UserPlus size={13} />}>
                     {t("actions.assign")}
                   </Button>
@@ -485,7 +518,7 @@ function CreateModal({ programs, teachers, onClose, onSaved, STATUS_CFG }: { pro
 
           </Stack>
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

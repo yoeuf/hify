@@ -162,10 +162,18 @@ pub async fn get_teacher(pool: &SqlitePool, id: i64) -> Result<Teacher> {
     Ok(sqlx::query_as::<_, Teacher>("SELECT * FROM teachers WHERE id = ?").bind(id).fetch_one(pool).await?)
 }
 pub async fn create_teacher(pool: &SqlitePool, teacher: Teacher) -> Result<Teacher> {
-    let res = sqlx::query("INSERT INTO teachers (name, email, phone, is_external, employee_id, is_active) VALUES (?, ?, ?, ?, ?, ?)")
-        .bind(&teacher.name).bind(&teacher.email).bind(&teacher.phone).bind(teacher.is_external).bind(teacher.employee_id).bind(teacher.is_active)
-        .execute(pool).await?;
-    let created = Teacher { id: Some(res.last_insert_rowid()), ..teacher };
+    let created = if let Some(id) = teacher.id {
+        sqlx::query("INSERT INTO teachers (id, name, email, phone, is_external, employee_id, is_active) VALUES (?, ?, ?, ?, ?, ?, ?)")
+            .bind(id).bind(&teacher.name).bind(&teacher.email).bind(&teacher.phone).bind(teacher.is_external).bind(teacher.employee_id).bind(teacher.is_active)
+            .execute(pool).await?;
+        teacher
+    } else {
+        let res = sqlx::query("INSERT INTO teachers (name, email, phone, is_external, employee_id, is_active) VALUES (?, ?, ?, ?, ?, ?)")
+            .bind(&teacher.name).bind(&teacher.email).bind(&teacher.phone).bind(teacher.is_external).bind(teacher.employee_id).bind(teacher.is_active)
+            .execute(pool).await?;
+        Teacher { id: Some(res.last_insert_rowid()), ..teacher }
+    };
+    
     write_log(pool, LogType::Audit, "Teacher", created.id, "created", json!({"name": created.name})).await;
     Ok(created)
 }

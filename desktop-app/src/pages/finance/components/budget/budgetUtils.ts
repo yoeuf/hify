@@ -100,6 +100,16 @@ export const assignmentFormValid = (f: AssignmentForm) =>
   f.department_ids.length > 0 && 
   f.duration_days.trim().length > 0;
 
+export const isQuotaValid = (d: DeptData) => {
+  const c = parseInt(d.quota_cadre || "0", 10) || 0;
+  const m = parseInt(d.quota_maitrise || "0", 10) || 0;
+  const e = parseInt(d.quota_execution || "0", 10) || 0;
+  return (c + m + e) > 0;
+};
+
+export const allQuotasValid = (f: AssignmentForm) =>
+  f.department_ids.every(id => f.deptData[id] && isQuotaValid(f.deptData[id]));
+
 // ─── Aggregate Types ──────────────────────────────────────────────────────────
 
 export interface Instance {

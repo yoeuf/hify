@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronDown, Check } from 'lucide-react';
 
 interface SelectOption {
@@ -30,11 +31,16 @@ export const Select: React.FC<SelectProps> = ({
   const [isOpen, setIsOpen] = useState(false);
   const [dropdownStyle, setDropdownStyle] = useState<React.CSSProperties>({});
   const containerRef = useRef<HTMLDivElement>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
   const selectedOption = options.find(o => o.value === value);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+      const target = event.target as Node;
+      if (
+        containerRef.current && !containerRef.current.contains(target) &&
+        dropdownRef.current && !dropdownRef.current.contains(target)
+      ) {
         setIsOpen(false);
       }
     };
@@ -44,25 +50,72 @@ export const Select: React.FC<SelectProps> = ({
 
   useEffect(() => {
     if (!isOpen) return;
-    const handleScroll = () => setIsOpen(false);
-    window.addEventListener('scroll', handleScroll, true);
-    return () => window.removeEventListener('scroll', handleScroll, true);
+
+    const handleScroll = (e: Event) => {
+      const target = e.target as Node;
+      // Only close if scrolling outside the dropdown/container
+      if (containerRef.current?.contains(target) || dropdownRef.current?.contains(target)) return;
+      
+      // Update position instead of closing if it's a minor scroll, 
+      // or just stay open if it's fixed (portaled)
+    };
+
+    const handleResize = () => setIsOpen(false);
+    window.addEventListener('resize', handleResize);
+    
+    return () => {
+      window.removeEventListener('resize', handleResize);
+    };
   }, [isOpen]);
 
   const handleOpen = () => {
     if (disabled) return;
     if (!isOpen && containerRef.current) {
       const rect = containerRef.current.getBoundingClientRect();
+      const spaceBelow = window.innerHeight - rect.bottom;
+      const dropdownHeight = 260; // Approximate max height
+      const showUp = spaceBelow < dropdownHeight && rect.top > dropdownHeight;
+
       setDropdownStyle({
         position: 'fixed',
-        top: rect.bottom + 8,
+        top: showUp ? rect.top - 8 : rect.bottom + 8,
         left: rect.left,
         width: rect.width,
+        transform: showUp ? 'translateY(-100%)' : 'none',
         zIndex: 9999,
       });
     }
     setIsOpen(o => !o);
   };
+
+  const dropdownMenu = isOpen && (
+    <div
+      ref={dropdownRef}
+      style={dropdownStyle}
+      className="p-2 bg-[var(--bg-card)] border border-[var(--border)] rounded-[var(--radius-lg)] shadow-[var(--shadow-lg)] animate-in fade-in slide-in-from-top-2 duration-200"
+    >
+      <div className="max-h-[240px] overflow-y-auto custom-scrollbar">
+        {options.map((option) => {
+          const isSelected = option.value === value;
+          return (
+            <div
+              key={option.value}
+              onClick={() => { onChange(option.value); setIsOpen(false); }}
+              className={`
+                flex items-center justify-between px-5 py-3 rounded-[10px] cursor-pointer text-[13px] transition-all duration-150 whitespace-nowrap leading-tight
+                ${isSelected
+                  ? 'bg-[var(--primary-soft)] text-[var(--accent-crimson)] font-bold'
+                  : 'text-[var(--text-main)] font-bold hover:bg-[var(--bg-elevated)]'}
+              `}
+            >
+              <span>{option.label}</span>
+              {isSelected && <Check size={14} className="text-[var(--accent-crimson)]" />}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
 
   return (
     <div
@@ -91,34 +144,7 @@ export const Select: React.FC<SelectProps> = ({
         </div>
       </div>
 
-      {/* Dropdown — rendered with fixed positioning to escape any overflow:hidden parent */}
-      {isOpen && (
-        <div
-          style={dropdownStyle}
-          className="p-2 bg-[var(--bg-card)] border border-[var(--border)] rounded-[var(--radius-lg)] shadow-[var(--shadow-lg)] animate-in fade-in slide-in-from-top-2 duration-200"
-        >
-          <div className="max-h-[240px] overflow-y-auto custom-scrollbar">
-            {options.map((option) => {
-              const isSelected = option.value === value;
-              return (
-                <div
-                  key={option.value}
-                  onClick={() => { onChange(option.value); setIsOpen(false); }}
-                  className={`
-                    flex items-center justify-between px-5 py-3 rounded-[10px] cursor-pointer text-[13px] transition-all duration-150 whitespace-nowrap leading-tight
-                    ${isSelected
-                      ? 'bg-[var(--primary-soft)] text-[var(--accent-crimson)] font-bold'
-                      : 'text-[var(--text-main)] font-bold hover:bg-[var(--bg-elevated)]'}
-                  `}
-                >
-                  <span>{option.label}</span>
-                  {isSelected && <Check size={14} className="text-[var(--accent-crimson)]" />}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
+      {createPortal(dropdownMenu, document.body)}
     </div>
   );
 };

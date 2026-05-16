@@ -29,7 +29,7 @@ import TrashShakeButton from "../../components/ui/TrashShakeButton";
 
 import {
   fmt, parseQuota, qTotal, emptyTrainingForm, emptyAssignmentForm, emptyDeptData,
-  trainingFormValid, assignmentFormValid, computeBarSegments
+  trainingFormValid, assignmentFormValid, allQuotasValid, computeBarSegments
 } from "./components/budget/budgetUtils";
 import type { TrainingForm, AssignmentForm, Instance, BarSegment } from "./components/budget/budgetUtils";
 import { useTranslation } from "l_i18n";
@@ -144,7 +144,7 @@ export default function Budget() {
   };
 
   const handleCreateAssignment = async () => {
-    if (!assignmentFormValid(assignmentForm)) return;
+    if (!assignmentFormValid(assignmentForm) || !allQuotasValid(assignmentForm)) return;
     setSavingA(true);
     try {
       for (const deptId of assignmentForm.department_ids) {

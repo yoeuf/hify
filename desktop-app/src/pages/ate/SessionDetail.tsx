@@ -11,7 +11,7 @@ import { PageWrapper } from "../../components/layout/PageWrapper";
 import { Stack } from "../../components/layout/Stack";
 import { FormGroup } from "../../components/layout/FormGroup";
 import { Heading, Text } from "../../components/ui/Typography";
-import { Card } from "../../components/ui/StandardCard";
+import { Card } from "../../components/ui/card";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { Input } from "../../components/ui/Input";
@@ -278,7 +278,7 @@ export default function SessionDetail() {
               </div>
 
               {/* ATE Roster */}
-              <Card variant="normal">
+              <Card theme="white" interactive={false} width="100%" height="fit-content">
                 <div className="p-5 border-b border-[var(--border)] flex items-center justify-between gap-4">
                   <Heading level={3}>{t("labels.ateRoster")}</Heading>
                   <div className="flex items-center gap-3">
@@ -369,7 +369,7 @@ export default function SessionDetail() {
               </Card>
 
               {/* ── Proofs ──────────────────────────────────────────────── */}
-              <Card variant="normal">
+              <Card theme="white" interactive={false} width="100%" height="fit-content">
                 <div className="p-5 border-b border-[var(--border)] flex items-center justify-between gap-4">
                   <Heading level={3}>Proofs & Documents</Heading>
                   <div className="flex items-center gap-3">
@@ -433,7 +433,7 @@ export default function SessionDetail() {
 
           {/* ── Secondary — session metadata ─────────────────────────────── */}
           <div className="w-full lg:flex-[5] h-full overflow-y-auto pr-2 custom-scrollbar">
-            <Card variant="normal">
+            <Card theme="white" interactive={false} width="100%" height="fit-content">
               <div className="p-5 border-b border-[var(--border)]">
                 <Heading level={3}>{t("labels.session")} #{session.session_order}</Heading>
               </div>
@@ -469,7 +469,7 @@ export default function SessionDetail() {
 
           {/* ── Tertiary — actions ───────────────────────────────────────── */}
           <div className="w-full lg:w-fit h-full overflow-y-auto custom-scrollbar">
-            <Card variant="normal" className="w-full lg:w-[200px]">
+            <Card theme="white" interactive={false} width="100%" height="fit-content" className="w-full lg:w-[200px]">
               <div className="p-5 border-b border-[var(--border)]">
                 <div className="w-14 h-14 rounded-[var(--radius-main)] bg-[var(--accent-crimson)]/8 text-[var(--accent-crimson)] flex items-center justify-center mx-auto">
                   <CalendarDays size={24} />
@@ -533,7 +533,7 @@ function StatTile({ icon, label, value, accent }: {
   icon: React.ReactNode; label: string; value: string; accent?: string;
 }) {
   return (
-    <Card variant="normal">
+    <Card theme="white" interactive={false} width="100%" height="fit-content">
       <div className="p-5">
         <div className="flex items-center gap-2 mb-3">
           <span style={{ color: accent ?? "var(--text-muted)" }}>{icon}</span>

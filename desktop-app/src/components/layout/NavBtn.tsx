@@ -21,7 +21,9 @@ export function NavBtn({
   const isActive = tab.path
     ? tab.path === "/dashboard"
       ? activePath === "/dashboard" || activePath === "/"
-      : activePath === tab.path || activePath.startsWith(tab.path + "/")
+      : tab.path === "/ate"
+        ? activePath === "/ate"
+        : activePath === tab.path || activePath.startsWith(tab.path + "/")
     : false;
   const Icon = tab.icon!;
 

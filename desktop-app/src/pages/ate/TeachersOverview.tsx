@@ -24,7 +24,10 @@ import { Row } from "../../components/ui/row";
 import { Input } from "../../components/ui/Input";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
-import TeachersImporter from "../../components/importers/TeachersImporter";
+import PlusRotateButton from "../../components/ui/PlusRotateButton";
+import { FormGroup } from "../../components/layout/FormGroup";
+import { useToast } from "../../components/ui/toast-tsx";
+import type { Teacher } from "@hify/shared";
 
 // ─── Deterministic Color Logic ───────────────────────────────────────────────
 import { useTranslation } from "l_i18n";
@@ -51,7 +54,8 @@ export default function ATETeachers() {
   const [typeFilter, setTypeFilter] = useState<"ALL" | "INTERNAL" | "EXTERNAL">("ALL");
   const [activeOnly, setActiveOnly] = useState(false);
   const [viewMode, setViewMode] = useState<"table" | "cards">("table");
-  const [showImport, setShowImport] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
+  const toast = useToast();
 
   const { data: teachers = [], isLoading } = useQuery({
     queryKey: ["teachers"],
@@ -105,88 +109,60 @@ export default function ATETeachers() {
         {/* === Scrollable Content Area === */}
         <div className="flex-1 overflow-hidden flex flex-col gap-8">
           
-          {/* Action Toolbar */}
           <div className="flex items-center gap-4 py-3 sticky top-0 z-50 bg-white/70 backdrop-blur-xl rounded-[28px] border border-[var(--border)] p-3 pr-5 shadow-2xl shadow-black/5">
             <div className="relative flex-1 group">
-              <Search size={20} className="absolute left-5 top-1/2 -translate-y-1/2 text-black/20 group-focus-within:text-[var(--accent-crimson)] transition-colors" />
+              <Search size={20} className="absolute left-5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] group-focus-within:text-[var(--accent-crimson)] transition-all duration-300" />
               <Input 
                 value={searchTerm} 
                 onChange={e => setSearchTerm(e.target.value)} 
                 placeholder={t("filters.searchInstructors")} 
-                className="pl-14 h-12 bg-transparent border-none focus:ring-0 text-base font-medium placeholder:text-black/20"
+                className="pl-14 h-12 bg-transparent border-none focus:ring-0 text-base font-medium placeholder:text-[var(--text-muted)] placeholder:opacity-50"
               />
-              {searchTerm && <button onClick={() => setSearchTerm("")} className="absolute right-5 top-1/2 -translate-y-1/2 text-black/20 hover:text-black transition-colors"><X size={18} /></button>}
+              {searchTerm && <button onClick={() => setSearchTerm("")} className="absolute right-5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors"><X size={18} /></button>}
             </div>
 
             <div className="w-px h-8 bg-black/5 mx-1" />
 
             <div className="flex p-1 bg-[rgba(0,0,0,0.05)] rounded-2xl gap-1">
               {(["ALL", "INTERNAL", "EXTERNAL"] as const).map(f => (
-                <Button
+                <button
                   key={f}
-                  variant={typeFilter === f ? "primary" : "ghost"}
                   onClick={() => setTypeFilter(f)}
-                  className={`px-5 py-2 rounded-xl text-[10px] font-black uppercase tracking-[0.15em] transition-all duration-300 ${typeFilter === f ? "bg-white !text-[var(--accent-crimson)] shadow-lg shadow-black/5 scale-105" : "!text-black/30 hover:!text-black"}`}
+                  className={`px-5 py-2 rounded-xl text-[10px] font-black uppercase tracking-[0.15em] transition-all duration-300 ${typeFilter === f ? "bg-white text-[var(--text-main)] shadow-lg shadow-black/5 scale-[1.01]" : "text-[var(--text-muted)] hover:text-[var(--text-main)]"}`}
                 >
                   {f === "ALL" ? t("filters.all") : f === "INTERNAL" ? t("status.internal") : t("status.external")}
-                </Button>
+                </button>
               ))}
             </div>
 
             <div className="w-px h-8 bg-black/5 mx-1" />
 
-            <Button
-              variant={activeOnly ? "primary" : "ghost"}
+            <button
               onClick={() => setActiveOnly(a => !a)}
-              className={`px-5 py-2 rounded-xl text-[10px] font-black uppercase tracking-[0.15em] transition-all duration-300 border ${activeOnly ? "bg-[var(--color-ok)]/10 !text-[var(--color-ok)] border-[var(--color-ok)]/20 shadow-lg shadow-[var(--color-ok)]/5" : "!text-black/30 border-transparent hover:!text-black"}`}
+              className={`h-11 px-6 rounded-xl text-[10px] font-black uppercase tracking-[0.1em] transition-all duration-500 flex items-center gap-3 ${activeOnly ? "bg-[var(--color-ok)]/10 text-[var(--color-ok)] border-[var(--color-ok)]/30 shadow-[0_0_20px_rgba(34,197,94,0.2)]" : "bg-black/5 text-[var(--text-muted)] border-transparent"}`}
+              style={{ border: '1px solid' }}
             >
-              {t("filters.activeOnly")}
-            </Button>
+              <UserCheck size={16} className={activeOnly ? "animate-pulse" : ""} /> {t("filters.activeOnly")}
+            </button>
 
             <div className="w-px h-8 bg-black/5 mx-1" />
 
             <div className="flex p-1 bg-[rgba(0,0,0,0.05)] rounded-2xl gap-1">
               {(["table", "cards"] as const).map(mode => (
-                <Button
+                <button
                   key={mode}
-                  variant={viewMode === mode ? "primary" : "ghost"}
                   onClick={() => setViewMode(mode)}
-                  className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all duration-300 ${viewMode === mode ? "bg-white !text-[var(--accent-crimson)] shadow-lg shadow-black/5 scale-105" : "!text-black/30 hover:!text-black"}`}
+                  className={`w-12 h-12 rounded-xl flex items-center justify-center transition-all duration-300 ${viewMode === mode ? "bg-white text-[var(--accent-crimson)] shadow-lg shadow-black/5 scale-105" : "text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-black/5"}`}
                 >
-                  {mode === "table" ? <List size={18} /> : <LayoutGrid size={18} />}
-                </Button>
+                  {mode === "table" ? <List size={22} /> : <LayoutGrid size={22} />}
+                </button>
               ))}
             </div>
 
-            <div className="w-px h-8 bg-black/5 mx-1" />
-
-            <Button 
-              variant="ghost"
-              onClick={() => setShowImport(true)}
-              className="group flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all hover:bg-black/[0.02]"
-            >
-              <div className="w-8 h-8 rounded-lg bg-black/5 flex items-center justify-center text-black/40 group-hover:text-[var(--accent-crimson)] group-hover:bg-[var(--accent-crimson)]/5 transition-all">
-                <Upload size={14} />
-              </div>
-              <Text weight={700} className="text-[9px] font-mono uppercase tracking-[0.2em] text-black/40 group-hover:text-black transition-colors">
-                {t("actions.import")}
-              </Text>
-            </Button>
+            <PlusRotateButton primary="var(--accent-crimson)" style={{ width: 52, height: 52, borderRadius: 20 }} onClick={() => setCreateOpen(true)} />
           </div>
 
-          {/* Importer Modal State */}
-          {showImport && (
-            <div className="fixed inset-0 z-[4000] flex items-center justify-center p-8">
-              <div onClick={() => setShowImport(false)} className="absolute inset-0 bg-black/60 backdrop-blur-xl" />
-              <div className="relative w-[800px] bg-white rounded-[40px] shadow-2xl p-10 overflow-hidden animate-in zoom-in-95 duration-500">
-                <div className="flex justify-between items-center mb-8">
-                  <Heading level={2}>{t("actions.import").split(" ")[0]} <span className="text-[var(--accent-crimson)]">{t("actions.importInstructors").split(" ")[1]}</span></Heading>
-                  <Button variant="ghost" onClick={() => setShowImport(false)} className="text-black/20 hover:text-black transition-colors"><X size={24} /></Button>
-                </div>
-                <TeachersImporter onComplete={() => { queryClient.invalidateQueries({ queryKey: ["teachers"] }); setShowImport(false); }} />
-              </div>
-            </div>
-          )}
+
 
           {/* Directory Content */}
           <div className="flex-1 overflow-y-auto pr-2 custom-scrollbar pb-20">
@@ -206,10 +182,132 @@ export default function ATETeachers() {
             )}
           </div>
         </div>
+
+        {createOpen && (
+          <CreateTeacherDialog
+            onClose={() => setCreateOpen(false)}
+            onSaved={async (data) => {
+              await api.teachers.create({ ...data, id: parseInt(String(data.id), 10) } as any);
+              queryClient.invalidateQueries({ queryKey: ["teachers"] });
+              toast.success(t("messages.instructorCreated"), { description: t("messages.instructorCreatedDesc", { name: data.name }) });
+              setCreateOpen(false);
+            }}
+          />
+        )}
       </Stack>
     </PageWrapper>
   );
 }
+
+// ─── Creation Dialog ──────────────────────────────────────────────────────────
+
+const CreateTeacherDialog: React.FC<{
+  onClose: () => void;
+  onSaved: (data: Partial<Teacher>) => Promise<void>;
+}> = ({ onClose, onSaved }) => {
+  const { t } = useTranslation("ate");
+  const [form, setForm] = useState<Partial<Teacher>>({
+    id: undefined, name: "", email: "", phone: "", is_external: false, is_active: true
+  });
+  const [saving, setSaving] = useState(false);
+
+  const isValid = !!form.name?.trim() && !isNaN(parseInt(String(form.id || ""), 10));
+
+  return (
+    <div className="fixed inset-0 z-[9000] flex items-center justify-center p-8">
+      <div onClick={onClose} className="absolute inset-0 bg-black/40 backdrop-blur-xl" />
+      <Card 
+        width="100%" 
+        height="auto" 
+        theme="white"
+        interactive={false}
+        config={{ radius: 40 }}
+        className="relative max-w-[640px] shadow-[0_60px_120px_-20px_rgba(0,0,0,0.6)] flex flex-col overflow-hidden animate-in slide-in-from-bottom-8 duration-500"
+      >
+        <div className="flex items-center justify-between p-10 border-b border-[var(--border)] bg-black/[0.01]">
+          <div className="flex items-center gap-6">
+            <div className="w-14 h-14 rounded-3xl bg-[var(--accent-crimson)] flex items-center justify-center text-white shadow-xl shadow-[var(--accent-crimson)]/20">
+              <Users size={32} strokeWidth={1.5} />
+            </div>
+            <Heading level={2} className="text-3xl tracking-tight">{t("actions.registerInstructor")}</Heading>
+          </div>
+          <Button variant="ghost" onClick={onClose} className="w-12 h-12">
+            <X size={20} className="opacity-55" />
+          </Button>
+        </div>
+
+        <div className="p-12">
+          <Stack gap={40}>
+            <div className="grid grid-cols-[140px_1fr] gap-8">
+              <FormGroup label={t("labels.id") || "ID"}>
+                <Input 
+                  autoFocus
+                  value={form.id || ""} 
+                  onChange={e => setForm({...form, id: e.target.value as any})} 
+                  placeholder="0000"
+                  className="h-20 text-2xl font-black text-center tracking-widest rounded-3xl bg-black/[0.02] border-transparent focus:bg-white transition-all duration-500"
+                />
+              </FormGroup>
+              <FormGroup label={t("labels.instructorName")}>
+                <Input 
+                  value={form.name} 
+                  onChange={e => setForm({...form, name: e.target.value})} 
+                  placeholder={t("labels.namePlaceholder")}
+                  className="text-3xl font-serif h-20 rounded-3xl bg-black/[0.02] border-transparent focus:bg-white shadow-inner focus:shadow-2xl transition-all duration-500 px-8"
+                />
+              </FormGroup>
+            </div>
+
+            <div className="grid grid-cols-2 gap-10">
+              <FormGroup label={t("labels.email")}>
+                <Input 
+                  value={form.email} 
+                  onChange={e => setForm({...form, email: e.target.value})} 
+                  placeholder="example@airalgerie.dz"
+                  className="h-14 font-bold"
+                />
+              </FormGroup>
+              <FormGroup label={t("labels.phone")}>
+                <Input 
+                  value={form.phone} 
+                  onChange={e => setForm({...form, phone: e.target.value})} 
+                  placeholder="+213 ..."
+                  className="h-14 font-bold"
+                />
+              </FormGroup>
+            </div>
+
+            <div className="flex items-center justify-between p-6 rounded-3xl bg-black/[0.02] border border-[var(--border)]">
+              <Stack gap={4}>
+                <Text variant="small" weight={800} className="uppercase tracking-widest">{t("status.externalPartner")}</Text>
+                <Text variant="muted" size="xs">{t("labels.externalPartnerDesc") || "Check if this instructor is from an external partner"}</Text>
+              </Stack>
+              <button 
+                onClick={() => setForm({...form, is_external: !form.is_external})}
+                className={`w-14 h-8 rounded-full p-1.5 transition-all duration-500 flex items-center ${form.is_external ? 'bg-[var(--accent-crimson)]' : 'bg-black/10'}`}
+              >
+                <div className={`w-5 h-5 rounded-full bg-white shadow-md transition-transform duration-500 ${form.is_external ? 'translate-x-6' : 'translate-x-0'}`} />
+              </button>
+            </div>
+
+            <div className="flex gap-6 mt-6 pt-10 border-t border-[var(--border)]">
+              <Button variant="ghost" className="flex-1 h-14 uppercase font-black text-[10px] tracking-widest" onClick={onClose}>{t("actions.discard")}</Button>
+              <Button 
+                variant="primary" 
+                className="flex-[2.5] h-14 shadow-xl shadow-[var(--accent-crimson)]/20 text-sm font-black tracking-widest" 
+                onClick={async () => { setSaving(true); await onSaved(form); }} 
+                disabled={saving || !isValid} 
+                isLoading={saving}
+              >
+                {t("actions.saveInstructor")}
+              </Button>
+            </div>
+          </Stack>
+        </div>
+      </Card>
+    </div>
+  );
+};
 
 // ─── Internal Components ───────────────────────────────────────────────────────
 

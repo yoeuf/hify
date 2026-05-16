@@ -3,7 +3,9 @@ import {
   FileSpreadsheet, Upload, Download, Loader2, CheckCircle2, AlertCircle,
   Building2, CalendarDays, BookOpen, X, Plus, Circle,
 } from "lucide-react";
-import { Button, Badge, Card } from "@hify/ui";
+import { Button } from "../../components/ui/Button";
+import { Badge } from "../../components/ui/Badge";
+import { Card } from "../../components/ui/card";
 import { useTranslation } from "l_i18n";
 import { PlaneFlybyButton } from "../ui/CollectionButtons";
 import CheckDrawButton from "../ui/CheckDrawButton";
@@ -398,7 +400,7 @@ const FormationPlanImporter: React.FC<{ onComplete?: () => void; columnMapping?:
   );
 
   return (
-    <Card style={{ padding: 0, overflow: "hidden", border: `1px solid ${T.border}` }}>
+    <Card theme="white" interactive={false} width="100%" height="auto" style={{ padding: 0 }}>
       {/* Header */}
       <div style={{ padding: "24px 32px", borderBottom: `1px solid ${T.border}`, background: "rgba(24,22,15,0.02)" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16 }}>

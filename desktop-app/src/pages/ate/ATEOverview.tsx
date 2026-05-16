@@ -403,7 +403,14 @@ function DetailModal({ cell, onClose, STATUS_CFG }: { cell: CellInfo; onClose: (
     <div className="fixed inset-0 z-[3000] flex items-center justify-center p-8">
       <div onClick={onClose} className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
       
-      <div className="relative w-[480px] bg-white rounded-3xl shadow-[0_20px_50px_rgba(0,0,0,0.15)] border border-black/5 overflow-hidden animate-in zoom-in-95 duration-300">
+      <Card
+        theme="white"
+        interactive={false}
+        width={480}
+        height="fit-content"
+        config={{ radius: 24 }}
+        className="relative shadow-[0_20px_50px_rgba(0,0,0,0.15)] border border-black/5 overflow-hidden animate-in zoom-in-95 duration-300"
+      >
         <div className="p-10">
           <div className="flex justify-between items-start mb-8">
             <div className="flex items-center gap-4">
@@ -444,7 +451,7 @@ function DetailModal({ cell, onClose, STATUS_CFG }: { cell: CellInfo; onClose: (
             )}
           </Stack>
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

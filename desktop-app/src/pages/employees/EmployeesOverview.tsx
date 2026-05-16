@@ -245,7 +245,7 @@ const EmployeesPage: React.FC = () => {
             departments={departments}
             onClose={() => setCreateOpen(false)}
             onSaved={async (data) => {
-              await api.employees.create(data);
+              await api.employees.create({ ...data, id: parseInt(data.id, 10) });
               qc.invalidateQueries({ queryKey: ["employees"] });
               toast.success(t("employees.personnelCreated"), { description: t("employees.personnelCreatedDesc", { name: data.name }) });
               setCreateOpen(false);
@@ -416,12 +416,13 @@ const CreateEmployeeDialog: React.FC<{
 }> = ({ departments, onClose, onSaved }) => {
   const { t } = useTranslation();
   const [form, setForm] = useState({
+    id: "",
     name: "", grade: "execution", department_id: undefined as number | undefined,
     speciality: "", ate_status: "none", start_date: "", is_active: true,
   });
   const [saving, setSaving] = useState(false);
 
-  const isValid = form.name.trim().length > 0 && form.department_id !== undefined;
+  const isValid = !isNaN(parseInt(form.id, 10)) && form.name.trim().length > 0 && form.department_id !== undefined;
 
   return (
     <div className="fixed inset-0 z-[9000] flex items-center justify-center p-8">
@@ -429,7 +430,8 @@ const CreateEmployeeDialog: React.FC<{
       <Card 
         width="100%" 
         height="100%" 
-        theme="bone"
+        theme="white"
+        interactive={false}
         config={{ radius: 40 }}
         className="relative max-w-[880px] max-h-[85vh] shadow-[0_60px_120px_-20px_rgba(0,0,0,0.6)] flex flex-col overflow-hidden animate-in slide-in-from-bottom-8 duration-500"
       >
@@ -460,15 +462,25 @@ const CreateEmployeeDialog: React.FC<{
         <div className="p-12 flex-1 min-h-0 overflow-y-auto custom-scrollbar">
           <div className="max-w-2xl mx-auto py-6">
             <Stack gap={40}>
-              <FormGroup label={t("employees.agentIdentity")}>
-                <Input 
-                  autoFocus 
-                  value={form.name} 
-                  onChange={e => setForm({...form, name: e.target.value})} 
-                  placeholder={t("employees.namePlaceholder")}
-                  className="text-3xl font-serif h-20 rounded-3xl bg-black/[0.02] border-transparent focus:bg-white shadow-inner focus:shadow-2xl transition-all duration-500 px-8"
-                />
-              </FormGroup>
+              <div className="grid grid-cols-[140px_1fr] gap-8">
+                <FormGroup label={t("employees.id")}>
+                  <Input 
+                    autoFocus
+                    value={form.id} 
+                    onChange={e => setForm({...form, id: e.target.value})} 
+                    placeholder="0000"
+                    className="h-20 text-2xl font-black text-center tracking-widest rounded-3xl bg-black/[0.02] border-transparent focus:bg-white transition-all duration-500"
+                  />
+                </FormGroup>
+                <FormGroup label={t("employees.agentIdentity")}>
+                  <Input 
+                    value={form.name} 
+                    onChange={e => setForm({...form, name: e.target.value})} 
+                    placeholder={t("employees.namePlaceholder")}
+                    className="text-3xl font-serif h-20 rounded-3xl bg-black/[0.02] border-transparent focus:bg-white shadow-inner focus:shadow-2xl transition-all duration-500 px-8"
+                  />
+                </FormGroup>
+              </div>
 
               <div className="grid grid-cols-2 gap-12">
                 <FormGroup label={t("employees.hierarchicalGrade")}>

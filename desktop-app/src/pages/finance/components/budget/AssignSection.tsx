@@ -129,7 +129,7 @@ export const AssignSection: React.FC<{
     {showRealModal && (
       <div className="fixed inset-0 z-[3200] flex items-center justify-center p-4">
         <div onClick={() => setShowRealModal(false)} className="absolute inset-0 bg-black/30 backdrop-blur-md" />
-        <Card theme="bone" width={480} height={560} className="relative shadow-2xl animate-in zoom-in-95 duration-300">
+        <Card theme="white" interactive={false} width={480} height={560} className="relative shadow-2xl animate-in zoom-in-95 duration-300">
           <div className="p-10 flex flex-col h-full">
             <div className="mb-8">
               <Text variant="small" weight={700} className="mb-2 uppercase tracking-widest opacity-60">{t("labels.realizedBudget")}</Text>

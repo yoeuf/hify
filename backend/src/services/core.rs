@@ -104,10 +104,18 @@ pub async fn get_employee(pool: &SqlitePool, id: i64) -> Result<Employee> {
     Ok(sqlx::query_as::<_, Employee>("SELECT * FROM employees WHERE id = ?").bind(id).fetch_one(pool).await?)
 }
 pub async fn create_employee(pool: &SqlitePool, emp: Employee) -> Result<Employee> {
-    let res = sqlx::query("INSERT INTO employees (name, speciality, grade, department_id, budget_profile_id, ate_status, is_active, start_date, sub_department, metadata) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-        .bind(&emp.name).bind(&emp.speciality).bind(&emp.grade).bind(emp.department_id).bind(emp.budget_profile_id).bind(&emp.ate_status).bind(emp.is_active).bind(&emp.start_date).bind(&emp.sub_department).bind(&emp.metadata)
-        .execute(pool).await?;
-    let created = Employee { id: Some(res.last_insert_rowid()), ..emp };
+    let created = if let Some(id) = emp.id {
+        sqlx::query("INSERT INTO employees (id, name, speciality, grade, department_id, budget_profile_id, ate_status, is_active, start_date, sub_department, metadata) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+            .bind(id).bind(&emp.name).bind(&emp.speciality).bind(&emp.grade).bind(emp.department_id).bind(emp.budget_profile_id).bind(&emp.ate_status).bind(emp.is_active).bind(&emp.start_date).bind(&emp.sub_department).bind(&emp.metadata)
+            .execute(pool).await?;
+        emp
+    } else {
+        let res = sqlx::query("INSERT INTO employees (name, speciality, grade, department_id, budget_profile_id, ate_status, is_active, start_date, sub_department, metadata) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+            .bind(&emp.name).bind(&emp.speciality).bind(&emp.grade).bind(emp.department_id).bind(emp.budget_profile_id).bind(&emp.ate_status).bind(emp.is_active).bind(&emp.start_date).bind(&emp.sub_department).bind(&emp.metadata)
+            .execute(pool).await?;
+        Employee { id: Some(res.last_insert_rowid()), ..emp }
+    };
+    
     write_log(pool, LogType::Audit, "Employee", created.id, "created", json!({"name": created.name, "department_id": created.department_id})).await;
     Ok(created)
 }

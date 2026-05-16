@@ -12,7 +12,7 @@ import { FormGroup } from "../../../../components/layout/FormGroup";
 import { DeptMultiSelect } from "./DeptMultiSelect";
 
 import {
-  trainingFormValid, assignmentFormValid, emptyDeptData, GRADE_CFG, GRADES,
+  trainingFormValid, assignmentFormValid, emptyDeptData, GRADE_CFG, GRADES, isQuotaValid,
 } from "./budgetUtils";
 import type { TrainingForm, AssignmentForm, DeptData } from "./budgetUtils";
 import { useTranslation } from "l_i18n";
@@ -58,9 +58,9 @@ export const CreateModal: React.FC<CreateModalProps> = (p) => {
     if (step === -1) {
       if (assignmentFormValid(p.assignmentForm)) setStep(0);
     } else if (step < selectedDepts.length - 1) {
-      setStep(step + 1);
+      if (currentData && isQuotaValid(currentData)) setStep(step + 1);
     } else {
-      p.onSaveAssignment();
+      if (currentData && isQuotaValid(currentData)) p.onSaveAssignment();
     }
   };
 
@@ -86,7 +86,8 @@ export const CreateModal: React.FC<CreateModalProps> = (p) => {
       <Card 
         width="100%" 
         height="100%" 
-        theme="bone"
+        theme="white"
+        interactive={false}
         config={{ radius: 40 }}
         className="relative max-w-[880px] max-h-[85vh] shadow-[0_60px_120px_-20px_rgba(0,0,0,0.6)] flex flex-col overflow-hidden animate-in slide-in-from-bottom-8 duration-500"
       >
@@ -291,7 +292,7 @@ export const CreateModal: React.FC<CreateModalProps> = (p) => {
                     variant="primary" 
                     className="flex-[2] h-14 shadow-xl shadow-[var(--accent-crimson)]/20 text-sm font-black tracking-widest" 
                     onClick={handleNext} 
-                    disabled={step === -1 ? !assignmentFormValid(p.assignmentForm) : false} 
+                    disabled={step === -1 ? !assignmentFormValid(p.assignmentForm) : (currentData ? !isQuotaValid(currentData) : true)} 
                     isLoading={p.savingA}
                     rightIcon={step < selectedDepts.length - 1 ? <ChevronRight size={16} /> : undefined}
                   >
