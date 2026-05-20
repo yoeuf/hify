@@ -54,6 +54,8 @@ const CARD_STYLE = `
   .hify-card:not(.hify-card--static){
     cursor: pointer;
   }
+  .hify-stage:focus, .hify-stage:focus-visible,
+  .hify-card:focus, .hify-card:focus-visible { outline: none; }
   .hify-card:not(.hify-card--static):hover{
     border-color: rgba(0,0,0,.20);
     box-shadow:

@@ -46,6 +46,8 @@ const ROW_STYLE = `
       0 1px 0 rgba(255,255,255,.6) inset,
       0 4px 18px -18px rgba(0,0,0,.85);
   }
+  .mr-stage:focus, .mr-stage:focus-visible,
+  .mr-row:focus, .mr-row:focus-visible { outline: none; }
   .mr-content{
     position: relative;
     flex: 1;

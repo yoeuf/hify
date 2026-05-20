@@ -76,11 +76,9 @@ export const FINANCE_EN = {
 
   // Statuses
   status: {
-    pending: "Pending",
-    urgent: "Urgent",
-    on_going: "On Going",
+    planned: "Planned",
+    ongoing: "Ongoing",
     completed: "Completed",
-    cancelled: "Cancelled"
   },
 
   // Grades
@@ -208,11 +206,9 @@ export const FINANCE_FR = {
 
   // Statuses
   status: {
-    pending: "En attente",
-    urgent: "Urgent",
-    on_going: "En cours",
-    completed: "Terminé",
-    cancelled: "Annulé"
+    planned: "Planifié",
+    ongoing: "En cours",
+    completed: "Réalisé",
   },
 
   // Grades

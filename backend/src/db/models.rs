@@ -35,11 +35,9 @@ pub enum TrainingCategory {
 #[sqlx(rename_all = "snake_case")]
 #[serde(rename_all = "snake_case")]
 pub enum AssignmentStatus {
-    Pending,
-    Urgent,
-    OnGoing,
+    Planned,
+    Ongoing,
     Completed,
-    Cancelled,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, sqlx::Type)]

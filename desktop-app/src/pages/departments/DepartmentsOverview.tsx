@@ -253,7 +253,7 @@ const DeptRow: React.FC<DeptCompProps> = ({ index, dept, stats: s, onClick }) =>
       height={100}
       onClick={onClick}
     >
-      <div className="flex items-center gap-8 px-10 h-full">
+      <div className="flex items-center gap-8 px-10 h-full w-full">
         <div className="w-12 h-12 rounded-[20px] shrink-0 bg-white shadow-xl flex items-center justify-center transition-transform hover:scale-110" style={{ color }}>
           <Building2 size={24} strokeWidth={1.5} />
         </div>

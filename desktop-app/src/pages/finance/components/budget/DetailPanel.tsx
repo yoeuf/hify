@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { GraduationCap, X, Check, Trash2, MapPin } from "lucide-react";
 import { mono } from "../../../../lib/tokens";
-import type { TrainingAssignment, TrainingHistory, Employee, Department, Grade } from "@hify/shared";
+import type { TrainingAssignment, TrainingHistory, Employee, Department, Grade, AssignmentStatus } from "@hify/shared";
 
 import { Heading, Text } from "../../../../components/ui/Typography";
 import { Button } from "../../../../components/ui/Button";
@@ -10,7 +10,7 @@ import { Badge } from "../../../../components/ui/Badge";
 import { Card } from "../../../../components/ui/card";
 import TrashShakeButton from "../../../../components/ui/TrashShakeButton";
 
-import { GRADE_CFG, GRADES, fmt, CAT_CFG, parseQuota, qTotal } from "./budgetUtils";
+import { GRADE_CFG, GRADES, fmt, CAT_CFG, parseQuota, qTotal, STATUS_CFG } from "./budgetUtils";
 import type { Instance } from "./budgetUtils";
 import { AssignSection } from "./AssignSection";
 import { useTranslation } from "l_i18n";
@@ -48,15 +48,16 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({
   const pct = inst.totalQuota > 0 ? Math.round((inst.totalAssigned / inst.totalQuota) * 100) : 0;
   const cfg = CAT_CFG[t.category as keyof typeof CAT_CFG] || CAT_CFG.common;
   const { L, C, H } = cfg.theme;
+  const statusCounts = useMemo(() =>
+    inst.assignments.reduce<Partial<Record<AssignmentStatus, number>>>((acc, a) => {
+      acc[a.status] = (acc[a.status] ?? 0) + 1;
+      return acc;
+    }, {}),
+  [inst.assignments]);
 
   const modalStyle: React.CSSProperties = {
-    background: `linear-gradient(145deg,
-      oklch(${(L + 0.18).toFixed(3)} ${C} ${H}) 0%,
-      oklch(${L} ${C} ${H}) 45%,
-      oklch(${(L - 0.11).toFixed(3)} ${C} ${H}) 100%)`,
     boxShadow: `
       0 1px 0 oklch(${(L + 0.25).toFixed(3)} ${C} ${H} / 0.35) inset,
-      0 0 0 0.5px oklch(${(L - 0.08).toFixed(3)} ${C} ${H}) inset,
       0 60px 100px -30px rgba(0,0,0,0.5)`,
   };
 
@@ -65,7 +66,7 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({
       <div onClick={onClose} className="absolute inset-0 bg-black/40 backdrop-blur-xl" />
 
       <div
-        className="relative z-10 w-full max-w-[1280px] max-h-[90vh] flex flex-col rounded-[40px] overflow-hidden animate-in zoom-in-95 duration-500"
+        className="relative z-10 w-full max-w-[1280px] max-h-[90vh] flex flex-col rounded-[40px] overflow-hidden animate-in zoom-in-95 duration-500 bg-[var(--bg-main)]"
         style={modalStyle}
       >
         {/* scrollable body */}
@@ -85,7 +86,7 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({
                   <Text variant="small" weight={700} className="mb-3 tracking-[0.25em] uppercase opacity-60">
                     {trans("labels.trainingCampaignAnalysis")}
                   </Text>
-                  <Heading level={1} className="text-6xl tracking-tight leading-none mb-6">
+                  <Heading level={1} className="text-4xl lg:text-5xl tracking-tight leading-[1.1] mb-6 pb-4 break-words text-wrap">
                     {t.title}
                   </Heading>
                   <div className="flex gap-3 flex-wrap">
@@ -101,6 +102,21 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({
                       </Badge>
                     )}
                   </div>
+                  <div className="flex items-center gap-2 mt-5 flex-wrap">
+                    {(Object.entries(statusCounts) as [AssignmentStatus, number][]).map(([s, count]) => {
+                      const sCfg = STATUS_CFG[s];
+                      if (!sCfg) return null;
+                      return (
+                        <div key={s} className="flex items-center gap-1.5 px-3 py-1.5 rounded-full"
+                          style={{ background: sCfg.bg, border: `1px solid ${sCfg.color}33` }}>
+                          <div className="w-1.5 h-1.5 rounded-full" style={{ background: sCfg.color }} />
+                          <span className="font-mono text-[9px] font-black uppercase tracking-widest" style={{ color: sCfg.color }}>
+                            {count} {sCfg.label}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
               <Button variant="ghost" onClick={onClose} className="w-14 h-14 hover:bg-black/10 shrink-0">
@@ -108,37 +124,52 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({
               </Button>
             </div>
 
-            <div className="flex gap-16 items-end mt-12 flex-wrap">
-              <div className="shrink-0">
-                <Text variant="small" weight={700} className="mb-3 uppercase tracking-widest opacity-60">{trans("stats.year")}</Text>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-10">
+              <div className="flex flex-col p-5 rounded-2xl bg-black/[0.04] border border-white/[0.12]">
+                <Text variant="small" weight={700} className="mb-3 uppercase tracking-widest opacity-50 text-[10px]">{trans("stats.year")}</Text>
                 <Text weight={700} className="font-mono text-4xl leading-none">{inst.year.value}</Text>
               </div>
-              {inst.totalBudget > 0 && (
-                <div className="shrink-0">
-                  <Text variant="small" weight={700} className="mb-3 uppercase tracking-widest opacity-60">{trans("stats.budgetUtilization")}</Text>
-                  <Text weight={700} className="font-mono text-3xl leading-none">
-                    {fmt(inst.totalBudget)} <span className="text-sm opacity-55">{trans("labels.da")}</span>
+              <div className="flex flex-col p-5 rounded-2xl bg-black/[0.04] border border-white/[0.12]">
+                <Text variant="small" weight={700} className="mb-3 uppercase tracking-widest opacity-50 text-[10px]">Directions</Text>
+                <Text weight={700} className="font-mono text-4xl leading-none">{inst.assignments.length}</Text>
+              </div>
+              {inst.totalBudget > 0 ? (
+                <>
+                  <div className="flex flex-col p-5 rounded-2xl bg-black/[0.04] border border-white/[0.12]">
+                    <Text variant="small" weight={700} className="mb-3 uppercase tracking-widest opacity-50 text-[10px]">{trans("stats.budgetUtilization")}</Text>
+                    <Text weight={700} className="font-mono text-2xl leading-none">
+                      {fmt(inst.totalBudget)} <span className="text-xs opacity-50">{trans("labels.da")}</span>
+                    </Text>
+                  </div>
+                  <div className="flex flex-col p-5 rounded-2xl border border-white/[0.12]" style={{ background: `${cfg.color}14` }}>
+                    <div className="flex items-center justify-between mb-3">
+                      <Text variant="small" weight={700} className="uppercase tracking-widest opacity-50 text-[10px]">{trans("stats.consolidationProgress")}</Text>
+                      <span className="font-mono text-lg font-black leading-none" style={{ color: cfg.color }}>{pct}%</span>
+                    </div>
+                    <Text weight={700} className="font-mono text-2xl leading-none mb-4">
+                      {inst.totalAssigned}<span className="text-base opacity-40"> / {inst.totalQuota}</span>
+                    </Text>
+                    <div className="h-2 rounded-full bg-black/[0.08] overflow-hidden">
+                      <div className="h-full rounded-full transition-all duration-700 ease-out"
+                        style={{ width: `${pct}%`, backgroundColor: cfg.color, boxShadow: `0 0 16px ${cfg.color}80` }} />
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <div className="flex flex-col p-5 rounded-2xl border border-white/[0.12] col-span-2" style={{ background: `${cfg.color}14` }}>
+                  <div className="flex items-center justify-between mb-3">
+                    <Text variant="small" weight={700} className="uppercase tracking-widest opacity-50 text-[10px]">{trans("stats.consolidationProgress")}</Text>
+                    <span className="font-mono text-2xl font-black leading-none" style={{ color: cfg.color }}>{pct}%</span>
+                  </div>
+                  <Text weight={700} className="font-mono text-2xl leading-none mb-4">
+                    {inst.totalAssigned}<span className="text-base opacity-40"> / {inst.totalQuota}</span>
                   </Text>
+                  <div className="h-2 rounded-full bg-black/[0.08] overflow-hidden">
+                    <div className="h-full rounded-full transition-all duration-700 ease-out"
+                      style={{ width: `${pct}%`, backgroundColor: cfg.color, boxShadow: `0 0 16px ${cfg.color}80` }} />
+                  </div>
                 </div>
               )}
-              <div className="shrink-0">
-                <Text variant="small" weight={700} className="mb-3 uppercase tracking-widest opacity-60">{trans("stats.globalCapacity")}</Text>
-                <Text weight={700} className="font-mono text-3xl leading-none">
-                  {inst.totalAssigned}<span className="text-lg opacity-40"> / {inst.totalQuota}</span>
-                </Text>
-              </div>
-              <div className="flex-1 pb-2 min-w-[200px]">
-                <div className="flex justify-between mb-4">
-                  <Text weight={700} className="uppercase tracking-[0.2em] text-[10px] opacity-60">{trans("stats.consolidationProgress")}</Text>
-                  <Text weight={700} className="font-mono text-xl" style={{ color: cfg.color }}>{pct}%</Text>
-                </div>
-                <div className="h-3 rounded-full bg-black/5 overflow-hidden p-0.5">
-                  <div
-                    className="h-full rounded-full transition-all duration-700 ease-out"
-                    style={{ width: `${pct}%`, backgroundColor: cfg.color, boxShadow: `0 0 20px ${cfg.color}` }}
-                  />
-                </div>
-              </div>
             </div>
           </div>
 
@@ -169,31 +200,42 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({
                 return (
                   <Card
                     key={a.id}
-                    width={260}
-                    height={280}
+                    width={270}
+                    height={300}
                     theme={isSel ? cfg.theme : { L: 0.98, C: 0.005, H: 250 }}
                     config={{ radius: 20 }}
                     onClick={() => { setSelAssign(isSel ? null : a); setEmpGradeFilter("all"); }}
-                    className={`cursor-pointer transition-all ${isSel ? "z-10 ring-2" : "opacity-80 hover:opacity-100"}`}
-                    style={isSel ? { "--ring-color": cfg.color } as React.CSSProperties : undefined}
+                    className={`cursor-pointer transition-all ${isSel ? "z-10 scale-[1.02]" : "opacity-80 hover:opacity-100 hover:scale-[1.01]"}`}
+                    style={isSel ? { boxShadow: `0 12px 32px -8px ${cfg.color}40` } : undefined}
                   >
-                    <div className="p-8 h-full flex flex-col box-border">
-                      <div className="flex justify-between items-start mb-6">
-                        <div className="min-w-0">
-                          <Heading level={4} className="truncate text-xl mb-1">{dept?.name ?? `#${a.department_id}`}</Heading>
-                          <Text variant="muted" weight={700} className="font-mono tracking-widest uppercase opacity-50 text-xs">
-                            {a.duration_days} {a.duration_days > 1 ? trans("labels.days_plural") : trans("labels.days")}
-                          </Text>
+                    <div className="p-7 h-full flex flex-col box-border">
+                      <div className="flex items-center justify-between mb-4">
+                        <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full"
+                          style={{ background: STATUS_CFG[a.status].bg, border: `1px solid ${STATUS_CFG[a.status].color}33` }}>
+                          <div className="w-1.5 h-1.5 rounded-full" style={{ background: STATUS_CFG[a.status].color }} />
+                          <span className="text-[9px] font-black uppercase tracking-widest" style={{ color: STATUS_CFG[a.status].color }}>
+                            {STATUS_CFG[a.status].label}
+                          </span>
                         </div>
                         <button
                           onClick={e => { e.stopPropagation(); onDeleteAssign(a); }}
-                          className="w-8 h-8 rounded-xl bg-white/50 flex items-center justify-center text-[var(--accent-crimson)] opacity-0 hover:opacity-100 transition-opacity hover:bg-[var(--accent-crimson)] hover:text-white shrink-0"
+                          className="w-7 h-7 rounded-xl bg-white/50 flex items-center justify-center text-[var(--accent-crimson)] opacity-0 hover:opacity-100 transition-opacity hover:bg-[var(--accent-crimson)] hover:text-white shrink-0"
                         >
-                          <Trash2 size={12} />
+                          <Trash2 size={11} />
                         </button>
                       </div>
 
-                      <div className="flex gap-2 flex-wrap mb-8">
+                      <div className="mb-4">
+                        <Heading level={4} className="truncate text-lg mb-0.5">{dept?.name ?? `#${a.department_id}`}</Heading>
+                        <Text variant="muted" weight={700} className="font-mono tracking-widest uppercase opacity-50 text-[10px]">
+                          {a.duration_days} {a.duration_days > 1 ? trans("labels.days_plural") : trans("labels.days")}
+                          {a.budget_override != null && a.budget_override > 0 && (
+                            <> · {fmt(a.budget_override)} {trans("labels.da")}</>
+                          )}
+                        </Text>
+                      </div>
+
+                      <div className="flex gap-1.5 flex-wrap mb-auto">
                         {GRADES.map(g => {
                           const cap = quota[g];
                           if (!cap) return null;
@@ -203,27 +245,27 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({
                           return (
                             <div
                               key={g}
-                              className={`px-2.5 py-1 rounded-lg border flex items-center gap-1.5 transition-all ${isFull ? "shadow-sm" : "opacity-60"}`}
+                              className={`px-2 py-0.5 rounded-md border flex items-center gap-1 transition-all ${isFull ? "shadow-sm" : "opacity-55"}`}
                               style={{ backgroundColor: isFull ? gc.bg : "transparent", borderColor: isFull ? gc.color + "44" : "rgba(0,0,0,0.1)", color: isFull ? gc.color : "inherit" }}
                             >
-                              {isFull && <Check size={8} />}
-                              <span className="text-[9px] font-black uppercase tracking-widest">{gc.short} {cnt}/{cap}</span>
+                              {isFull && <Check size={7} />}
+                              <span className="text-[8px] font-black uppercase tracking-widest">{gc.short} {cnt}/{cap}</span>
                             </div>
                           );
                         })}
                       </div>
 
-                      <div className="mt-auto">
-                        <div className="flex justify-between items-end mb-3">
-                          <Text weight={700} className="font-mono text-sm leading-none opacity-60">{assigned} / {total}</Text>
-                          <Text weight={700} className="font-mono text-base leading-none" style={{ color: dpct >= 100 ? "var(--success)" : cfg.color }}>
+                      <div className="mt-4 pt-3 border-t border-black/[0.06]">
+                        <div className="flex justify-between items-end mb-2">
+                          <Text weight={700} className="font-mono text-xs leading-none opacity-55">{assigned} / {total}</Text>
+                          <Text weight={700} className="font-mono text-sm leading-none" style={{ color: dpct >= 100 ? "var(--success)" : cfg.color }}>
                             {dpct}%
                           </Text>
                         </div>
-                        <div className="h-1.5 rounded-full bg-black/5 overflow-hidden">
+                        <div className="h-1.5 rounded-full bg-black/[0.06] overflow-hidden">
                           <div
-                            className="h-full transition-all duration-700 ease-out"
-                            style={{ width: `${dpct}%`, backgroundColor: dpct >= 100 ? "var(--success)" : cfg.color }}
+                            className="h-full rounded-full transition-all duration-700 ease-out"
+                            style={{ width: `${dpct}%`, backgroundColor: dpct >= 100 ? "var(--success)" : cfg.color, boxShadow: dpct > 0 ? `0 0 8px ${dpct >= 100 ? "var(--color-ok)" : cfg.color}80` : "none" }}
                           />
                         </div>
                       </div>

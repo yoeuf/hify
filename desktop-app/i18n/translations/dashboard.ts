@@ -17,11 +17,9 @@ type DashboardTranslation = {
   trainingRate: string;
   trainingDone: string;
   trainingPlanned: string;
-  statusPending: string;
-  statusOnGoing: string;
+  statusPlanned: string;
+  statusOngoing: string;
   statusCompleted: string;
-  statusUrgent: string;
-  statusCancelled: string;
   trainingNotifications: string;
 
   // RecurringSection
@@ -96,12 +94,10 @@ export const DASHBOARD_EN: DashboardTranslation = {
   trainingRate: "Completion rate",
   trainingDone: "completed",
   trainingPlanned: "planned",
-  statusPending: "Pending",
-  statusOnGoing: "On Going",
+  statusPlanned: "Planned",
+  statusOngoing: "Ongoing",
   statusCompleted: "Completed",
-  statusUrgent: "Urgent",
-  statusCancelled: "Cancelled",
-  trainingNotifications: "Active & Pending",
+  trainingNotifications: "Active & Ongoing",
 
   recurringTitle: "ATE Programs",
   recurringSubtitle: "Recurring qualification tracking",
@@ -163,12 +159,10 @@ export const DASHBOARD_FR: DashboardTranslation = {
   trainingRate: "Taux de réalisation",
   trainingDone: "réalisées",
   trainingPlanned: "planifiées",
-  statusPending: "En attente",
-  statusOnGoing: "En cours",
+  statusPlanned: "Planifié",
+  statusOngoing: "En cours",
   statusCompleted: "Réalisé",
-  statusUrgent: "Urgent",
-  statusCancelled: "Annulé",
-  trainingNotifications: "Actif & En attente",
+  trainingNotifications: "Actif & En cours",
 
   recurringTitle: "Programmes ATE",
   recurringSubtitle: "Suivi des habilitations récurrentes",

@@ -11,13 +11,16 @@ import {
   Download,
   Activity,
   ChevronRight,
-  TrendingUp
+  TrendingUp,
+  LayoutGrid,
+  List
 } from "lucide-react";
 import { api } from "../../lib/api";
 import { PageWrapper } from "../../components/layout/PageWrapper";
 import { Stack } from "../../components/layout/Stack";
 import { Heading, Text } from "../../components/ui/Typography";
 import { Card } from "../../components/ui/card";
+import { Row } from "../../components/ui/row";
 import { Input } from "../../components/ui/Input";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
@@ -39,6 +42,7 @@ export default function ATEBudget() {
   const [search, setSearch] = useState("");
   const [groupFilter, setGroupFilter] = useState<string | number>("ALL");
   const [selected, setSelected] = useState<RecurringProgram | null>(null);
+  const [viewMode, setViewMode] = useState<"row" | "card">("card");
 
   const STATUS_CFG: Record<string, { label: string; color: string }> = useMemo(() => ({
     planned:   { label: t("status.planned"),  color: "var(--color-warn)" },
@@ -111,41 +115,53 @@ export default function ATEBudget() {
           {/* Action Toolbar */}
           <div className="flex items-center gap-4 py-3 sticky top-0 z-50 bg-white/70 backdrop-blur-xl rounded-[28px] border border-[var(--border)] p-3 pr-5 shadow-2xl shadow-black/5">
             <div className="relative flex-1 group">
-              <Search size={20} className="absolute left-5 top-1/2 -translate-y-1/2 text-black/20 group-focus-within:text-[var(--accent-crimson)] transition-colors" />
+              <Search size={20} className="absolute left-5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] group-focus-within:text-[var(--accent-crimson)] transition-all duration-300" />
               <Input 
                 value={search} 
                 onChange={e => setSearch(e.target.value)} 
                 placeholder={t("filters.searchPrograms")} 
-                className="pl-14 h-12 bg-transparent border-none focus:ring-0 text-base font-medium placeholder:text-black/20"
+                className="pl-14 h-12 bg-transparent border-none focus:ring-0 text-base font-medium placeholder:text-[var(--text-muted)] placeholder:opacity-50"
               />
-              {search && <Button variant="ghost" size="sm" onClick={() => setSearch("")} className="absolute right-5 top-1/2 -translate-y-1/2"><X size={18} /></Button>}
+              {search && <button onClick={() => setSearch("")} className="absolute right-5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors"><X size={18} /></button>}
             </div>
 
             <div className="w-px h-8 bg-black/5 mx-1" />
 
-            <div className="w-[180px]">
-              <Select 
-                value={groupFilter} 
-                onChange={setGroupFilter}
-                placeholder={t("filters.targetGroup")}
-                options={[{value: "ALL", label: t("filters.allGroups")}, ...uniqueGroups.map(g => ({value: g, label: g}))]}
-              />
+            <div className="flex p-1 bg-[rgba(0,0,0,0.05)] rounded-2xl gap-1">
+              {[{ v: "ALL", l: t("filters.allGroups") }, ...uniqueGroups.map(g => ({ v: g, l: g }))].map(o => (
+                <button
+                  key={o.v}
+                  onClick={() => setGroupFilter(o.v)}
+                  className={`px-5 py-2 rounded-xl text-[10px] font-black uppercase tracking-[0.15em] transition-all duration-300 ${groupFilter === o.v ? "bg-white text-[var(--text-main)] shadow-lg shadow-black/5 scale-[1.01]" : "text-[var(--text-muted)] hover:text-[var(--text-main)]"}`}
+                >
+                  {o.l}
+                </button>
+              ))}
             </div>
 
             <div className="w-px h-8 bg-black/5 mx-1" />
 
-            <Button 
-              variant="ghost"
+            <div className="flex p-1 bg-[rgba(0,0,0,0.05)] rounded-2xl gap-1">
+              {(["row", "card"] as const).map(mode => (
+                <button 
+                  key={mode} 
+                  onClick={() => setViewMode(mode)} 
+                  className={`w-12 h-12 rounded-xl flex items-center justify-center transition-all duration-300 ${viewMode === mode ? "bg-white text-[var(--accent-crimson)] shadow-lg shadow-black/5 scale-[1.01]" : "text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-black/5"}`}
+                >
+                  {mode === "row" ? <List size={22} /> : <LayoutGrid size={22} />}
+                </button>
+              ))}
+            </div>
+
+            <div className="w-px h-8 bg-black/5 mx-1" />
+
+            <button 
               onClick={() => {/* Export Logic */}}
-              className="group flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all hover:bg-black/[0.02]"
+              className="h-11 px-5 rounded-xl text-[10px] font-black uppercase tracking-[0.15em] transition-all duration-300 bg-black/5 hover:bg-black/10 text-[var(--text-muted)] hover:text-[var(--text-main)] flex items-center gap-3"
             >
-              <div className="w-8 h-8 rounded-lg bg-black/5 flex items-center justify-center text-black/40 group-hover:text-[var(--accent-crimson)] group-hover:bg-[var(--accent-crimson)]/5 transition-all">
-                <Download size={14} />
-              </div>
-              <Text weight={700} className="text-[9px] font-mono uppercase tracking-[0.2em] text-black/40 group-hover:text-black transition-colors">
-                {t("actions.exportBudget")}
-              </Text>
-            </Button>
+              <Download size={16} />
+              {t("actions.exportBudget")}
+            </button>
           </div>
 
           {/* Program Grid */}
@@ -156,15 +172,24 @@ export default function ATEBudget() {
                 <Heading level={2} className="opacity-60 italic">{t("labels.noBudgetModules")}</Heading>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-8">
+              <div className={viewMode === "row" ? "flex flex-col gap-4" : "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-8"}>
                 {filtered.map((p, idx) => (
-                  <ProgramCard
-                    key={p.id}
-                    index={idx}
-                    program={p}
-                    sessionCount={sessions.filter((s) => s.program_id === p.id).length}
-                    onClick={() => setSelected(p)}
-                  />
+                  viewMode === "row" ? (
+                    <ProgramRow
+                      key={p.id}
+                      program={p}
+                      sessionCount={sessions.filter((s) => s.program_id === p.id).length}
+                      onClick={() => setSelected(p)}
+                    />
+                  ) : (
+                    <ProgramCard
+                      key={p.id}
+                      index={idx}
+                      program={p}
+                      sessionCount={sessions.filter((s) => s.program_id === p.id).length}
+                      onClick={() => setSelected(p)}
+                    />
+                  )
                 ))}
               </div>
             )}
@@ -204,8 +229,6 @@ function ProgramCard({ program: p, sessionCount, onClick, index }: { program: Re
     <Card 
       width="100%" 
       height={260} 
-      theme="bone"
-      config={{ radius: 32 }}
       onClick={onClick}
       className="group cursor-pointer"
     >
@@ -253,6 +276,55 @@ function ProgramCard({ program: p, sessionCount, onClick, index }: { program: Re
         </div>
       </div>
     </Card>
+  );
+}
+
+function ProgramRow({ program: p, sessionCount, onClick }: { program: RecurringProgram; sessionCount: number; onClick: () => void }) {
+  const { t } = useTranslation("ate");
+  return (
+    <Row height={84} onClick={onClick}>
+      <div className="flex items-center gap-8 h-full px-8">
+        <div className="w-12 h-12 rounded-2xl bg-black/5 flex items-center justify-center text-[var(--accent-crimson)]">
+          <TrendingUp size={24} strokeWidth={1.5} />
+        </div>
+
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 mb-1.5">
+            <Text weight={700} className="text-[10px] opacity-55 tracking-widest uppercase">ID-{String(p.id).padStart(3, "0")}</Text>
+            <Badge variant="outline" className="text-[8px] px-2 py-0.5 border-black/10 text-black/40">{p.target_group}</Badge>
+          </div>
+          <Heading level={3} className="truncate text-lg">{p.name}</Heading>
+        </div>
+
+        <div className="flex gap-12 items-center shrink-0">
+          <div className="min-w-[100px]">
+            <Text weight={700} className="text-[9px] uppercase tracking-widest opacity-55 mb-1">{t("stats.volume")}</Text>
+            <div className="flex items-center gap-2 text-black/60">
+              <Clock size={14} className="opacity-60" />
+              <Text weight={700} className="font-mono text-sm">{p.hours}h</Text>
+            </div>
+          </div>
+
+          <div className="min-w-[100px]">
+            <Text weight={700} className="text-[9px] uppercase tracking-widest opacity-55 mb-1">{t("stats.period")}</Text>
+            <div className="flex items-center gap-2 text-black/60">
+              <RefreshCw size={14} className="opacity-60" />
+              <Text weight={700} className="font-mono text-sm">{p.recurrence_months}m</Text>
+            </div>
+          </div>
+
+          <div className="min-w-[100px]">
+            <Text weight={700} className="text-[9px] uppercase tracking-widest opacity-55 mb-1">{t("stats.sessions")}</Text>
+            <div className="flex items-center gap-2 text-black/60">
+              <CalendarDays size={14} className="opacity-60" />
+              <Text weight={700} className="font-mono text-sm">{sessionCount}</Text>
+            </div>
+          </div>
+        </div>
+
+        <ChevronRight size={18} className="opacity-40 ml-4 shrink-0" />
+      </div>
+    </Row>
   );
 }
 

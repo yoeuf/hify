@@ -1,6 +1,6 @@
 import React, { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { BookOpen, CheckCircle2, Clock, AlertTriangle, Zap } from "lucide-react";
+import { BookOpen, CheckCircle2, Clock } from "lucide-react";
 import { api } from "../../../lib/api";
 import { T, serif, sans, mono } from "../../../lib/tokens";
 import { useTranslation } from "l_i18n";
@@ -8,19 +8,15 @@ import { useTranslation } from "l_i18n";
 const STALE = 5 * 60 * 1000;
 
 const STATUS_ICONS: Record<string, React.ReactNode> = {
-  pending:   <Clock size={12} />,
-  urgent:    <Zap size={12} />,
-  on_going:  <CheckCircle2 size={12} />,
+  planned:   <Clock size={12} />,
+  ongoing:   <CheckCircle2 size={12} />,
   completed: <CheckCircle2 size={12} />,
-  cancelled: <AlertTriangle size={12} />,
 };
 
 const STATUS_COLORS: Record<string, string> = {
-  pending:   "var(--color-warn)",
-  urgent:    "var(--danger)",
-  on_going:  "#3b82f6",
+  planned:   "var(--color-warn)",
+  ongoing:   "#3b82f6",
   completed: "var(--color-ok)",
-  cancelled: "#6b7280",
 };
 
 export function TrainingSection({ yearId }: { yearId: number }) {
@@ -59,16 +55,14 @@ export function TrainingSection({ yearId }: { yearId: number }) {
   ).sort(([, a], [, b]) => b - a);
 
   const activeAssignments = useMemo(
-    () => assignments.filter(a => a.status === "pending" || a.status === "on_going"),
+    () => assignments.filter(a => a.status === "planned" || a.status === "ongoing"),
     [assignments]
   );
 
   const statusLabelKey: Record<string, string> = {
-    pending:   "dashboard.statusPending",
-    urgent:    "dashboard.statusUrgent",
-    on_going:  "dashboard.statusOnGoing",
+    planned:   "dashboard.statusPlanned",
+    ongoing:   "dashboard.statusOngoing",
     completed: "dashboard.statusCompleted",
-    cancelled: "dashboard.statusCancelled",
   };
 
   return (

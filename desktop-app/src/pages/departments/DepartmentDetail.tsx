@@ -19,6 +19,7 @@ import CheckDrawButton from "../../components/ui/CheckDrawButton";
 import DeleteConfirmDialog from "../../components/ui/DeleteConfirmDialog";
 import { useCustomDepartments, updateDepartment, deleteDepartment } from "../../lib/departments";
 import { useToast } from "../../components/ui/toast-tsx";
+import EmployeeDetailPanel from "../employees/EmployeeDetail";
 
 export interface DepartmentDetailPanelProps {
   id: string;
@@ -33,6 +34,7 @@ const DepartmentDetailPanel: React.FC<DepartmentDetailPanelProps> = ({ id, onClo
   const [isEditing, setIsEditing] = useState(false);
   const [editName, setEditName] = useState("");
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [selectedEmpId, setSelectedEmpId] = useState<number | null>(null);
   const qc = useQueryClient();
   const toast = useToast();
 
@@ -126,15 +128,15 @@ const DepartmentDetailPanel: React.FC<DepartmentDetailPanelProps> = ({ id, onClo
     const planExecutionRate = totalPlanned > 0 ? (completed / totalPlanned) * 100 : 0;
     const internalCount = deptAssignments.filter(a => trainingMap.get(a.training_id)?.is_internal).length;
     const internalizationRatio = totalPlanned > 0 ? (internalCount / totalPlanned) * 100 : 0;
-    const urgentCount = deptAssignments.filter(a => a.status === "urgent").length;
-    const urgencyFactor = totalPlanned > 0 ? (urgentCount / totalPlanned) * 100 : 0;
+    const ongoingCount = deptAssignments.filter(a => a.status === "ongoing").length;
+    const ongoingFactor = totalPlanned > 0 ? (ongoingCount / totalPlanned) * 100 : 0;
     const consolidatedBudget = deptAssignments.reduce((acc, a) => acc + (a.budget_override || 50000), 0);
     const usedBudget = deptAssignments.filter(a => a.status === "completed").reduce((acc, a) => acc + (a.budget_override || 50000), 0);
     const budgetBurnRate = consolidatedBudget > 0 ? (usedBudget / consolidatedBudget) * 100 : 0;
 
     return {
-      deptEmployees, totalHeadcount, atePercentage, planExecutionRate, internalizationRatio,
-      urgencyFactor, consolidatedBudget, usedBudget, budgetBurnRate,
+      deptEmployees, totalHeadcount, atePercentage, ateActive, planExecutionRate, internalizationRatio,
+      ongoingFactor, consolidatedBudget, usedBudget, budgetBurnRate,
       recentAssignments: deptAssignments.slice(0, 8)
     };
   }, [id, employees, assignments, trainings, activeYear]);
@@ -238,8 +240,8 @@ const DepartmentDetailPanel: React.FC<DepartmentDetailPanelProps> = ({ id, onClo
               {/* KPI Grid */}
               <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 16 }}>
                 <MiniKPI label={t("execution")} value={`${Math.round(stats?.planExecutionRate || 0)}%`} icon={<TrendingUp size={16} />} />
-                <MiniKPI label={t("ateStatus")} value={`${Math.round(stats?.atePercentage || 0)}%`} icon={<UserCheck size={16} />} />
-                <MiniKPI label={t("urgency")} value={`${Math.round(stats?.urgencyFactor || 0)}%`} icon={<Flame size={16} />} />
+                <MiniKPI label={t("ateStatus")} value={`${stats?.ateActive || 0}`} icon={<UserCheck size={16} />} />
+                <MiniKPI label={t("ongoing")} value={`${Math.round(stats?.ongoingFactor || 0)}%`} icon={<Flame size={16} />} />
               </div>
 
               {/* Achievements */}
@@ -267,7 +269,21 @@ const DepartmentDetailPanel: React.FC<DepartmentDetailPanelProps> = ({ id, onClo
               </div>
               <div style={{ flex: 1, overflowY: "auto", display: "flex", flexDirection: "column", gap: 10 }} className="custom-scrollbar">
                 {stats?.deptEmployees.map((emp) => (
-                  <div key={emp.id} style={{ padding: "12px 14px", background: "rgba(0,0,0,0.02)", borderRadius: 12, display: "flex", alignItems: "center", gap: 12 }}>
+                  <div 
+                    key={emp.id} 
+                    onClick={() => emp.id !== undefined && setSelectedEmpId(emp.id)}
+                    style={{ 
+                      padding: "12px 14px", 
+                      background: "rgba(0,0,0,0.02)", 
+                      borderRadius: 12, 
+                      display: "flex", 
+                      alignItems: "center", 
+                      gap: 12,
+                      cursor: "pointer",
+                      transition: "all 200ms ease"
+                    }}
+                    className="hover:scale-[1.01] hover:bg-black/[0.04]"
+                  >
                     <div style={{ width: 32, height: 32, borderRadius: 8, background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", color: T.muted, border: "1px solid rgba(0,0,0,0.05)" }}><Briefcase size={16} /></div>
                     <div style={{ flex: 1 }}>
                       <div style={{ fontSize: 13, fontWeight: 700, color: T.ink }}>{emp.name}</div>
@@ -291,6 +307,14 @@ const DepartmentDetailPanel: React.FC<DepartmentDetailPanelProps> = ({ id, onClo
         confirmLabel={t("delete")} 
         loading={isDeleting}
       />
+
+      {selectedEmpId !== null && (
+        <EmployeeDetailPanel 
+          id={selectedEmpId} 
+          onClose={() => setSelectedEmpId(null)} 
+        />
+      )}
+      
       <style>{`
         .custom-scrollbar::-webkit-scrollbar { width: 4px; }
         .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.1); borderRadius: 10px; }

@@ -390,14 +390,16 @@ export default function BudgetProfiles() {
               <Stack gap={16}>
                 <SectionLabel>{t("configuredProfiles")}</SectionLabel>
                 {profiles.length === 0 ? (
-                  <Card variant="normal" className="p-16">
-                    <div className="flex flex-col items-center gap-4 text-center">
-                      <Layers size={40} className="text-[var(--text-muted)] opacity-40" />
-                      <Stack gap={4}>
-                        <Heading level={3}>{t("noProfileDefined")}</Heading>
-                        <Text variant="muted">{t("createFirstProfile")}</Text>
-                      </Stack>
-                    </div>
+                  <Card variant="normal">
+                    <Card.Content className="p-16">
+                      <div className="flex flex-col items-center gap-4 text-center">
+                        <Layers size={40} className="text-[var(--text-muted)] opacity-40" />
+                        <Stack gap={4}>
+                          <Heading level={3}>{t("noProfileDefined")}</Heading>
+                          <Text variant="muted">{t("createFirstProfile")}</Text>
+                        </Stack>
+                      </div>
+                    </Card.Content>
                   </Card>
                 ) : (
                   <div className="grid grid-cols-[repeat(auto-fill,minmax(340px,1fr))] gap-5">

@@ -61,7 +61,6 @@ pub async fn wipe_db(pool: &SqlitePool) -> Result<()> {
     sqlx::query("DELETE FROM budget_profiles").execute(&mut *tx).await?;
     sqlx::query("DELETE FROM system_logs").execute(&mut *tx).await?;
     sqlx::query("DELETE FROM configurations").execute(&mut *tx).await?;
-    sqlx::query("DELETE FROM web_users").execute(&mut *tx).await?;
     sqlx::query("DELETE FROM departments").execute(&mut *tx).await?;
     sqlx::query("DELETE FROM years").execute(&mut *tx).await?;
 
@@ -117,6 +116,7 @@ pub async fn import_db(pool: &SqlitePool, backup: DbBackup) -> Result<()> {
         sqlx::query("INSERT INTO configurations (id, key, value) VALUES (?, ?, ?)")
             .bind(r.id).bind(&r.key).bind(&r.value).execute(&mut *tx).await?;
     }
+    sqlx::query("DELETE FROM web_users").execute(&mut *tx).await?;
     for r in &backup.web_users {
         sqlx::query("INSERT INTO web_users (id, username, password_hash, password_plain, department_id, is_active, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
             .bind(r.id).bind(&r.username).bind(&r.password_hash).bind(&r.password_plain).bind(r.department_id).bind(r.is_active).bind(&r.created_at)

@@ -272,12 +272,12 @@ const EmpRow: React.FC<{ employee: any; deptName?: string; onClick: () => void }
   
   return (
     <Row height={84} onClick={onClick}>
-      <div className="flex items-center gap-6 px-10 h-full">
-        <div className="w-11 h-11 rounded-[16px] shrink-0 bg-white shadow-xl flex items-center justify-center font-serif text-xl border border-black/5" style={{ color: cfg.color }}>
+      <div className="grid grid-cols-[44px_minmax(120px,2fr)_minmax(100px,1.2fr)_minmax(150px,2fr)_minmax(120px,1.8fr)_18px] items-center gap-6 px-10 h-full">
+        <div className="w-11 h-11 rounded-[16px] bg-white shadow-xl flex items-center justify-center font-serif text-xl border border-black/5" style={{ color: cfg.color }}>
           {e.name.charAt(0)}
         </div>
         
-        <div className="flex-1 min-w-0">
+        <div className="min-w-0">
           <div className="flex items-center gap-3 mb-1">
             <Text variant="small" weight={700} className="opacity-60">{t("employees.id")}-{String(e.id).padStart(4,'0')}</Text>
             {e.ate_status === "active" && <Badge variant="success" className="h-5 px-3 text-[7px] font-black uppercase">{t("employees.ateFilter")}</Badge>}
@@ -285,33 +285,31 @@ const EmpRow: React.FC<{ employee: any; deptName?: string; onClick: () => void }
           <Heading level={3} className="truncate">{e.name}</Heading>
         </div>
 
-        <div className="flex gap-12 items-center shrink-0">
-          <div className="min-w-[120px]">
-            <Text variant="small" weight={700} className="opacity-55 mb-2">{t("employees.grade")}</Text>
-            <div className="flex items-center gap-2">
-              <div className="w-2 h-2 rounded-full shadow-[0_0_8px_currentcolor]" style={{ color: cfg.color, backgroundColor: cfg.color }} />
-              <Text weight={700} className="text-sm" style={{ color: cfg.color }}>{t(`employees.${cfg.labelKey as any}`)}</Text>
-            </div>
+        <div className="min-w-0">
+          <Text variant="small" weight={700} className="opacity-55 mb-2">{t("employees.grade")}</Text>
+          <div className="flex items-center gap-2">
+            <div className="w-2 h-2 rounded-full shadow-[0_0_8px_currentcolor]" style={{ color: cfg.color, backgroundColor: cfg.color }} />
+            <Text weight={700} className="text-sm" style={{ color: cfg.color }}>{t(`employees.${cfg.labelKey as any}`)}</Text>
           </div>
-          
-          <div className="min-w-[200px]">
-            <Text variant="small" weight={700} className="opacity-55 mb-2">{t("employees.unit")}</Text>
-            <div className="flex items-center gap-2">
-              <Building2 size={14} className="opacity-55" />
-              <Text weight={700} className="text-sm truncate">{deptName || t("employees.unassigned")}</Text>
-            </div>
-          </div>
-
-          <div className="min-w-[140px]">
-            <Text variant="small" weight={700} className="opacity-55 mb-2">{t("employees.speciality")}</Text>
-            <div className="flex items-center gap-2">
-              <Briefcase size={14} className="opacity-55" />
-              <Text weight={700} className="text-sm truncate">{e.speciality || t("employees.generalist")}</Text>
-            </div>
+        </div>
+        
+        <div className="min-w-0">
+          <Text variant="small" weight={700} className="opacity-55 mb-2">{t("employees.unit")}</Text>
+          <div className="flex items-center gap-2">
+            <Building2 size={14} className="opacity-55" />
+            <Text weight={700} className="text-sm truncate">{deptName || t("employees.unassigned")}</Text>
           </div>
         </div>
 
-        <ChevronRight size={18} className="opacity-40 ml-4" />
+        <div className="min-w-0">
+          <Text variant="small" weight={700} className="opacity-55 mb-2">{t("employees.speciality")}</Text>
+          <div className="flex items-center gap-2">
+            <Briefcase size={14} className="opacity-55" />
+            <Text weight={700} className="text-sm truncate">{e.speciality || t("employees.generalist")}</Text>
+          </div>
+        </div>
+
+        <ChevronRight size={18} className="opacity-40 justify-self-end" />
       </div>
     </Row>
   );

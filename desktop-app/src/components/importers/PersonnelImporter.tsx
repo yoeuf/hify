@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { Badge, Card } from "@hify/ui";
 import { useTranslation } from "l_i18n";
+import { useQueryClient } from "@tanstack/react-query";
 
 import ReturnButton from "../ui/ReturnButton";
 import CheckDrawButton from "../ui/CheckDrawButton";
@@ -36,6 +37,7 @@ const T = {
 
 const PersonnelImporter: React.FC<{ onComplete?: () => void; columnMapping?: Partial<EmployeeMapping> }> = ({ onComplete, columnMapping }) => {
   const { t } = useTranslation("dataImport");
+  const queryClient = useQueryClient();
   const [stage, setStage] = useState<Stage>("idle");
   const toast = useToast();
   const [plan, setPlan] = useState<EmployeesPlan | null>(null);
@@ -105,14 +107,16 @@ const PersonnelImporter: React.FC<{ onComplete?: () => void; columnMapping?: Par
         try {
           const existing = existingMap.get(key);
 
-          let resolvedDeptId = row.department_id;
-          if (resolvedDeptId) {
-            if (!deptIdSet.has(resolvedDeptId)) {
-              // ID not in DB — treat as 1-based position in sorted departments list
-              resolvedDeptId = deptByIndex.get(resolvedDeptId);
+          let resolvedDeptId: number | undefined;
+          if (row.department_id !== undefined && row.department_id !== null && String(row.department_id) !== "") {
+            const numId = Number(row.department_id);
+            if (!isNaN(numId)) {
+              resolvedDeptId = deptIdSet.has(numId) ? numId : deptByIndex.get(numId);
             }
-          } else {
-            const lookup = (row.direction_raw || row.sub_department || "").toLowerCase().trim();
+          }
+
+          if (!resolvedDeptId) {
+            const lookup = (String(row.department_id || "") || row.direction_raw || row.sub_department || "").toLowerCase().trim();
             if (lookup) {
               const match = deptNameMap.get(lookup);
               if (match) resolvedDeptId = Number(match);
@@ -161,6 +165,7 @@ const PersonnelImporter: React.FC<{ onComplete?: () => void; columnMapping?: Par
         errors,
       });
       setStage("done");
+      await queryClient.invalidateQueries({ queryKey: ["employees"] });
       toast.success(t("importComplete"), { description: t("addedCount").replace("{count}", String(created)) + ", " + t("skippedCount").replace("{count}", String(skipped)) });
       onComplete?.();
     } catch (err) {

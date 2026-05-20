@@ -161,7 +161,7 @@ export default function Budget() {
           department_id: deptId,
           year_id: parseInt(assignmentForm.year_id),
           duration_days: parseInt(assignmentForm.duration_days) || 1,
-          status: "pending",
+          status: "planned",
           is_reallocated: data?.is_reallocated ?? false,
           budget_override: data?.is_reallocated ? 0 : (parseFloat(data?.budget_override ?? "") || undefined),
           notes: notesPayload,

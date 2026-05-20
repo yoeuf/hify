@@ -29,63 +29,6 @@ import { useTranslation } from "l_i18n";
 // ── Status Logic ──────────────────────────────────────────────────────────────
 type Status = "certified" | "expiring" | "overdue" | "norecord";
 
-const MOCK_EMPLOYEES = [
-  { id: 1, name: "Amine Benali", ate_status: "active", is_active: true },
-  { id: 2, name: "Sarah Mansouri", ate_status: "active", is_active: true },
-  { id: 3, name: "Ryad Mahrez", ate_status: "active", is_active: true },
-  { id: 4, name: "Lina Kaci", ate_status: "active", is_active: true },
-  { id: 5, name: "Kamel Ouali", ate_status: "active", is_active: true },
-  { id: 6, name: "Yasmine Belkadi", ate_status: "active", is_active: true },
-  { id: 7, name: "Omar Hamidi", ate_status: "active", is_active: true },
-  { id: 8, name: "Zohra Drif", ate_status: "active", is_active: true },
-  { id: 9, name: "Idriss Saadi", ate_status: "active", is_active: true },
-  { id: 10, name: "Nadia Terki", ate_status: "active", is_active: true },
-];
-
-const MOCK_PROGRAMS = [
-  { id: 101, name: "B737 Engine", hours: 40 },
-  { id: 102, name: "Avionics S1", hours: 24 },
-  { id: 103, name: "Hydraulics", hours: 16 },
-  { id: 104, name: "Safety/HSE", hours: 8 },
-  { id: 105, name: "Composite", hours: 32 },
-  { id: 106, name: "Landing Gear", hours: 20 },
-  { id: 107, name: "Fuel Systems", hours: 12 },
-  { id: 108, name: "Pneumatics", hours: 14 },
-  { id: 109, name: "Oxygen Sys", hours: 6 },
-  { id: 110, name: "APU Tech", hours: 22 },
-  { id: 111, name: "Cabin Int", hours: 10 },
-  { id: 112, name: "IFE Sys", hours: 18 },
-  { id: 113, name: "Navigation", hours: 30 },
-  { id: 114, name: "Radar Tech", hours: 24 },
-  { id: 115, name: "Sheet Metal", hours: 40 },
-  { id: 116, name: "Painting", hours: 16 },
-  { id: 117, name: "NDT Level 1", hours: 80 },
-  { id: 118, name: "Logistics", hours: 8 },
-  { id: 119, name: "Human Fact", hours: 4 },
-  { id: 120, name: "EWIS G1/G2", hours: 12 },
-  { id: 121, name: "FTS Level 2", hours: 6 },
-  { id: 122, name: "CDCCL", hours: 4 },
-  { id: 123, name: "Part 145", hours: 8 },
-  { id: 124, name: "SMS Basic", hours: 10 },
-  { id: 125, name: "First Aid", hours: 16 },
-];
-
-const MOCK_PROGRESS: any[] = [
-  { employee_id: 1, program_id: 101, is_current: true, expiry_date: "2027-12-01" },
-  { employee_id: 1, program_id: 102, is_current: true, expiry_date: "2026-08-15" },
-  { employee_id: 1, program_id: 110, is_current: true, expiry_date: "2024-05-20" }, // Expiring
-  { employee_id: 2, program_id: 101, is_current: true, expiry_date: "2024-06-10" }, // Expiring
-  { employee_id: 2, program_id: 103, is_current: false, hours_count: 500 }, // Overdue
-  { employee_id: 2, program_id: 120, is_current: true, expiry_date: "2025-01-20" },
-  { employee_id: 3, program_id: 104, is_current: true, expiry_date: "2025-01-20" },
-  { employee_id: 3, program_id: 115, is_current: true, expiry_date: "2023-11-15" }, // Overdue
-  { employee_id: 4, program_id: 101, is_current: true, expiry_date: "2023-11-01" }, // Overdue
-  { employee_id: 4, program_id: 125, is_current: true, expiry_date: "2028-02-14" },
-  { employee_id: 5, program_id: 105, is_current: true, expiry_date: "2026-03-12" },
-  { employee_id: 6, program_id: 117, is_current: true, expiry_date: "2027-10-10" },
-  { employee_id: 7, program_id: 101, is_current: true, expiry_date: "2024-04-30" }, // Expiring
-  { employee_id: 8, program_id: 122, is_current: true, expiry_date: "2024-07-15" }, // Expiring
-];
 
 function getStatus(progress: ProgramProgress | undefined): Status {
   if (!progress) return "norecord";
@@ -150,9 +93,9 @@ export default function ATE() {
     sync();
   }, [queryClient]);
 
-  const allEmployees = (!_employees || _employees.length === 0) ? MOCK_EMPLOYEES : _employees;
-  const programs     = (!_programs || _programs.length === 0)   ? MOCK_PROGRAMS  : _programs;
-  const allProgress  = (!_progress || _progress.length === 0)   ? MOCK_PROGRESS  : _progress;
+  const allEmployees = _employees ?? [];
+  const programs     = _programs  ?? [];
+  const allProgress  = _progress  ?? [];
 
   const loading = false;
 

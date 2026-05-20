@@ -13,6 +13,7 @@ import { Card } from "../../components/ui/StandardCard";
 import { Button } from "../../components/ui/Button";
 import { useAuthStore } from "../../store/auth";
 import { useSettingsStore, type SessionMode } from "../../store/settings";
+import { useNotesStore } from "../../store/notes";
 import { mono } from "../../lib/tokens";
 import { useTranslation } from "l_i18n";
 
@@ -450,6 +451,7 @@ const WipeModal: React.FC<{ onClose: () => void; onDone: () => void }> = ({ onCl
     setPhase("running");
     try {
       await apiFetch("/api/system/wipe", { method: "POST" });
+      useNotesStore.setState({ notes: [] });
       setPhase("done");
     } catch (e) {
       setErrorMsg(e instanceof Error ? e.message : t("error"));

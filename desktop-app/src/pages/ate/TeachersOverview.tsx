@@ -335,7 +335,7 @@ const TeacherRow: React.FC<TeacherProps> = ({ index, teacher: t, onClick }) => {
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-3 mb-1">
             <Text weight={700} className="text-[10px] opacity-55 tracking-widest uppercase font-mono">ID-{t.id}</Text>
-            <Badge variant="outline" className={`text-[7px] uppercase font-black px-2 py-0 border-current`} style={{ color }}>
+            <Badge variant="outline" className={`w-auto px-3 text-[7px] uppercase font-black py-0 border-current`} style={{ color }}>
               {t.is_external ? trans("status.externalPartner") : trans("status.internalStaff")}
             </Badge>
           </div>
@@ -395,7 +395,7 @@ const TeacherCard: React.FC<TeacherProps> = ({ index, teacher: t, onClick }) => 
         </Stack>
 
         <div className="mt-auto flex justify-between items-center">
-           <Badge variant="outline" className="text-[8px] uppercase font-black px-3 py-1 border-current" style={{ color }}>
+           <Badge variant="outline" className="w-auto px-3 text-[8px] uppercase font-black py-1 border-current" style={{ color }}>
               {t.is_external ? trans("status.external") : trans("status.internal")}
            </Badge>
            <ChevronRight size={16} className="opacity-40" />

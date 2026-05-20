@@ -172,7 +172,7 @@ export default function ManageWebApp() {
                     />
                   </div>
                   {adminVerified && (
-                    <Badge variant="success" className="whitespace-nowrap">
+                    <Badge variant="success" className="w-auto px-3 whitespace-nowrap">
                       {t("unlockedPasswords")}
                     </Badge>
                   )}
@@ -189,21 +189,25 @@ export default function ManageWebApp() {
 
             {/* ── Table ────────────────────────────────────────────────── */}
             {isLoading ? (
-              <Card variant="normal" className="p-10">
-                <div className="flex flex-col items-center gap-4">
-                  <Loader2 size={32} className="animate-spin text-[var(--accent-crimson)]" />
-                  <Text variant="muted">{t("loadingAccounts")}</Text>
-                </div>
+              <Card variant="normal">
+                <Card.Content className="p-10">
+                  <div className="flex flex-col items-center gap-4">
+                    <Loader2 size={32} className="animate-spin text-[var(--accent-crimson)]" />
+                    <Text variant="muted">{t("loadingAccounts")}</Text>
+                  </div>
+                </Card.Content>
               </Card>
             ) : filteredUsers.length === 0 ? (
-              <Card variant="normal" className="p-16">
-                <div className="flex flex-col items-center gap-4 text-center">
-                  <ShieldCheck size={40} className="text-[var(--text-muted)] opacity-55" />
-                  <Stack gap={4}>
-                    <Heading level={3}>{t("noAccountFound")}</Heading>
-                    <Text variant="muted">{t("adjustSearch")}</Text>
-                  </Stack>
-                </div>
+              <Card variant="normal">
+                <Card.Content className="p-16">
+                  <div className="flex flex-col items-center gap-4 text-center">
+                    <ShieldCheck size={40} className="text-[var(--text-muted)] opacity-55" />
+                    <Stack gap={4}>
+                      <Heading level={3}>{t("noAccountFound")}</Heading>
+                      <Text variant="muted">{t("adjustSearch")}</Text>
+                    </Stack>
+                  </div>
+                </Card.Content>
               </Card>
             ) : (
               <Table>

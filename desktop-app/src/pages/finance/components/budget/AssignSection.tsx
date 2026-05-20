@@ -90,8 +90,6 @@ export const AssignSection: React.FC<{
         frais_formation: a.realized_frais_formation != null ? String(Math.round(a.realized_frais_formation)) : "",
       });
       setShowRealModal(true);
-    } else if (status === "cancelled") {
-      doSave({ realized_cout_stage: 0, realized_frais_mission: 0, realized_frais_hebt_rest: 0, realized_frais_formation: 0 });
     } else {
       doSave();
     }
@@ -202,7 +200,7 @@ export const AssignSection: React.FC<{
               disabled={updSt}
               options={ALL_STATUSES.map(s => ({ value: s, label: t(`status.${s}` as any) }))}
               className={`h-10 text-[11px] font-black uppercase tracking-widest border-current transition-all ${isDirty ? "animate-pulse" : ""}`}
-              style={{ color: STATUS_CFG[status].color, backgroundColor: STATUS_CFG[status].bg }}
+              style={{ color: STATUS_CFG[status].color }}
             />
           </div>
           {isDirty && !updSt && (

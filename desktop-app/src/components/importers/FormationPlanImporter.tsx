@@ -276,7 +276,7 @@ const FormationPlanImporter: React.FC<{ onComplete?: () => void; columnMapping?:
         } else {
           const created = await api.trainingAssignments.create({
             training_id: training.id!, department_id: department.id!, year_id: year.id!,
-            duration_days: f.duration_days, status: "pending", is_reallocated: false,
+            duration_days: f.duration_days, status: "planned", is_reallocated: false,
             budget_override: f.budget_da,
             notes: JSON.stringify({ quota: { cadre: f.quota_cadre, maitrise: f.quota_maitrise, execution: f.quota_execution } }),
           });
@@ -378,10 +378,10 @@ const FormationPlanImporter: React.FC<{ onComplete?: () => void; columnMapping?:
           <h4 style={{ margin: "0 0 8px", fontSize: 16, fontWeight: 600 }}>{t("clickOrDrag")}</h4>
           <p style={{ margin: 0, fontSize: 14, color: T.muted }}>{t("planSupportDesc")}</p>
           <div style={{ marginTop: 24, display: "flex", justifyContent: "center", gap: 8, flexWrap: "wrap" }}>
-            <Badge variant="secondary">{t("department")}</Badge>
-            <Badge variant="secondary">{t("budget")}</Badge>
-            <Badge variant="secondary">{t("formationPlan")}</Badge>
-            <Badge variant="secondary">Multi-fichiers</Badge>
+            <Badge variant="outline">{t("department")}</Badge>
+            <Badge variant="outline">{t("budget")}</Badge>
+            <Badge variant="outline">{t("formationPlan")}</Badge>
+            <Badge variant="outline">Multi-fichiers</Badge>
           </div>
         </>
       )}

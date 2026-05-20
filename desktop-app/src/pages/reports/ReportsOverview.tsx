@@ -562,14 +562,15 @@ const ReportsPage: React.FC = () => {
 
                 {/* Assignment list */}
                 {isLoading ? (
-                  <Card variant="normal" className="p-12 flex items-center justify-center gap-3">
+                  <div className="py-16 border border-[var(--border)] bg-[var(--bg-elevated)] rounded-[var(--radius-main)] flex items-center justify-center gap-3">
                     <Loader2 size={20} className="animate-spin text-[var(--accent-crimson)]" />
                     <Text variant="muted">{t("labels.loadingData")}</Text>
-                  </Card>
+                  </div>
                 ) : filteredAssignments.length === 0 ? (
-                  <Card variant="normal" className="p-12 text-center">
+                  <div className="py-16 text-center border border-[var(--border)] bg-[var(--bg-elevated)] rounded-[var(--radius-main)] flex flex-col items-center justify-center gap-3">
+                    <Search size={32} className="text-[var(--text-muted)] opacity-25" />
                     <Text variant="muted" className="italic">{t("generate.noAssignments")}</Text>
-                  </Card>
+                  </div>
                 ) : (
                   <Stack gap={20}>
                     {departments.filter((d) => byDept.has(d.id!)).map((dept) => {

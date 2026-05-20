@@ -145,16 +145,19 @@ export function parseEmployeesExcel(file: File, mapping: Partial<EmployeeMapping
         const rows: EmployeeRow[] = [];
 
         raw.forEach((r, i) => {
-          const nameRaw = r[m.name] ?? r["Nom"] ?? r["Nom Complet"];
+          const nameRaw = r[m.name] ?? r["Nom"] ?? r["Nom Complet"] ?? r["Nom et Prénom"];
           if (!nameRaw) return;
 
           const errors: string[] = [];
           const name = String(nameRaw).trim();
 
-          const speciality = r[m.speciality] ? String(r[m.speciality]) : undefined;
-          const grade = parseEmployeeGrade(r[m.grade]);
+          const specRaw = r[m.speciality] ?? r["Spécialité"] ?? r["Specialite"];
+          const speciality = specRaw ? String(specRaw) : undefined;
+          
+          const gradeRaw = r[m.grade] ?? r["Grade"] ?? r["Rang"];
+          const grade = parseEmployeeGrade(gradeRaw);
 
-          const deptRaw = r[m.department_id];
+          const deptRaw = r[m.department_id] ?? r["Direction ID"] ?? r["ID Direction"];
           let department_id: number | undefined;
           let direction_raw: string | undefined;
           if (deptRaw) {
@@ -166,15 +169,21 @@ export function parseEmployeesExcel(file: File, mapping: Partial<EmployeeMapping
             }
           }
 
-          const ateBool = parseYesNo(r[m.ate_status]);
-          const ate_status: "none" | "active" | "inactive" =
-            ateBool === true ? (department_id ? "inactive" : "active") : "none";
-
-          const activeBool = parseYesNo(r[m.is_active]);
+          const ateRaw = r[m.ate_status] ?? r["ATE"];
+          const ateBool = parseYesNo(ateRaw);
+          
+          const activeRaw = r[m.is_active] ?? r["is_active"] ?? r["Actif"];
+          const activeBool = parseYesNo(activeRaw);
           const is_active = activeBool ?? true;
 
-          const start_date = parseDateFlexible(r[m.start_date]);
-          const sub_department = r[m.sub_department] ? String(r[m.sub_department]) : undefined;
+          const startRaw = r[m.start_date] ?? r["Date Entrée"] ?? r["Date d'Entrée"] ?? r["Date d'entree"];
+          const start_date = parseDateFlexible(startRaw);
+          
+          const subDeptRaw = r[m.sub_department] ?? r["ID Département"] ?? r["ID Departement"];
+          const sub_department = subDeptRaw ? String(subDeptRaw) : undefined;
+
+          const ate_status: "none" | "active" | "inactive" =
+            ateBool === true ? (sub_department ? "inactive" : "active") : "none";
 
           const metadata = {
             job_title: r[m.job_title] ? String(r[m.job_title]) : undefined,

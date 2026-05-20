@@ -52,18 +52,16 @@ export const Select: React.FC<SelectProps> = ({
     if (!isOpen) return;
 
     const handleScroll = (e: Event) => {
-      const target = e.target as Node;
-      // Only close if scrolling outside the dropdown/container
-      if (containerRef.current?.contains(target) || dropdownRef.current?.contains(target)) return;
-      
-      // Update position instead of closing if it's a minor scroll, 
-      // or just stay open if it's fixed (portaled)
+      if (dropdownRef.current?.contains(e.target as Node)) return;
+      setIsOpen(false);
     };
-
     const handleResize = () => setIsOpen(false);
+
+    window.addEventListener('scroll', handleScroll, true);
     window.addEventListener('resize', handleResize);
-    
+
     return () => {
+      window.removeEventListener('scroll', handleScroll, true);
       window.removeEventListener('resize', handleResize);
     };
   }, [isOpen]);
@@ -117,29 +115,55 @@ export const Select: React.FC<SelectProps> = ({
     </div>
   );
 
+  const isCustomHeight = className.split(' ').some(c => c.startsWith('h-'));
+  const isCustomText = className.split(' ').some(c => c.startsWith('text-'));
+  const isCustomWeight = className.split(' ').some(c => c.startsWith('font-'));
+  const isCustomBorder = className.split(' ').some(c => c.startsWith('border-') || c === 'border');
+  const isUppercase = className.includes('uppercase');
+  const isLowercase = className.includes('lowercase');
+  const isCapitalize = className.includes('capitalize');
+
+  const hasBg = !!style?.backgroundColor;
+
+  const triggerClass = [
+    'w-full px-5 rounded-[var(--radius-md)] flex items-center cursor-pointer outline-none border transition-all duration-200',
+    isCustomHeight ? 'h-full' : 'h-[var(--h-unit)]',
+    isOpen 
+      ? 'bg-[var(--bg-card)] border-[var(--accent-crimson)] ring-4 ring-[var(--primary-soft)]' 
+      : (isError 
+          ? 'border-[var(--accent-crimson)] bg-[rgba(228,36,28,0.02)]' 
+          : (isCustomBorder 
+              ? 'border-inherit' 
+              : 'border-[var(--border)] hover:border-[var(--text-muted)]')),
+    // Typography defaults if not custom
+    isCustomText ? '' : 'text-[14px]',
+    isCustomWeight ? '' : 'font-bold',
+    isUppercase ? 'uppercase' : '',
+    isLowercase ? 'lowercase' : '',
+    isCapitalize ? 'capitalize' : '',
+  ].filter(Boolean).join(' ');
+
+  const triggerStyle: React.CSSProperties = {
+    backgroundColor: isOpen ? 'var(--bg-card)' : (hasBg ? 'inherit' : 'var(--bg-sidebar)'),
+    color: style?.color ? 'inherit' : 'var(--text-main)',
+  };
+
   return (
     <div
       ref={containerRef}
-      className={`relative w-full min-w-[180px] group ${disabled ? 'opacity-50 pointer-events-none' : ''} ${className}`}
+      className={`relative w-full min-w-[180px] group ${disabled ? 'opacity-50 pointer-events-none' : ''} ${className.includes('h-') ? '' : 'h-[var(--h-unit)]'} ${className}`}
       style={style}
     >
       {/* Trigger */}
       <div
         onClick={handleOpen}
-        className={`
-          w-full h-[var(--h-unit)] px-5
-          bg-[var(--bg-sidebar)] border rounded-[var(--radius-md)]
-          text-[14px] text-[var(--text-main)] font-bold
-          flex items-center cursor-pointer
-          transition-all duration-200 outline-none
-          ${isOpen ? 'bg-[var(--bg-card)] border-[var(--accent-crimson)] ring-4 ring-[var(--primary-soft)]' : 'border-[var(--border)] hover:border-[var(--text-muted)]'}
-          ${isError ? 'border-[var(--accent-crimson)] bg-[rgba(228,36,28,0.02)]' : ''}
-        `}
+        className={triggerClass}
+        style={triggerStyle}
       >
-        <span className={`flex-1 text-left ${selectedOption ? 'text-[var(--text-main)]' : 'text-[var(--text-muted)]'} font-bold leading-none`}>
+        <span className={`flex-1 text-left ${selectedOption ? (style?.color ? '' : 'text-[var(--text-main)]') : 'text-[var(--text-muted)]'} font-bold leading-none`}>
           {selectedOption ? selectedOption.label : placeholder}
         </span>
-        <div className={`absolute right-4 top-1/2 -translate-y-1/2 transition-transform duration-200 text-[var(--text-muted)] ${isOpen ? 'rotate-180 text-[var(--accent-crimson)]' : ''}`}>
+        <div className={`absolute right-4 top-1/2 -translate-y-1/2 transition-transform duration-200 ${isOpen ? 'rotate-180 text-[var(--accent-crimson)]' : (style?.color ? '' : 'text-[var(--text-muted)]')}`}>
           <ChevronDown size={16} />
         </div>
       </div>
