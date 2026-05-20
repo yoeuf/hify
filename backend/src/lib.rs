@@ -54,12 +54,14 @@ pub async fn start_server(
     // 🌐 BIND PUBLIC SERVER
     let public_port = env::var("SERVER_PORT").unwrap_or_else(|_| "3010".to_string());
     let public_addr = format!("0.0.0.0:{}", public_port);
-    tracing::info!("🌐 Public server running on http://{}", public_addr);
-    let public_listener = tokio::net::TcpListener::bind(&public_addr).await?;
 
     // 🔐 BIND ADMIN SERVER (Restricted to localhost for security)
     let admin_port = env::var("ADMIN_PORT").unwrap_or_else(|_| "3011".to_string());
     let admin_addr = format!("0.0.0.0:{}", admin_port);
+
+    tracing::info!("🌐 Public server running on http://{}", public_addr);
+    let public_listener = tokio::net::TcpListener::bind(&public_addr).await?;
+
     tracing::info!("🔐 Admin server running on http://{}", admin_addr);
     let admin_listener = tokio::net::TcpListener::bind(&admin_addr).await?;
 

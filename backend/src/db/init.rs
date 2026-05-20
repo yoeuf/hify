@@ -39,7 +39,7 @@ pub async fn run_migrations(pool: &SqlitePool) -> Result<()> {
 
     // Seed admin user (upsert — always enforces password on every startup)
     let hash = tokio::task::spawn_blocking(|| {
-        bcrypt::hash("1921", bcrypt::DEFAULT_COST)
+        bcrypt::hash("1921", 10)
     }).await.map_err(|e| anyhow::anyhow!("Bcrypt panic: {}", e))??;
 
     sqlx::query(

@@ -109,15 +109,13 @@ function AppContent() {
 
     if (sessionMode === "each-launch") {
       logout();
-      return;
-    }
-
-    if (sessionMode === "once-per-day" && lastLoginDate !== today) {
+      // fall through to autoLogin — desktop-token provides a fresh token without a password
+    } else if (sessionMode === "once-per-day" && lastLoginDate !== today) {
       logout();
-      return;
+      // fall through to autoLogin for the new day
+    } else if (token && !isTokenExpired(token)) {
+      return; // valid token, nothing to do
     }
-
-    if (token && !isTokenExpired(token)) return;
 
     async function autoLogin() {
       try {
