@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   GraduationCap, Search, Loader2, X, Globe,
   Building2, Check, Trash2, MapPin, Plus,
-  ChevronDown, LayoutGrid, List, ChevronRight,
+  ChevronDown, LayoutGrid, List, ChevronRight, Shuffle,
 } from "lucide-react";
 import { api } from "../../lib/api";
 import { T, serif, sans, mono } from "../../lib/tokens";
@@ -41,11 +41,13 @@ import { AssignSection } from "./components/budget/AssignSection";
 import { StatTile } from "./components/budget/StatTile";
 import { DetailPanel } from "./components/budget/DetailPanel";
 import { CreateModal } from "./components/budget/CreateModal";
+import ReallocationModal from "./ReallocationPage";
 // ─── Main Budget Component ───────────────────────────────────────────────────
 
 export default function Budget() {
   const { t } = useTranslation("finance");
   const qc = useQueryClient();
+  const [reallocOpen, setReallocOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [filterCategory, setFilterCategory] = useState<"all" | "common" | "specific">("all");
   const [filterType, setFilterType] = useState<"all" | "internal" | "external">("all");
@@ -209,10 +211,36 @@ export default function Budget() {
               {t("title")} <span className="text-[var(--accent-crimson)]">{t("overview")}</span>
             </Heading>
           </div>
-          <div className="flex gap-12 flex-shrink-0 mb-4 pr-6">
+          <div className="flex items-end gap-8 flex-shrink-0 mb-4 pr-6">
             <StatTile label={t("stats.instances")} value={instances.length} />
             <StatTile label={t("stats.quotas")} value={totalQuotaAll} />
             <StatTile label={t("stats.assigned")} value={totalAssignedAll} />
+            <button
+              onClick={() => setReallocOpen(true)}
+              style={{
+                display: "inline-flex", alignItems: "center", gap: 8,
+                height: 40, paddingInline: 18, borderRadius: 12,
+                background: "var(--elevated)", border: "1px solid var(--border)",
+                cursor: "pointer", fontFamily: mono, fontSize: 10, fontWeight: 700,
+                letterSpacing: "0.14em", textTransform: "uppercase",
+                color: "var(--text-muted)", transition: "all 220ms", whiteSpace: "nowrap",
+              }}
+              onMouseEnter={e => {
+                e.currentTarget.style.background = "var(--primary)";
+                e.currentTarget.style.borderColor = "var(--primary)";
+                e.currentTarget.style.color = "white";
+                e.currentTarget.style.boxShadow = "0 4px 16px var(--primary)50";
+              }}
+              onMouseLeave={e => {
+                e.currentTarget.style.background = "var(--elevated)";
+                e.currentTarget.style.borderColor = "var(--border)";
+                e.currentTarget.style.color = "var(--text-muted)";
+                e.currentTarget.style.boxShadow = "none";
+              }}
+            >
+              <Shuffle size={13} />
+              Réaffecter
+            </button>
           </div>
         </header>
 
@@ -379,6 +407,8 @@ export default function Budget() {
         />
 
       </Stack>
+
+      <ReallocationModal open={reallocOpen} onClose={() => setReallocOpen(false)} />
     </PageWrapper>
   );
 }

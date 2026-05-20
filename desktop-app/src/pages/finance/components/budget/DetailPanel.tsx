@@ -44,6 +44,14 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({
     };
   }, [onClose]);
 
+  // Auto-select the first department card so participants section is immediately visible
+  useEffect(() => {
+    if (inst.assignments.length > 0) {
+      setSelAssign(inst.assignments[0]);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const t = inst.training;
   const pct = inst.totalQuota > 0 ? Math.round((inst.totalAssigned / inst.totalQuota) * 100) : 0;
   const cfg = CAT_CFG[t.category as keyof typeof CAT_CFG] || CAT_CFG.common;

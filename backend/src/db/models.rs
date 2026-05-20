@@ -38,6 +38,7 @@ pub enum AssignmentStatus {
     Planned,
     Ongoing,
     Completed,
+    Reallocated,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, sqlx::Type)]

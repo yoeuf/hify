@@ -10,6 +10,7 @@ import { TrainingSection } from "./sections/TrainingSection";
 import { RecurringSection } from "./sections/RecurringSection";
 import { SessionsSection } from "./sections/SessionsSection";
 import { PeopleSection } from "./sections/PeopleSection";
+import { TrainingRecapSection, DeptPerformanceSection, BudgetRecapSection } from "./sections/PastYearSections";
 import { useTranslation } from "l_i18n";
 
 const CURRENT_YEAR = new Date().getFullYear();
@@ -108,10 +109,21 @@ export default function Dashboard() {
                 </Text>
               </div>
 
-              <TrainingSection yearId={resolvedYear.id!} />
-              <RecurringSection />
-              <SessionsSection />
-              <PeopleSection yearValue={resolvedYear.value} />
+              {isCurrentYear ? (
+                <>
+                  <TrainingSection yearId={resolvedYear.id!} />
+                  <RecurringSection />
+                  <SessionsSection />
+                  <PeopleSection yearValue={resolvedYear.value} />
+                </>
+              ) : (
+                <>
+                  <TrainingRecapSection yearId={resolvedYear.id!} />
+                  <DeptPerformanceSection yearId={resolvedYear.id!} />
+                  <BudgetRecapSection yearId={resolvedYear.id!} />
+                  <PeopleSection yearValue={resolvedYear.value} hideWebUsers />
+                </>
+              )}
             </Stack>
           )}
         </div>

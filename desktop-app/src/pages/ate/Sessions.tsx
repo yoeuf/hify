@@ -346,6 +346,13 @@ function CreateModal({ programs, teachers, onClose, onSaved, STATUS_CFG }: { pro
   const [date,      setDate]      = useState(new Date().toISOString().slice(0, 10));
   const [duration,  setDuration]  = useState("60");
   const [status,    setStatus]    = useState<string>("scheduled");
+
+  const today  = new Date().toISOString().slice(0, 10);
+  const isPast = date < today;
+  // Future/today → only "scheduled" makes sense; past → completed or cancelled only
+  const availableStatuses = isPast
+    ? Object.keys(STATUS_CFG).filter(s => s !== "scheduled")
+    : ["scheduled"];
   const [saving,    setSaving]    = useState(false);
 
   const [attendees,   setAttendees]   = useState<AttendeeEntry[]>([]);
@@ -353,18 +360,38 @@ function CreateModal({ programs, teachers, onClose, onSaved, STATUS_CFG }: { pro
 
   const { data: teacherPrograms = [] } = useQuery({ queryKey: ["teacher-programs"], queryFn: api.teacherPrograms.list });
   const { data: employees       = [] } = useQuery({ queryKey: ["employees"],         queryFn: api.employees.list });
+  const { data: programProgress = [] } = useQuery({ queryKey: ["program-progress"],  queryFn: api.programProgress.list });
 
   const eligibleTeachers = useMemo(() => {
     if (!programId) return [];
     const linked = new Set(teacherPrograms.filter(tp => tp.program_id === Number(programId)).map(tp => tp.teacher_id));
-    return teachers.filter(t => linked.has(t.id!));
+    return teachers.filter(t => linked.has(t.id!) && t.is_active);
   }, [programId, teacherPrograms, teachers]);
 
-  const attendeeIds    = useMemo(() => new Set(attendees.map(a => a.employee_id)), [attendees]);
-  const availableEmps  = useMemo(() => 
-    employees.filter(e => e.ate_status !== "none" && e.is_active && !attendeeIds.has(e.id!)), 
-    [employees, attendeeIds]
-  );
+  const attendeeIds   = useMemo(() => new Set(attendees.map(a => a.employee_id)), [attendees]);
+  const availableEmps = useMemo(() => {
+    // Build a lookup: employee → expiry date for the selected program
+    const expiryFor = new Map<number, string>();
+    if (programId) {
+      for (const p of programProgress) {
+        if (p.program_id === Number(programId)) {
+          expiryFor.set(p.employee_id, p.expiry_date ?? "");
+        }
+      }
+    }
+
+    return employees
+      .filter(e => e.ate_status === "active" && e.is_active && !attendeeIds.has(e.id!))
+      .sort((a, b) => {
+        const ea = expiryFor.get(a.id!) ?? "";
+        const eb = expiryFor.get(b.id!) ?? "";
+        // Soonest expiry first; employees with no record go last
+        if (!ea && !eb) return 0;
+        if (!ea) return 1;
+        if (!eb) return -1;
+        return ea.localeCompare(eb);
+      });
+  }, [employees, attendeeIds, programProgress, programId]);
 
   function handleProgramChange(v: string | number) { setProgramId(v); setTeacherId(""); }
 
@@ -439,7 +466,12 @@ function CreateModal({ programs, teachers, onClose, onSaved, STATUS_CFG }: { pro
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Text weight={700} className="text-[10px] uppercase tracking-widest opacity-60 ml-1">{t("labels.date")}</Text>
-                <Input type="date" value={date} onChange={e => setDate(e.target.value)} />
+                <Input type="date" value={date} onChange={e => {
+                  const d = e.target.value;
+                  setDate(d);
+                  if (d < today && status === "scheduled") setStatus("completed");
+                  if (d >= today && status !== "scheduled") setStatus("scheduled");
+                }} />
               </div>
               <div className="space-y-2">
                 <Text weight={700} className="text-[10px] uppercase tracking-widest opacity-60 ml-1">{t("labels.duration")}</Text>
@@ -450,7 +482,7 @@ function CreateModal({ programs, teachers, onClose, onSaved, STATUS_CFG }: { pro
             {/* Status */}
             <div className="space-y-2">
               <Text weight={700} className="text-[10px] uppercase tracking-widest opacity-60 ml-1">{t("labels.sessionStatus")}</Text>
-              <Select value={status} onChange={setStatus} options={Object.keys(STATUS_CFG).map(s => ({value: s, label: STATUS_CFG[s].label}))} />
+              <Select value={status} onChange={setStatus} options={availableStatuses.map(s => ({value: s, label: STATUS_CFG[s].label}))} />
             </div>
 
             {/* ── Attendees section ─────────────────────────────────────── */}
@@ -499,10 +531,18 @@ function CreateModal({ programs, teachers, onClose, onSaved, STATUS_CFG }: { pro
                       value={addEmpId}
                       onChange={setAddEmpId}
                       placeholder={t("messages.selectEmployee")}
-                      options={availableEmps.map(e => ({
-                        value: e.id!,
-                        label: e.ate_status === "active" ? `${e.name} ★ ATE` : e.name,
-                      }))}
+                      options={availableEmps.map(e => {
+                        const prog = programId
+                          ? programProgress.find(p => p.program_id === Number(programId) && p.employee_id === e.id!)
+                          : undefined;
+                        const expiry = prog?.expiry_date
+                          ? new Date(prog.expiry_date).toLocaleDateString("fr-DZ", { day: "2-digit", month: "short", year: "numeric" })
+                          : null;
+                        return {
+                          value: e.id!,
+                          label: expiry ? `${e.name} — exp. ${expiry}` : e.name,
+                        };
+                      })}
                     />
                   </div>
                   <Button variant="secondary" size="sm" onClick={addAttendee} disabled={!addEmpId} leftIcon={<UserPlus size={13} />}>

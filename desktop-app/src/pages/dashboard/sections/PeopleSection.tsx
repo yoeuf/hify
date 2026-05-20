@@ -28,7 +28,7 @@ function formatTs(ts: string | null) {
   return d.toLocaleDateString("fr-DZ", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
-export function PeopleSection({ yearValue }: { yearValue: number }) {
+export function PeopleSection({ yearValue, hideWebUsers }: { yearValue: number; hideWebUsers?: boolean }) {
   const token = useAuthStore((s) => s.token);
   const { t } = useTranslation();
 
@@ -85,7 +85,7 @@ export function PeopleSection({ yearValue }: { yearValue: number }) {
           </div>
         </div>
       ) : (
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 300px", gap: 28 }}>
+        <div style={{ display: "grid", gridTemplateColumns: hideWebUsers ? "1fr" : "1fr 300px", gap: 28 }}>
           {/* New employees */}
           <div>
             <div style={{ fontFamily: mono, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.14em", color: T.muted, marginBottom: 12 }}>
@@ -130,40 +130,42 @@ export function PeopleSection({ yearValue }: { yearValue: number }) {
             )}
           </div>
 
-          {/* Web users */}
-          <div>
-            <div style={{ fontFamily: mono, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.14em", color: T.muted, marginBottom: 12 }}>
-              {t("dashboard.peopleWebAccess")}
-            </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              {webUsers.slice(0, 8).map((wu) => (
-                <div key={wu.id} style={{
-                  padding: "12px 14px", borderRadius: 12,
-                  border: `1px solid ${T.border}`,
-                  background: wu.is_active ? "rgba(0,0,0,0.01)" : "rgba(0,0,0,0.03)",
-                }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <Monitor size={13} style={{ color: wu.is_active ? T.primary : T.muted, flexShrink: 0 }} />
-                    <span style={{ fontFamily: sans, fontSize: 13, fontWeight: 600, color: wu.is_active ? T.ink : T.muted, flex: 1 }}>
-                      {wu.username}
-                    </span>
-                    {wu.is_active && (
-                      <ShieldCheck size={12} style={{ color: "var(--color-ok)" }} />
-                    )}
+          {/* Web users — hidden for past years */}
+          {!hideWebUsers && (
+            <div>
+              <div style={{ fontFamily: mono, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.14em", color: T.muted, marginBottom: 12 }}>
+                {t("dashboard.peopleWebAccess")}
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                {webUsers.slice(0, 8).map((wu) => (
+                  <div key={wu.id} style={{
+                    padding: "12px 14px", borderRadius: 12,
+                    border: `1px solid ${T.border}`,
+                    background: wu.is_active ? "rgba(0,0,0,0.01)" : "rgba(0,0,0,0.03)",
+                  }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <Monitor size={13} style={{ color: wu.is_active ? T.primary : T.muted, flexShrink: 0 }} />
+                      <span style={{ fontFamily: sans, fontSize: 13, fontWeight: 600, color: wu.is_active ? T.ink : T.muted, flex: 1 }}>
+                        {wu.username}
+                      </span>
+                      {wu.is_active && (
+                        <ShieldCheck size={12} style={{ color: "var(--color-ok)" }} />
+                      )}
+                    </div>
+                    <div style={{ fontFamily: sans, fontSize: 10, color: T.muted, marginTop: 4, paddingLeft: 21 }}>
+                      {formatTs(wu.created_at)}
+                    </div>
                   </div>
-                  <div style={{ fontFamily: sans, fontSize: 10, color: T.muted, marginTop: 4, paddingLeft: 21 }}>
-                    {formatTs(wu.created_at)}
+                ))}
+                {webUsers.length === 0 && (
+                  <div style={{ textAlign: "center", padding: "24px 0", color: T.muted }}>
+                    <Monitor size={24} style={{ margin: "0 auto 8px", display: "block" }} />
+                    <span style={{ fontFamily: sans, fontSize: 12 }}>{t("dashboard.peopleNoWebUser")}</span>
                   </div>
-                </div>
-              ))}
-              {webUsers.length === 0 && (
-                <div style={{ textAlign: "center", padding: "24px 0", color: T.muted }}>
-                  <Monitor size={24} style={{ margin: "0 auto 8px", display: "block" }} />
-                  <span style={{ fontFamily: sans, fontSize: 12 }}>{t("dashboard.peopleNoWebUser")}</span>
-                </div>
-              )}
+                )}
+              </div>
             </div>
-          </div>
+          )}
         </div>
       )}
     </Section>

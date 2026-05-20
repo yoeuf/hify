@@ -253,7 +253,7 @@ const EmployeeDetailPanel: React.FC<EmployeeDetailPanelProps> = ({ id: employeeI
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr', gap: 32, flex: 1, minHeight: 0 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: employee.ate_status !== "none" ? '1.5fr 1fr' : '1fr', gap: 32, flex: 1, minHeight: 0 }}>
             {/* Left Column: History & Stats */}
             <div style={{ display: "flex", flexDirection: "column", gap: 32, overflowY: "auto", paddingRight: 12 }} className="custom-scrollbar">
               
@@ -351,17 +351,14 @@ const EmployeeDetailPanel: React.FC<EmployeeDetailPanelProps> = ({ id: employeeI
               </div>
             </div>
 
-            {/* Right Column: ATE & Progress */}
-            <div className="hify-glass" style={{ padding: 24, borderRadius: 24, border: "1px solid rgba(0,0,0,0.04)", display: "flex", flexDirection: "column", height: "100%", overflow: "hidden" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24, flexShrink: 0 }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            {/* Right Column: ATE & Progress — only for ATE employees */}
+            {employee.ate_status !== "none" && (
+              <div className="hify-glass" style={{ padding: 24, borderRadius: 24, border: "1px solid rgba(0,0,0,0.04)", display: "flex", flexDirection: "column", height: "100%", overflow: "hidden" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 24, flexShrink: 0 }}>
                   <Activity size={20} style={{ color: T.primary }} />
                   <h3 style={{ fontFamily: serif, fontSize: 22, margin: 0 }}>{t("employees.atePerformance")}</h3>
                 </div>
-              </div>
-              
-              <div style={{ flex: 1, overflowY: "auto", paddingRight: 8 }} className="custom-scrollbar">
-                {employee.ate_status !== "none" ? (
+                <div style={{ flex: 1, overflowY: "auto", paddingRight: 8 }} className="custom-scrollbar">
                   <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
                     {empProgress.map((p, i) => {
                       const pct = Math.min(100, Math.round((p.hours_count / (p.program?.hours || 1)) * 100));
@@ -379,14 +376,9 @@ const EmployeeDetailPanel: React.FC<EmployeeDetailPanelProps> = ({ id: employeeI
                       );
                     })}
                   </div>
-                ) : (
-                  <div style={{ padding: "40px 20px", textAlign: "center" }}>
-                    <ShieldCheck size={32} style={{ color: T.muted, opacity: 0.1, margin: "0 auto 16px" }} />
-                    <p style={{ fontFamily: serif, fontSize: 16, color: T.muted }}>{t("employees.agentNotCertified")}</p>
-                  </div>
-                )}
+                </div>
               </div>
-            </div>
+            )}
           </div>
         </div>
       </div>

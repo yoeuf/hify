@@ -29,7 +29,7 @@ const BudgetProfiles  = lazy(() => import("./pages/settings/BudgetProfiles"));
 const SystemLogs      = lazy(() => import("./pages/settings/SystemLogs"));
 const LoginPage       = lazy(() => import("./pages/auth/LoginPage"));
 const DataImport      = lazy(() => import("./pages/data-import/DataImport"));
-const ReportsPage     = lazy(() => import("./pages/reports/ReportsOverview"));
+const ReportsPage       = lazy(() => import("./pages/reports/ReportsOverview"));
 
 const queryClient = new QueryClient({
   defaultOptions: {

@@ -2,7 +2,7 @@
 export type Grade = "cadre" | "maitrise" | "execution";
 export type AteStatus = "none" | "active" | "inactive";
 export type TrainingCategory = "common" | "specific";
-export type AssignmentStatus = "planned" | "ongoing" | "completed";
+export type AssignmentStatus = "planned" | "ongoing" | "completed" | "reallocated";
 export type HistoryOutcome = "completed" | "absent" | "partial";
 export type SessionStatus = "scheduled" | "completed" | "cancelled";
 export type LogType = "import" | "audit" | "attendance" | "reallocation";

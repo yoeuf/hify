@@ -40,43 +40,49 @@ export const AssignSection: React.FC<{
 }> = ({ assignment: a, dept, employees, histories, gradeFilter, onGradeFilter, qc }) => {
   const { t } = useTranslation("finance");
   const { t: rT } = useTranslation("reports");
-  const [status, setStatus] = useState<AssignmentStatus>(a.status);
-  const [updSt, setUpdSt] = useState(false);
+  const [status, setStatus]       = useState<AssignmentStatus>(a.status);
+  const [updSt, setUpdSt]         = useState(false);
   const [showRealModal, setShowRealModal] = useState(false);
+  const [completionDate, setCompletionDate] = useState(new Date().toISOString().slice(0, 10));
   const [realBudgets, setRealBudgets] = useState({ cout_stage: "", frais_mission: "", frais_hebt_rest: "", frais_formation: "" });
   const quota = parseQuota(a.notes);
   const assignedIds = useMemo(() => new Set(histories.map(h => h.employee_id)), [histories]);
   const isDirty = status !== a.status;
 
-  const parseBudget = (s: string): number | undefined => {
+  const parseBudget = (s: string): number | null => {
     const v = parseFloat(s.trim().replace(/\s/g, "").replace(",", "."));
-    return isNaN(v) || v < 0 ? undefined : v;
+    return isNaN(v) || v < 0 ? null : v;
   };
 
+  // Null fields from the API must stay as null in JSON (not undefined, which JSON.stringify drops).
+  // Dropping optional fields causes the backend to return 422 because serde requires them.
   const doSave = async (realized?: {
-    realized_cout_stage: number | undefined;
-    realized_frais_mission: number | undefined;
-    realized_frais_hebt_rest: number | undefined;
-    realized_frais_formation: number | undefined;
+    realized_cout_stage: number | null;
+    realized_frais_mission: number | null;
+    realized_frais_hebt_rest: number | null;
+    realized_frais_formation: number | null;
   }) => {
     setUpdSt(true);
-    const rb = realized ?? {
-      realized_cout_stage: a.realized_cout_stage ?? undefined,
-      realized_frais_mission: a.realized_frais_mission ?? undefined,
-      realized_frais_hebt_rest: a.realized_frais_hebt_rest ?? undefined,
-      realized_frais_formation: a.realized_frais_formation ?? undefined,
-    };
-    const total = (rb.realized_cout_stage ?? 0) + (rb.realized_frais_mission ?? 0) + (rb.realized_frais_hebt_rest ?? 0) + (rb.realized_frais_formation ?? 0);
     try {
-      await api.trainingAssignments.update(a.id!, {
-        ...a,
+      const payload: any = {
+        ...a,  // null fields stay null → included in JSON → backend happy
         status,
-        ...rb,
-        realized_budget: realized !== undefined ? (total > 0 ? total : 0) : (total > 0 ? total : (a.realized_budget ?? undefined)),
-        end_date: status === "completed"
-          ? new Date().toISOString().slice(0, 10)
-          : (a.end_date ?? undefined),
-      });
+        end_date: status === "completed" ? completionDate : a.end_date,
+        ...(realized !== undefined && {
+          realized_cout_stage:    realized.realized_cout_stage,
+          realized_frais_mission: realized.realized_frais_mission,
+          realized_frais_hebt_rest: realized.realized_frais_hebt_rest,
+          realized_frais_formation: realized.realized_frais_formation,
+          realized_budget: (() => {
+            const total = (realized.realized_cout_stage ?? 0)
+              + (realized.realized_frais_mission ?? 0)
+              + (realized.realized_frais_hebt_rest ?? 0)
+              + (realized.realized_frais_formation ?? 0);
+            return total > 0 ? total : null;
+          })(),
+        }),
+      };
+      await api.trainingAssignments.update(a.id!, payload);
       await qc.invalidateQueries({ queryKey: ["trainingAssignments"] });
     } finally { setUpdSt(false); }
   };
@@ -84,8 +90,8 @@ export const AssignSection: React.FC<{
   const handleSaveClick = () => {
     if (status === "completed") {
       setRealBudgets({
-        cout_stage:    a.realized_cout_stage    != null ? String(Math.round(a.realized_cout_stage))    : "",
-        frais_mission: a.realized_frais_mission != null ? String(Math.round(a.realized_frais_mission)) : "",
+        cout_stage:      a.realized_cout_stage    != null ? String(Math.round(a.realized_cout_stage))    : "",
+        frais_mission:   a.realized_frais_mission != null ? String(Math.round(a.realized_frais_mission)) : "",
         frais_hebt_rest: a.realized_frais_hebt_rest != null ? String(Math.round(a.realized_frais_hebt_rest)) : "",
         frais_formation: a.realized_frais_formation != null ? String(Math.round(a.realized_frais_formation)) : "",
       });
@@ -127,7 +133,7 @@ export const AssignSection: React.FC<{
     {showRealModal && (
       <div className="fixed inset-0 z-[3200] flex items-center justify-center p-4">
         <div onClick={() => setShowRealModal(false)} className="absolute inset-0 bg-black/30 backdrop-blur-md" />
-        <Card theme="white" interactive={false} width={480} height={560} className="relative shadow-2xl animate-in zoom-in-95 duration-300">
+        <Card theme="white" interactive={false} width={480} height={640} className="relative shadow-2xl animate-in zoom-in-95 duration-300">
           <div className="p-10 flex flex-col h-full">
             <div className="mb-8">
               <Text variant="small" weight={700} className="mb-2 uppercase tracking-widest opacity-60">{t("labels.realizedBudget")}</Text>
@@ -135,6 +141,17 @@ export const AssignSection: React.FC<{
             </div>
 
             <Stack gap={16} className="flex-1 overflow-y-auto pr-2 custom-scrollbar">
+              {/* Completion date — only relevant when marking as completed */}
+              <div>
+                <Text variant="small" weight={700} className="mb-2 block opacity-80">{t("labels.completionDate")}</Text>
+                <Input
+                  type="date"
+                  value={completionDate}
+                  onChange={e => setCompletionDate(e.target.value)}
+                  className="h-12 bg-white/50 border-[var(--border)] focus:border-[var(--accent-crimson)] text-base font-bold"
+                />
+              </div>
+
               {([
                 { key: "cout_stage",    label: rT("labels.stageFees") },
                 { key: "frais_mission", label: rT("labels.missionFees") },
@@ -198,7 +215,7 @@ export const AssignSection: React.FC<{
               value={status} 
               onChange={val => setStatus(val as AssignmentStatus)} 
               disabled={updSt}
-              options={ALL_STATUSES.map(s => ({ value: s, label: t(`status.${s}` as any) }))}
+              options={ALL_STATUSES.filter(s => s !== "reallocated").map(s => ({ value: s, label: t(`status.${s}` as any) }))}
               className={`h-10 text-[11px] font-black uppercase tracking-widest border-current transition-all ${isDirty ? "animate-pulse" : ""}`}
               style={{ color: STATUS_CFG[status].color }}
             />

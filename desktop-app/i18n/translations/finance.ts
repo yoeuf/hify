@@ -79,6 +79,7 @@ export const FINANCE_EN = {
     planned: "Planned",
     ongoing: "Ongoing",
     completed: "Completed",
+    reallocated: "Reallocated",
   },
 
   // Grades
@@ -124,7 +125,8 @@ export const FINANCE_EN = {
     coutStage: "Stage Cost",
     fraisMission: "Mission Fees",
     fraisHebtRest: "Lodging & Meals",
-    fraisFormation: "Training Fees"
+    fraisFormation: "Training Fees",
+    completionDate: "Completion Date"
   }
 };
 
@@ -209,6 +211,7 @@ export const FINANCE_FR = {
     planned: "Planifié",
     ongoing: "En cours",
     completed: "Réalisé",
+    reallocated: "Réaffecté",
   },
 
   // Grades
@@ -254,6 +257,7 @@ export const FINANCE_FR = {
     coutStage: "Coût de Stage",
     fraisMission: "Frais de Mission",
     fraisHebtRest: "Hébergement & Restauration",
-    fraisFormation: "Frais de Formation"
+    fraisFormation: "Frais de Formation",
+    completionDate: "Date de réalisation"
   }
 };

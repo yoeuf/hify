@@ -8,8 +8,8 @@
 //!
 //! Credentials after seeding:
 //!   Desktop app (admin panel):    admin / 1921
-//!   Web portal — Maintenance:     maintenance / maint2025
-//!   Web portal — Commercial:      commercial  / comm2025
+//!   Web portal — Navigabilité:    maintenance / maint2025
+//!   Web portal — Qualification:   commercial  / comm2025
 
 use sqlx::SqlitePool;
 
@@ -29,9 +29,9 @@ async fn main() -> anyhow::Result<()> {
     println!();
     println!("✅  Done — database is ready for the presentation.");
     println!();
-    println!("   Desktop app:            admin / 1921");
-    println!("   Web portal Maintenance: maintenance / maint2025");
-    println!("   Web portal Commercial:  commercial  / comm2025");
+    println!("   Desktop app:                  admin / 1921");
+    println!("   Web portal Navigabilité:      maintenance / maint2025");
+    println!("   Web portal Qualification:     commercial  / comm2025");
     Ok(())
 }
 
@@ -41,8 +41,11 @@ fn resolve_db_url() -> String {
     }
     #[cfg(target_os = "windows")]
     {
-        // Tauri v2 dev bundle identifier defaults to com.tauri.dev
         let candidates = vec![
+            format!(
+                "sqlite:{}/com.pfe.hify/hify.db",
+                std::env::var("APPDATA").unwrap_or_default()
+            ),
             format!(
                 "sqlite:{}/com.tauri.dev/hify.db",
                 std::env::var("APPDATA").unwrap_or_default()
@@ -66,7 +69,6 @@ fn resolve_db_url() -> String {
 // ── WIPE ─────────────────────────────────────────────────────────────────────
 
 async fn wipe(pool: &SqlitePool) -> anyhow::Result<()> {
-    // Reverse FK order
     for tbl in &[
         "session_proofs",
         "session_attendances",
@@ -131,7 +133,7 @@ async fn seed(pool: &SqlitePool) -> anyhow::Result<()> {
     seed_teacher_programs(pool).await?;
     println!("ok");
 
-    print!("   training assignments (2025) … ");
+    print!("   training assignments (15) … ");
     seed_training_assignments(pool).await?;
     println!("ok");
 
@@ -183,12 +185,11 @@ async fn seed_years(pool: &SqlitePool) -> anyhow::Result<()> {
 
 async fn seed_departments(pool: &SqlitePool) -> anyhow::Result<()> {
     let depts = [
-        (1i64, "Direction Générale"),
-        (2, "Maintenance Aéronautique"),
-        (3, "Exploitation Commerciale"),
-        (4, "Ressources Humaines"),
-        (5, "Direction Informatique"),
-        (6, "Sécurité & Sûreté"),
+        (1i64, "Direction des Opérations de Vol"),
+        (2,    "Direction Formation PNT"),
+        (3,    "Direction Navigabilité et Réglementation"),
+        (4,    "Direction Formation et Qualification"),
+        (5,    "Direction de l'Ingénierie et Support"),
     ];
     for (id, name) in depts {
         sqlx::query("INSERT INTO departments (id, name) VALUES (?, ?)")
@@ -203,7 +204,6 @@ async fn seed_departments(pool: &SqlitePool) -> anyhow::Result<()> {
 // ── BUDGET PROFILES ──────────────────────────────────────────────────────────
 
 async fn seed_budget_profiles(pool: &SqlitePool) -> anyhow::Result<()> {
-    // (id, name, mission_fee/day, transport_fee/day, max_days, mission_per_night, transport_per_night)
     let profiles: &[(i64, &str, f64, f64, i64, bool, bool)] = &[
         (1, "Cadre Supérieur", 4500.0, 2000.0, 10, false, false),
         (2, "Cadre",           3500.0, 1500.0, 10, false, false),
@@ -222,45 +222,54 @@ async fn seed_budget_profiles(pool: &SqlitePool) -> anyhow::Result<()> {
 }
 
 // ── EMPLOYEES ────────────────────────────────────────────────────────────────
+//
+// ATE employees (IDs must not change — referenced by sessions & program_progress):
+//   4, 5          → Direction des Opérations de Vol   (dept 1)
+//   6, 7, 8       → Direction Formation PNT            (dept 2)
+//   9             → Direction Navigabilité             (dept 3)
+//   23, 24, 25    → Direction Formation et Qualification (dept 4)
+//   26            → Direction de l'Ingénierie et Support (dept 5)
+//
+// Teachers:
+//   emp 3  (Amar Benali)  → teacher_id 1  (dept 1)
+//   emp 10 (Leila Amrani) → teacher_id 2  (dept 2)
 
 async fn seed_employees(pool: &SqlitePool) -> anyhow::Result<()> {
-    // Direction Générale (dept 1)
-    e(pool, 1,  "Rachid Boudiaf",    Some("Administration"),          "cadre",    1, 1, "none",     true, "2010-01-15", None,                         meta_full("Directeur Général",                  "1970-03-15", "Ingénieur en Génie Mécanique", "1993-06-20")).await?;
-    e(pool, 2,  "Samira Kaci",        Some("Secrétariat de Direction"), "maitrise", 1, 3, "none",     true, "2015-03-01", None,                         None).await?;
+    // ── Direction des Opérations de Vol (dept 1) ──────────────────────────────
+    e(pool, 1,  "Mourad Khelifi",     Some("Direction des Opérations"),         "cadre",     1, 1, "none",     true, "2005-09-01", None,                                meta_full("Directeur des Opérations de Vol",    "1968-04-10", "Ingénieur Aéronautique", "1991-07-15")).await?;
+    e(pool, 2,  "Soraya Benslimane",  Some("Chef Centre Simulation de Vol"),     "cadre",     1, 2, "none",     true, "2010-03-15", Some("Centre Simulation de Vol"),     None).await?;
+    e(pool, 3,  "Amar Benali",        Some("Instructeur Simulation de Vol"),     "cadre",     1, 2, "none",     true, "2008-07-01", Some("Centre Simulation de Vol"),     meta_full("Instructeur Principal Simulation", "1975-08-22", "Brevet de Pilote de Ligne", "1998-07-10")).await?;
+    e(pool, 4,  "Tarek Benzitouni",   Some("Pilote de Ligne"),                   "maitrise",  1, 2, "active",   true, "2012-06-01", Some("Centre Simulation de Vol"),     None).await?;
+    e(pool, 5,  "Karim Hadouche",     Some("Pilote de Ligne"),                   "maitrise",  1, 2, "active",   true, "2014-02-10", Some("Gestion Carburant CO\u{2082}"), None).await?;
 
-    // Maintenance Aéronautique (dept 2)
-    e(pool, 3,  "Amar Benali",        Some("Génie Aéronautique"),       "cadre",    2, 2, "none",     true, "2005-07-15", None,                         meta_full("Chef de Département Maintenance",     "1975-08-22", "Ingénieur Aéronautique",       "1998-07-10")).await?;
-    e(pool, 4,  "Mohamed Zerrouk",    Some("Maintenance Airbus A320"),   "maitrise", 2, 3, "active",   true, "2012-06-01", Some("Cellule Avions"),        None).await?;
-    e(pool, 5,  "Kamel Laïd",         Some("Maintenance Airbus A320"),   "maitrise", 2, 3, "active",   true, "2013-02-15", Some("Cellule Avions"),        None).await?;
-    e(pool, 6,  "Said Mansouri",      Some("Mécanicien Moteurs"),        "maitrise", 2, 3, "active",   true, "2014-09-01", Some("Atelier Moteurs"),       None).await?;
-    e(pool, 7,  "Houssine Tighilet",  Some("Mécanicien Moteurs"),        "maitrise", 2, 3, "inactive", true, "2011-03-20", Some("Atelier Moteurs"),       None).await?;
-    e(pool, 8,  "Farid Hamaïl",       Some("Agent Ligne de Vol"),        "execution",2, 4, "active",   true, "2016-01-10", Some("Ligne de Vol"),          None).await?;
-    e(pool, 9,  "Riad Cheriet",       Some("Technicien Avionique"),      "maitrise", 2, 3, "active",   true, "2017-05-08", Some("Ligne de Vol"),          None).await?;
+    // ── Direction Formation PNT (dept 2) ─────────────────────────────────────
+    e(pool, 6,  "Rachida Boussaha",   Some("Pilote Instructeur PNT"),            "cadre",     2, 2, "active",   true, "2011-09-01", Some("Sous-Direction PNT"),           None).await?;
+    e(pool, 7,  "Farouk Guerrab",     Some("Officier Mécanicien Navigant"),      "maitrise",  2, 2, "inactive", true, "2009-03-20", Some("Sous-Direction PNT"),           None).await?;
+    e(pool, 8,  "Samir Necib",        Some("Pilote de Ligne"),                   "maitrise",  2, 2, "active",   true, "2015-01-15", Some("Sous-Direction Support"),       None).await?;
+    e(pool, 10, "Leila Amrani",       Some("Chef Formation PNT"),                "cadre",     2, 1, "none",     true, "2007-11-01", None,                                meta_title_birth("Chef de la Direction Formation PNT", "1978-05-12")).await?;
+    e(pool, 11, "Houda Brahimi",      Some("Chargée de Formation"),              "maitrise",  2, 3, "none",     true, "2017-06-01", Some("Sous-Direction Support"),       None).await?;
 
-    // Exploitation Commerciale (dept 3)
-    e(pool, 10, "Leila Amrani",       Some("Commerce Aérien"),           "cadre",    3, 2, "none",     true, "2008-11-01", None,                         meta_title_birth("Chef Département Commercial",  "1978-05-12")).await?;
-    e(pool, 11, "Nassim Hadj",        Some("Ventes & Billetterie"),      "maitrise", 3, 3, "none",     true, "2016-07-01", None,                         None).await?;
-    e(pool, 12, "Asma Bentounes",     Some("Réservations"),              "maitrise", 3, 3, "none",     true, "2019-03-15", None,                         None).await?;
-    e(pool, 13, "Bilal Khiter",       Some("Agent Guichet"),             "execution",3, 4, "none",     true, "2020-09-01", None,                         None).await?;
+    // ── Direction Navigabilité et Réglementation (dept 3) ────────────────────
+    e(pool, 9,  "Omar Benkhaled",     Some("Inspecteur Navigabilité"),           "cadre",     3, 2, "active",   true, "2010-05-01", Some("Sous-Direction PNT"),           None).await?;
+    e(pool, 12, "Amina Seghir",       Some("Chargée de Réglementation"),         "cadre",     3, 2, "none",     true, "2013-02-01", Some("Sous-Direction PNT"),           None).await?;
+    e(pool, 13, "Djamel Meghnefi",    Some("Technicien Réglementation"),         "maitrise",  3, 3, "none",     true, "2016-09-15", Some("Sous-Direction Support"),       None).await?;
+    e(pool, 14, "Fatiha Amirat",      Some("Agent Support Réglementaire"),       "maitrise",  3, 3, "none",     true, "2019-04-01", Some("Sous-Direction Support"),       None).await?;
+    e(pool, 15, "Yacine Belkaid",     Some("Chef de Sous-Direction"),            "cadre",     3, 2, "none",     true, "2011-08-01", None,                                None).await?;
 
-    // Ressources Humaines (dept 4)
-    e(pool, 14, "Nadia Zeroual",      Some("Gestion des Ressources Humaines"), "cadre", 4, 2, "none", true, "2009-04-01", None,                         None).await?;
-    e(pool, 15, "Omar Tounsi",        Some("Paie & Affaires Sociales"),  "maitrise", 4, 3, "none",     true, "2018-01-15", None,                         None).await?;
-    e(pool, 16, "Warda Adimi",        None,                              "execution",4, 4, "none",     true, "2021-06-01", None,                         None).await?;
-    e(pool, 17, "Sonia Belounis",     Some("Recrutement & Formation"),   "cadre",    4, 2, "none",     true, "2014-08-01", None,                         None).await?;
+    // ── Direction Formation et Qualification (dept 4) ─────────────────────────
+    e(pool, 16, "Abdelaziz Touil",    Some("Direction Formation et Qualification"), "cadre",  4, 1, "none",     true, "2004-06-01", None,                                meta_full("Directeur Formation et Qualification", "1970-11-05", "Ingénieur en Aéronautique", "1993-06-20")).await?;
+    e(pool, 17, "Hanane Mazouz",      Some("Chef Formation PNC"),                "cadre",     4, 2, "none",     true, "2012-03-01", Some("Sous-Direction PNC"),           None).await?;
+    e(pool, 18, "Brahim Ferhat",      Some("Instructeur Simulateur"),            "maitrise",  4, 2, "none",     true, "2014-11-01", Some("Centre Simulation de Vol"),     None).await?;
+    e(pool, 19, "Nawel Hamraoui",     Some("Coordinatrice Formation"),           "maitrise",  4, 3, "none",     true, "2018-01-15", Some("Sous-Direction PNC"),           None).await?;
+    e(pool, 23, "Lotfi Bensidhoum",   Some("PNC Instructeur"),                   "maitrise",  4, 2, "active",   true, "2013-07-20", Some("Centre Simulation de Vol"),     None).await?;
+    e(pool, 24, "Samira Kacimi",      Some("Hôtesse de l'Air Instructrice"),     "maitrise",  4, 2, "active",   true, "2015-11-05", Some("Sous-Direction PNC"),           None).await?;
+    e(pool, 25, "Redouane Ghanem",    Some("Personnel Navigant Commercial"),     "maitrise",  4, 3, "inactive", true, "2016-03-01", Some("Sous-Direction PNC"),           None).await?;
 
-    // Direction Informatique (dept 5)
-    e(pool, 18, "Yassine Hamidi",     Some("Systèmes d'Information"),    "cadre",    5, 1, "none",     true, "2007-09-01", None,                         meta_full("Directeur des Systèmes d'Information","1972-11-30", "Master en Informatique",       "1996-07-05")).await?;
-    e(pool, 19, "Meriem Belkacem",    Some("Développement Logiciel"),    "maitrise", 5, 3, "none",     true, "2015-02-01", None,                         None).await?;
-    e(pool, 20, "Tarek Bouzidi",      Some("Réseaux & Sécurité"),        "maitrise", 5, 3, "none",     true, "2018-06-15", None,                         None).await?;
-    e(pool, 21, "Imane Cherchari",    None,                              "execution",5, 4, "none",     true, "2022-01-10", None,                         None).await?;
-
-    // Sécurité & Sûreté (dept 6)
-    e(pool, 22, "Abdelkader Ghioua",  Some("Sécurité Aéroportuaire"),    "cadre",    6, 2, "none",     true, "2010-05-01", None,                         None).await?;
-    e(pool, 23, "Djamel Bensalem",    Some("Contrôle Accès"),            "maitrise", 6, 3, "active",   true, "2013-07-20", Some("Contrôle Accès"),        None).await?;
-    e(pool, 24, "Fouad Messa",        Some("Contrôle Accès"),            "maitrise", 6, 3, "active",   true, "2014-11-05", Some("Contrôle Accès"),        None).await?;
-    e(pool, 25, "Rachida Khelifa",    Some("Intervention d'Urgence"),    "maitrise", 6, 3, "inactive", true, "2012-03-01", Some("Intervention d'Urgence"),None).await?;
-    e(pool, 26, "Hamid Meziane",      Some("Agent Sûreté"),              "execution",6, 4, "active",   true, "2017-08-20", Some("Intervention d'Urgence"),None).await?;
+    // ── Direction de l'Ingénierie et Support (dept 5) ─────────────────────────
+    e(pool, 20, "Kamel Zeroual",      Some("Direction Ingénierie et Support"),   "cadre",     5, 1, "none",     true, "2003-09-01", None,                                meta_full("Directeur de l'Ingénierie et Support", "1967-09-22", "Ingénieur Systèmes Avioniques", "1990-12-10")).await?;
+    e(pool, 21, "Assia Boughanem",    Some("Ingénieure ETOPS"),                  "cadre",     5, 2, "none",     true, "2009-04-01", Some("Engineering Opérations Aériennes"), None).await?;
+    e(pool, 22, "Hichem Brahimi",     Some("Technicien Systèmes"),               "maitrise",  5, 3, "none",     true, "2016-06-15", Some("Engineering Opérations Aériennes"), None).await?;
+    e(pool, 26, "Malika Djemai",      Some("Chargée Ressources Humaines"),       "maitrise",  5, 3, "active",   true, "2018-08-20", Some("Ressources Humaines"),          None).await?;
 
     Ok(())
 }
@@ -300,18 +309,20 @@ async fn e(
 async fn seed_trainings(pool: &SqlitePool) -> anyhow::Result<()> {
     // (id, title, location, category, is_internal)
     let rows: &[(i64, &str, &str, &str, bool)] = &[
-        // Common
-        (1,  "Sécurité Incendie & Évacuation",       "Alger",    "common",   true),
-        (2,  "Anglais Professionnel Niveau B2",        "Alger",    "common",   false),
-        (3,  "Excel Avancé & Outils Bureautiques",     "Alger",    "common",   true),
-        (4,  "Management et Leadership",               "Oran",     "common",   false),
-        // Specific
-        (5,  "Maintenance Airbus A320 LEAP",           "Toulouse", "specific", false),
-        (6,  "Procédures Commerciales Aériennes",      "Alger",    "specific", true),
-        (7,  "Cybersécurité & RGPD",                   "Alger",    "specific", false),
-        (8,  "Gestion des Ressources Humaines Moderne","Alger",    "specific", false),
-        (9,  "Certification Sécurité Aéroportuaire",   "Alger",    "specific", false),
-        (10, "Habilitation Électrique B1/B2",          "Alger",    "specific", true),
+        // Common — applicable à toutes les directions
+        (1,  "CRM \u{2014} Crew Resource Management",            "Alger",    "common",   true),
+        (2,  "Management et Leadership Aéronautique",             "Alger",    "common",   false),
+        (3,  "Anglais Aéronautique (Niveau OACI 4)",              "Alger",    "common",   false),
+        (4,  "Systèmes d'Information et Outils Numériques",       "Alger",    "common",   true),
+        (5,  "Prévention des Risques et Sécurité au Travail",     "Alger",    "common",   true),
+        // Specific — par domaine métier
+        (6,  "Simulation Type Rating A320/B737",                  "Toulouse", "specific", false),
+        (7,  "Gestion Carburant et Empreinte CO\u{2082}",         "Alger",    "specific", true),
+        (8,  "Procédures Opérationnelles PNT",                    "Alger",    "specific", true),
+        (9,  "Qualification et Recyclage PNC",                    "Alger",    "specific", true),
+        (10, "Techniques de Support Réglementaire",               "Alger",    "specific", true),
+        (11, "ETOPS \u{2014} Extended Range Operations",          "Toulouse", "specific", false),
+        (12, "Gestion des Ressources Humaines Aéronautiques",     "Alger",    "specific", false),
     ];
     for (id, title, loc, cat, internal) in rows {
         sqlx::query(
@@ -328,7 +339,7 @@ async fn seed_trainings(pool: &SqlitePool) -> anyhow::Result<()> {
 // 25 CS modules, all targeting "ATE", all on a 36-month recurrence cycle.
 // Programs with sessions in this seed:
 //   1  — Algorithms & Data Structures  (25 h)  → sessions 1–4
-//   9  — Probability & Statistics       (25 h)  → sessions 5–8  ← EXPIRED
+//   9  — Probability & Statistics       (25 h)  → sessions 5–8  ← EXPIRED 2026-05-04
 //   13 — Cybersecurity Fundamentals     (40 h)  → sessions 9–14
 //   8  — Linear Algebra                 (50 h)  → sessions 15–20
 //   12 — Machine Learning               (50 h)  → sessions 21–23
@@ -375,7 +386,6 @@ async fn seed_recurring_programs(pool: &SqlitePool) -> anyhow::Result<()> {
 // ── TEACHERS ─────────────────────────────────────────────────────────────────
 
 async fn seed_teachers(pool: &SqlitePool) -> anyhow::Result<()> {
-    // (id, name, email, phone, is_external, employee_id)
     let rows: &[(i64, &str, &str, &str, bool, Option<i64>)] = &[
         (1, "Amar Benali",          "amar.benali@airalgerie.dz",   "+213 555 01 23 45", false, Some(3)),
         (2, "Leila Amrani",         "leila.amrani@airalgerie.dz",  "+213 555 06 78 90", false, Some(10)),
@@ -416,25 +426,111 @@ async fn seed_teacher_programs(pool: &SqlitePool) -> anyhow::Result<()> {
 }
 
 // ── TRAINING ASSIGNMENTS ─────────────────────────────────────────────────────
+//
+// 15 assignments covering all 5 directions — fiscal year 2025.
+// Cost breakdown for COMPLETED rows:
+//   realized_budget       = DA + DAT
+//   realized_cout_stage   = DA
+//   realized_frais_mission    = round(DAT × 0.55)
+//   realized_frais_hebt_rest  = round(DAT × 0.45)
+//   realized_frais_formation  = DA + DAT   (mirrors realized_budget)
 
 async fn seed_training_assignments(pool: &SqlitePool) -> anyhow::Result<()> {
-    // Completed assignments — have realized costs
-    ta(pool, 1,  5, 2, 1, 5, "completed", false, None,           Some("Formation externe à Toulouse, 3 techniciens"),       Some(3), Some("2025-03-25"), Some(1400000.0), Some(1200000.0), Some(115000.0), Some(85000.0),  Some(1400000.0)).await?;
-    ta(pool, 2,  1, 2, 1, 3, "completed", false, None,           Some("Sécurité incendie — agents MA"),                      Some(2), Some("2025-02-12"), Some(80000.0),   Some(0.0),       Some(80000.0), Some(0.0),       Some(80000.0)).await?;
-    ta(pool, 3,  2, 3, 1,10, "completed", false, None,           Some("Anglais B2 — département commercial"),                Some(1), Some("2025-01-31"), Some(500000.0),  Some(0.0),       Some(320000.0),Some(180000.0), Some(500000.0)).await?;
-    ta(pool, 4,  8, 4, 1, 3, "completed", false, None,           Some("GRH Moderne — équipe RH"),                           Some(4), Some("2025-04-16"), Some(76000.0),   Some(0.0),       Some(48000.0), Some(28000.0),  Some(76000.0)).await?;
-    ta(pool, 5,  3, 5, 1, 2, "completed", false, None,           Some("Excel avancé — Direction Informatique"),              Some(2), Some("2025-02-05"), Some(30000.0),   Some(0.0),       Some(30000.0), Some(0.0),      Some(30000.0)).await?;
+    // ── Dir. Opérations de Vol (dept 1) ──────────────────────────────────────
+    // 1. Simulation Type Rating — COMPLETED  (DA=1 041 548 / DAT=119 778)
+    ta(pool,  1,  6, 1, 1, 10, "completed", false, Some(1_254_231.0),
+       Some("Formation Simulation Type Rating A320 — 4 pilotes de ligne"),
+       Some(1), Some("2025-03-18"),
+       Some(1_161_326.0), Some(1_041_548.0), Some(65_878.0), Some(53_900.0), Some(1_161_326.0)).await?;
 
-    // Ongoing assignments
-    ta(pool, 6,  7, 5, 1, 4, "ongoing",   false, None,           Some("Formation certifiante — examen final prévu"),        Some(5), None,              None,            None,            None,          None,           None).await?;
-    ta(pool, 7,  9, 6, 1, 5, "ongoing",   true,  None,           Some("Réaffectation suite à annulation Q1"),               Some(5), None,              None,            None,            None,          None,           None).await?;
-    ta(pool, 8,  4, 1, 1, 3, "ongoing",   false, None,           None,                                                      Some(5), None,              None,            None,            None,          None,           None).await?;
+    // 2. CRM — COMPLETED  (DA=1 228 095 / DAT=141 235)
+    ta(pool,  2,  1, 1, 1,  5, "completed", false, Some(1_478_876.0),
+       Some("CRM Crew Resource Management — direction des opérations de vol"),
+       Some(2), Some("2025-02-27"),
+       Some(1_369_330.0), Some(1_228_095.0), Some(77_679.0), Some(63_556.0), Some(1_369_330.0)).await?;
 
-    // Planned assignments
-    ta(pool, 9,  6, 3, 1, 3, "planned",   false, None,           None,                                                      Some(7), None,              None,            None,            None,          None,           None).await?;
-    ta(pool, 10,10, 2, 1, 4, "planned",   false, None,           None,                                                      Some(8), None,              None,            None,            None,          None,           None).await?;
-    ta(pool, 11, 1, 6, 1, 2, "planned",   false, None,           None,                                                      Some(9), None,              None,            None,            None,          None,           None).await?;
-    ta(pool, 12, 2, 5, 1,10, "planned",   false, Some(450000.0), Some("Négociation tarifaire en cours avec prestataire"),   Some(10),None,             None,            None,            None,          None,           None).await?;
+    // 3. Gestion Carburant — ONGOING  (DA=963 456 / DAT=113 873, partial=450 000)
+    ta(pool,  3,  7, 1, 1,  5, "ongoing",   false, None,
+       Some("Suivi Gestion Carburant et empreinte CO\u{2082} — formation en cours"),
+       Some(4), None,
+       Some(450_000.0), Some(400_000.0), Some(27_500.0), Some(22_500.0), Some(450_000.0)).await?;
+
+    // ── Dir. Formation PNT (dept 2) ───────────────────────────────────────────
+    // 4. Procédures PNT — COMPLETED  (DA=1 324 541 / DAT=158 211)
+    ta(pool,  4,  8, 2, 1,  7, "completed", false, Some(1_601_372.0),
+       Some("Procédures opérationnelles PNT — mise à jour réglementaire DGAC 2025"),
+       Some(3), Some("2025-04-11"),
+       Some(1_482_752.0), Some(1_324_541.0), Some(87_016.0), Some(71_195.0), Some(1_482_752.0)).await?;
+
+    // 5. Management — PLANNED
+    ta(pool,  5,  2, 2, 1,  5, "planned",   false, Some(1_034_612.0),
+       None,
+       Some(7), None,
+       None, None, None, None, None).await?;
+
+    // ── Dir. Navigabilité et Réglementation (dept 3) ──────────────────────────
+    // 6. CRM — COMPLETED  (DA=1 059 776 / DAT=121 873)
+    ta(pool,  6,  1, 3, 1,  5, "completed", false, Some(1_276_180.0),
+       Some("CRM Crew Resource Management — direction navigabilité et réglementation"),
+       Some(1), Some("2025-01-31"),
+       Some(1_181_649.0), Some(1_059_776.0), Some(67_030.0), Some(54_843.0), Some(1_181_649.0)).await?;
+
+    // 7. Techniques Support — ONGOING (réaffecté)
+    ta(pool,  7, 10, 3, 1,  5, "ongoing",   true,  None,
+       Some("Réaffectation suite à indisponibilité du formateur en Q2 — report au Q3"),
+       Some(5), None,
+       Some(425_000.0), Some(375_000.0), Some(27_500.0), Some(22_500.0), Some(425_000.0)).await?;
+
+    // ── Dir. Formation et Qualification (dept 4) ──────────────────────────────
+    // 8. Simulation Type Rating — COMPLETED  (DA=1 401 993 / DAT=166 144)
+    ta(pool,  8,  6, 4, 1, 10, "completed", false, Some(1_693_588.0),
+       Some("Simulation Type Rating A320/B737 — instructeurs PNC et PNT"),
+       Some(3), Some("2025-04-30"),
+       Some(1_568_137.0), Some(1_401_993.0), Some(91_379.0), Some(74_765.0), Some(1_568_137.0)).await?;
+
+    // 9. Anglais Aéronautique — PLANNED
+    ta(pool,  9,  3, 4, 1, 10, "planned",   false, Some(976_082.0),
+       None,
+       Some(9), None,
+       None, None, None, None, None).await?;
+
+    // 10. Qualification PNC — COMPLETED  (DA=713 128 / DAT=82 010)
+    ta(pool, 10,  9, 4, 1,  6, "completed", false, Some(858_749.0),
+       Some("Qualification et recyclage PNC — renouvellement triennal réglementaire"),
+       Some(2), Some("2025-03-14"),
+       Some(795_138.0), Some(713_128.0), Some(45_105.0), Some(36_905.0), Some(795_138.0)).await?;
+
+    // 11. Prévention Risques — PLANNED
+    ta(pool, 11,  5, 4, 1,  3, "planned",   false, Some(729_344.0),
+       None,
+       Some(8), None,
+       None, None, None, None, None).await?;
+
+    // ── Dir. Ingénierie et Support (dept 5) ───────────────────────────────────
+    // 12. ETOPS Engineering — COMPLETED  (DA=1 545 838 / DAT=177 772)
+    ta(pool, 12, 11, 5, 1,  7, "completed", false, Some(1_861_499.0),
+       Some("Formation ETOPS Extended Range Operations — ingénieurs aéronautiques"),
+       Some(1), Some("2025-02-10"),
+       Some(1_723_610.0), Some(1_545_838.0), Some(97_775.0), Some(79_997.0), Some(1_723_610.0)).await?;
+
+    // 13. Systèmes d'Information — ONGOING  (partial=510 000)
+    ta(pool, 13,  4, 5, 1,  5, "ongoing",   false, None,
+       Some("Formation SI en cours — suivi mi-parcours effectué en mai 2025"),
+       Some(4), None,
+       Some(510_000.0), Some(455_000.0), Some(30_250.0), Some(24_750.0), Some(510_000.0)).await?;
+
+    // 14. Gestion RH — PLANNED
+    ta(pool, 14, 12, 5, 1,  4, "planned",   false, Some(674_537.0),
+       None,
+       Some(10), None,
+       None, None, None, None, None).await?;
+
+    // 15. Management — PLANNED
+    ta(pool, 15,  2, 5, 1,  5, "planned",   false, Some(545_400.0),
+       None,
+       Some(11), None,
+       None, None, None, None, None).await?;
+
     Ok(())
 }
 
@@ -468,31 +564,51 @@ async fn ta(
 // ── TRAINING HISTORIES ───────────────────────────────────────────────────────
 
 async fn seed_training_histories(pool: &SqlitePool) -> anyhow::Result<()> {
-    // Assignment 1 — Maintenance A320 (completed 2025-03-25)
-    th(pool, 3,  1, "completed", "2025-03-25").await?;
-    th(pool, 4,  1, "completed", "2025-03-25").await?;
-    th(pool, 5,  1, "completed", "2025-03-25").await?;
+    // Assignment 1 — Simulation Type Rating, Dir. Opérations de Vol (2025-03-18)
+    th(pool,  1,  1, "completed", "2025-03-18").await?; // Mourad Khelifi
+    th(pool,  2,  1, "completed", "2025-03-18").await?; // Soraya Benslimane
+    th(pool,  4,  1, "completed", "2025-03-18").await?; // Tarek Benzitouni
+    th(pool,  5,  1, "absent",    "2025-03-18").await?; // Karim Hadouche
 
-    // Assignment 2 — Sécurité Incendie MA (completed 2025-02-12)
-    th(pool, 4,  2, "completed", "2025-02-12").await?;
-    th(pool, 5,  2, "completed", "2025-02-12").await?;
-    th(pool, 6,  2, "completed", "2025-02-12").await?;
-    th(pool, 8,  2, "absent",    "2025-02-12").await?;
+    // Assignment 2 — CRM, Dir. Opérations de Vol (2025-02-27)
+    th(pool,  1,  2, "absent",    "2025-02-27").await?; // Mourad Khelifi
+    th(pool,  3,  2, "completed", "2025-02-27").await?; // Amar Benali
+    th(pool,  4,  2, "completed", "2025-02-27").await?; // Tarek Benzitouni
+    th(pool,  5,  2, "completed", "2025-02-27").await?; // Karim Hadouche
 
-    // Assignment 3 — Anglais EC (completed 2025-01-31)
-    th(pool, 10, 3, "completed", "2025-01-31").await?;
-    th(pool, 11, 3, "completed", "2025-01-31").await?;
-    th(pool, 12, 3, "completed", "2025-01-31").await?;
-    th(pool, 13, 3, "absent",    "2025-01-31").await?;
+    // Assignment 4 — Procédures PNT, Dir. Formation PNT (2025-04-11)
+    th(pool,  6,  4, "completed", "2025-04-11").await?; // Rachida Boussaha
+    th(pool,  7,  4, "absent",    "2025-04-11").await?; // Farouk Guerrab
+    th(pool,  8,  4, "completed", "2025-04-11").await?; // Samir Necib
+    th(pool, 10,  4, "completed", "2025-04-11").await?; // Leila Amrani
+    th(pool, 11,  4, "completed", "2025-04-11").await?; // Houda Brahimi
 
-    // Assignment 4 — GRH RH (completed 2025-04-16)
-    th(pool, 14, 4, "completed", "2025-04-16").await?;
-    th(pool, 15, 4, "completed", "2025-04-16").await?;
+    // Assignment 6 — CRM, Dir. Navigabilité et Réglementation (2025-01-31)
+    th(pool,  9,  6, "completed", "2025-01-31").await?; // Omar Benkhaled
+    th(pool, 12,  6, "completed", "2025-01-31").await?; // Amina Seghir
+    th(pool, 13,  6, "completed", "2025-01-31").await?; // Djamel Meghnefi
+    th(pool, 14,  6, "absent",    "2025-01-31").await?; // Fatiha Amirat
+    th(pool, 15,  6, "completed", "2025-01-31").await?; // Yacine Belkaid
 
-    // Assignment 5 — Excel DI (completed 2025-02-05)
-    th(pool, 19, 5, "completed", "2025-02-05").await?;
-    th(pool, 20, 5, "completed", "2025-02-05").await?;
-    th(pool, 21, 5, "completed", "2025-02-05").await?;
+    // Assignment 8 — Simulation Type Rating, Dir. Formation et Qualification (2025-04-30)
+    th(pool, 16,  8, "completed", "2025-04-30").await?; // Abdelaziz Touil
+    th(pool, 17,  8, "completed", "2025-04-30").await?; // Hanane Mazouz
+    th(pool, 23,  8, "completed", "2025-04-30").await?; // Lotfi Bensidhoum
+    th(pool, 24,  8, "completed", "2025-04-30").await?; // Samira Kacimi
+    th(pool, 25,  8, "absent",    "2025-04-30").await?; // Redouane Ghanem
+
+    // Assignment 10 — Qualification PNC, Dir. Formation et Qualification (2025-03-14)
+    th(pool, 17, 10, "completed", "2025-03-14").await?; // Hanane Mazouz
+    th(pool, 18, 10, "completed", "2025-03-14").await?; // Brahim Ferhat
+    th(pool, 19, 10, "completed", "2025-03-14").await?; // Nawel Hamraoui
+    th(pool, 23, 10, "absent",    "2025-03-14").await?; // Lotfi Bensidhoum
+    th(pool, 24, 10, "completed", "2025-03-14").await?; // Samira Kacimi
+
+    // Assignment 12 — ETOPS Engineering, Dir. Ingénierie et Support (2025-02-10)
+    th(pool, 20, 12, "completed", "2025-02-10").await?; // Kamel Zeroual
+    th(pool, 21, 12, "completed", "2025-02-10").await?; // Assia Boughanem
+    th(pool, 22, 12, "completed", "2025-02-10").await?; // Hichem Brahimi
+    th(pool, 26, 12, "absent",    "2025-02-10").await?; // Malika Djemai
 
     Ok(())
 }
@@ -576,7 +692,12 @@ async fn sess(
 
 // ── SESSION ATTENDANCES ───────────────────────────────────────────────────────
 //
-// ATE employees: 4,5,6,7,8,9 (Maintenance) and 23,24,25,26 (Sécurité & Sûreté)
+// ATE employees by direction:
+//   4, 5        → Dir. Opérations de Vol   (dept 1)
+//   6, 7, 8     → Dir. Formation PNT        (dept 2)
+//   9           → Dir. Navigabilité         (dept 3)
+//   23, 24, 25  → Dir. Formation Qualification (dept 4)
+//   26          → Dir. Ingénierie et Support  (dept 5)
 
 async fn seed_session_attendances(pool: &SqlitePool) -> anyhow::Result<()> {
     // ── Algorithms (sessions 1–3) ─────────────────────────────────────────────
@@ -584,12 +705,12 @@ async fn seed_session_attendances(pool: &SqlitePool) -> anyhow::Result<()> {
     att(pool,  2, &[4,5,8,23,24],    &[6,7,9,25,26]).await?;
     att(pool,  3, &[4,5,6,8,23],     &[7,9,24,25,26]).await?;
 
-    // ── Statistics (sessions 5–7) — all three sessions fully attended by same group
+    // ── Statistics (sessions 5–7) ─────────────────────────────────────────────
     att(pool,  5, &[4,5,6,9,23],     &[7,8,24,25,26]).await?;
     att(pool,  6, &[4,5,6,9,23,24],  &[7,8,25,26]).await?;
     att(pool,  7, &[4,5,6,9,23],     &[7,8,24,25,26]).await?;
 
-    // ── Cybersecurity (sessions 9–13) — same four employees all five sessions
+    // ── Cybersecurity (sessions 9–13) — same four employees all five sessions ──
     for sess_id in [9,10,11,12,13] {
         att(pool, sess_id, &[4,5,8,23], &[6,7,9,24,25,26]).await?;
     }
@@ -640,10 +761,8 @@ async fn att(pool: &SqlitePool, sess_id: i64, present: &[i64], absent: &[i64]) -
 //   Prog 12 (Machine Learning, 50h):600 min/sess × 2 done = 20h → in progress, nobody current yet
 
 async fn seed_program_progress(pool: &SqlitePool) -> anyhow::Result<()> {
-    // (employee_id, program_id, is_current, expiry_date, hours_count)
     let rows: &[(i64, i64, bool, Option<&str>, f64)] = &[
         // ── Prog 1 — Algorithms & Data Structures ────────────────────────────
-        // emp4,5,23 attended all 3 sessions (25.5h); others partial
         (4,  1, true,  Some("2027-03-12"), 25.5),
         (5,  1, true,  Some("2027-03-12"), 25.5),
         (6,  1, false, None,               17.0),  // sessions 1 + 3 only
@@ -656,7 +775,6 @@ async fn seed_program_progress(pool: &SqlitePool) -> anyhow::Result<()> {
         (26, 1, false, None,                0.0),
 
         // ── Prog 9 — Probability & Statistics (EXPIRED 2026-05-04) ───────────
-        // emp4,5,6,9,23 attended all 3 sessions (25.5h) but cert expired 16 days ago
         (4,  9, false, Some("2026-05-04"), 25.5),
         (5,  9, false, Some("2026-05-04"), 25.5),
         (6,  9, false, Some("2026-05-04"), 25.5),
@@ -669,7 +787,6 @@ async fn seed_program_progress(pool: &SqlitePool) -> anyhow::Result<()> {
         (26, 9, false, None,                0.0),
 
         // ── Prog 13 — Cybersecurity Fundamentals ─────────────────────────────
-        // emp4,5,8,23 attended all 5 sessions (40h) → CURRENT
         (4,  13, true,  Some("2028-07-10"), 40.0),
         (5,  13, true,  Some("2028-07-10"), 40.0),
         (6,  13, false, None,                0.0),
@@ -682,20 +799,18 @@ async fn seed_program_progress(pool: &SqlitePool) -> anyhow::Result<()> {
         (26, 13, false, None,                0.0),
 
         // ── Prog 8 — Linear Algebra ───────────────────────────────────────────
-        // emp4,5,7,24 attend all 5; emp9,23 join from session 2/3 respectively
         (4,  8, true,  Some("2028-10-10"), 50.0),
         (5,  8, true,  Some("2028-10-10"), 50.0),
         (6,  8, false, None,                0.0),
         (7,  8, true,  Some("2028-10-10"), 50.0),
         (8,  8, false, None,                0.0),
-        (9,  8, false, None,               40.0),  // sessions 16–19 only (4 × 10h = 40h)
-        (23, 8, false, None,               30.0),  // sessions 17–19 only (3 × 10h = 30h)
+        (9,  8, false, None,               40.0),  // sessions 16–19 (4 × 10h = 40h)
+        (23, 8, false, None,               30.0),  // sessions 17–19 (3 × 10h = 30h)
         (24, 8, true,  Some("2028-10-10"), 50.0),
         (25, 8, false, None,                0.0),
         (26, 8, false, None,                0.0),
 
         // ── Prog 12 — Machine Learning (in progress) ──────────────────────────
-        // Only 2 sessions done (20h), requirement is 50h — nobody current yet
         (4,  12, false, None, 20.0),
         (5,  12, false, None,  0.0),
         (6,  12, false, None, 20.0),
@@ -722,9 +837,9 @@ async fn seed_program_progress(pool: &SqlitePool) -> anyhow::Result<()> {
 
 async fn seed_web_users(pool: &SqlitePool) -> anyhow::Result<()> {
     let creds = [
-        (1i64, "admin",        "1921",       100i64),
-        (2,    "maintenance",  "maint2025",    2),
-        (3,    "commercial",   "comm2025",     3),
+        (1i64, "admin",       "1921",      100i64),
+        (2,    "maintenance", "maint2025",    3),   // Dir. Navigabilité et Réglementation
+        (3,    "commercial",  "comm2025",     4),   // Dir. Formation et Qualification
     ];
     for (id, username, password, dept_id) in creds {
         let pwd = password.to_string();
@@ -751,11 +866,30 @@ async fn seed_web_users(pool: &SqlitePool) -> anyhow::Result<()> {
 
 async fn seed_system_logs(pool: &SqlitePool) -> anyhow::Result<()> {
     let rows: &[(&str, Option<&str>, Option<i64>, &str, &str, &str)] = &[
-        ("import",      Some("employees"),          None,    "Importation de 26 agents depuis Excel",                              r#"{"source":"personnel_2025.xlsx","rows":26}"#,        "2025-01-15T10:30:00Z"),
-        ("audit",       Some("training_assignment"),Some(1), "Formation Maintenance A320 — clôturée (3 participants)",             r#"{"assignment_id":1,"outcome":"completed"}"#,         "2025-03-25T17:00:00Z"),
-        ("audit",       Some("training_assignment"),Some(3), "Formation Anglais Professionnel — clôturée (4 participants)",        r#"{"assignment_id":3,"outcome":"completed"}"#,         "2025-01-31T16:30:00Z"),
-        ("audit",       Some("web_user"),           None,    "Comptes portail web créés pour Maintenance et Commercial",           r#"{"users":["maintenance","commercial"]}"#,            "2025-01-16T09:00:00Z"),
-        ("reallocation",Some("training_assignment"),Some(7), "Réaffectation Certification Sécurité Aéroportuaire (Q1 → Q2)",      r#"{"from_month":2,"to_month":5,"reason":"Indisponibilité formateur"}"#, "2025-04-02T10:15:00Z"),
+        ("import",       Some("employees"),           None,     "Importation de 26 agents PNT/PNC depuis le fichier Excel RH 2025",
+         r#"{"source":"personnel_pnt_pnc_2025.xlsx","rows":26}"#,                             "2025-01-08T09:00:00Z"),
+        ("audit",        Some("web_user"),             None,     "Comptes portail web créés (Dir. Navigabilité et Dir. Formation Qualification)",
+         r#"{"users":["maintenance","commercial"]}"#,                                         "2025-01-09T10:00:00Z"),
+        ("audit",        Some("training_assignment"),  Some(6),  "CRM — Dir. Navigabilité et Réglementation (clôturée, 5 participants, 1 absent)",
+         r#"{"assignment_id":6,"participants":5,"absent":1,"outcome":"completed"}"#,          "2025-01-31T17:00:00Z"),
+        ("audit",        Some("training_assignment"),  Some(12), "ETOPS Engineering — Dir. Ingénierie et Support (clôturée, 4 participants, 1 absent)",
+         r#"{"assignment_id":12,"participants":4,"absent":1,"outcome":"completed"}"#,         "2025-02-10T16:30:00Z"),
+        ("audit",        Some("training_assignment"),  Some(2),  "CRM — Dir. Opérations de Vol (clôturée, 4 participants, 1 absent)",
+         r#"{"assignment_id":2,"participants":4,"absent":1,"outcome":"completed"}"#,          "2025-02-27T16:00:00Z"),
+        ("audit",        Some("training_assignment"),  Some(10), "Qualification PNC — Dir. Formation et Qualification (clôturée, 5 participants, 1 absent)",
+         r#"{"assignment_id":10,"participants":5,"absent":1,"outcome":"completed"}"#,         "2025-03-14T17:30:00Z"),
+        ("audit",        Some("training_assignment"),  Some(1),  "Simulation Type Rating — Dir. Opérations de Vol (clôturée, 4 participants, 1 absent)",
+         r#"{"assignment_id":1,"participants":4,"absent":1,"outcome":"completed"}"#,          "2025-03-18T18:00:00Z"),
+        ("audit",        Some("training_assignment"),  Some(4),  "Procédures PNT — Dir. Formation PNT (clôturée, 5 participants, 1 absent)",
+         r#"{"assignment_id":4,"participants":5,"absent":1,"outcome":"completed"}"#,          "2025-04-11T17:00:00Z"),
+        ("reallocation", Some("training_assignment"),  Some(7),  "Réaffectation Techniques Support : formateur indisponible Q2, report Q3",
+         r#"{"from_month":5,"to_month":8,"reason":"Indisponibilité formateur externe"}"#,    "2025-04-20T11:00:00Z"),
+        ("audit",        Some("training_assignment"),  Some(8),  "Simulation Type Rating — Dir. Formation et Qualification (clôturée, 5 participants, 1 absent)",
+         r#"{"assignment_id":8,"participants":5,"absent":1,"outcome":"completed"}"#,          "2025-04-30T17:30:00Z"),
+        ("audit",        Some("training_assignment"),  Some(3),  "Gestion Carburant CO\u{2082} — suivi mi-parcours (réalisé: 450 000 DA sur budget prévu)",
+         r#"{"assignment_id":3,"partial_realized":450000,"status":"ongoing"}"#,               "2025-05-10T10:00:00Z"),
+        ("audit",        Some("recurring_program"),    Some(9),  "Programme Probabilité & Statistiques — statut EXPIRÉ détecté (expiration: 2026-05-04)",
+         r#"{"program_id":9,"expiry_date":"2026-05-04","expired_employees":5}"#,              "2026-05-05T08:00:00Z"),
     ];
     for (log_type, entity_type, entity_id, action, payload, ts) in rows {
         sqlx::query(

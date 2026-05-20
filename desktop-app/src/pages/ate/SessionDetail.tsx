@@ -486,7 +486,7 @@ export default function SessionDetail() {
                   <span className="font-bold text-[12px] flex-1 text-left leading-tight">{t("actions.modify")}</span>
                 </button>
 
-                {session.status !== "completed" && (
+                {session.status !== "completed" && session.date < new Date().toISOString().slice(0, 10) && (
                   <button
                     onClick={handleMarkCompleted}
                     className="flex items-center gap-4 w-full p-3 px-4 rounded-xl transition-all duration-200 hover:bg-[var(--success)]/10 text-[var(--success)] whitespace-nowrap mt-2"
@@ -652,6 +652,22 @@ function EditPanel({ session, programs, teachers, onClose, onSaved }: {
   const [saving,    setSaving]    = useState(false);
   const [error,     setError]     = useState<string | null>(null);
 
+  const today = new Date().toISOString().slice(0, 10);
+  const isPast = date < today;
+  const statusOptions = isPast
+    ? [
+        { value: "completed", label: t("status.completed") },
+        { value: "cancelled", label: t("status.cancelled") },
+      ]
+    : [{ value: "scheduled", label: t("status.scheduled") }];
+
+  function handleDateChange(d: string) {
+    setDate(d);
+    const nowPast = d < today;
+    if (nowPast && status === "scheduled") setStatus("completed");
+    if (!nowPast && status !== "scheduled") setStatus("scheduled");
+  }
+
   async function save() {
     setSaving(true);
     setError(null);
@@ -713,7 +729,7 @@ function EditPanel({ session, programs, teachers, onClose, onSaved }: {
 
             <div className="grid grid-cols-2 gap-4">
               <FormGroup label={t("labels.date")}>
-                <DateInput value={date} onChange={setDate} />
+                <DateInput value={date} onChange={handleDateChange} />
               </FormGroup>
               <FormGroup label={`${t("labels.duration")} (min)`}>
                 <Input type="number" value={duration} onChange={(e) => setDuration(e.target.value)} min={1} />
@@ -725,11 +741,7 @@ function EditPanel({ session, programs, teachers, onClose, onSaved }: {
                 <Select
                   value={status}
                   onChange={setStatus}
-                  options={[
-                    { value: "scheduled", label: t("status.scheduled") },
-                    { value: "completed", label: t("status.completed") },
-                    { value: "cancelled", label: t("status.cancelled") },
-                  ]}
+                  options={statusOptions}
                 />
               </FormGroup>
               <FormGroup label={t("labels.order")}>
