@@ -2,11 +2,11 @@ export const ATE_EN = {
   title: "Compliance Matrix",
   ledgerTitle: "Session Ledger",
   directoryTitle: "Instructor Directory",
-  budgetTitle: "ATE Budget",
+  budgetTitle: "ATE Modules",
   matrixSubtitle: "Compliance",
   ledgerSubtitle: "Ledger",
   directorySubtitle: "Directory",
-  budgetSubtitle: "Budget",
+  budgetSubtitle: "Modules",
   
   // Stats
   stats: {
@@ -69,11 +69,15 @@ export const ATE_EN = {
     scanning: "Scanning Compliance Matrix...",
     loadingLedger: "Loading Activity Ledger...",
     loadingDirectory: "Loading Instructor Directory...",
-    analyzingBudget: "Analyzing Budget Modules...",
+    analyzingBudget: "Loading Modules...",
+    newModule: "New Module",
+    createModule: "Create Module",
     skillsModules: "Skills Modules",
     teacherNotFound: "Instructor not found.",
     saveError: "Error while saving.",
-    loading: "Loading..."
+    loading: "Loading...",
+    removeTeacherStatus: "Remove Instructor Status",
+    registerInstructor: "Register Instructor",
   },
 
   // Filters & Search
@@ -114,7 +118,11 @@ export const ATE_EN = {
     noHistoricalEntries: "No historical entries found",
     noMatches: "No structural matches in directory",
     noMatchesFound: "No structural matches",
-    noBudgetModules: "No budget modules found",
+    noBudgetModules: "No modules found",
+    moduleName: "Module Name",
+    hours: "Hours",
+    recurrenceMonths: "Recurrence (months)",
+    newModuleTitle: "New Recurring Module",
     noModulesAssigned: "No modules assigned",
     noSessionsRecorded: "No sessions recorded",
     contactInfoNone: "No contact info",
@@ -147,6 +155,8 @@ export const ATE_EN = {
     profileUpdatedDesc: "The information for {name} has been saved.",
     removeModuleTitle: "Remove Module",
     removeModuleDesc: "Are you sure you want to remove this module from the instructor's assignment?",
+    removeTeacherTitle: "Remove Instructor Status",
+    removeTeacherDesc: "This will remove the instructor record. The employee profile will be preserved. This action cannot be undone.",
     allProgramsAssigned: "All programs are already assigned to this instructor.",
     selectProgram: "Select a module...",
     selectInstructor: "Select instructor...",
@@ -154,7 +164,9 @@ export const ATE_EN = {
     loadingProfile: "Loading profile...",
     errorSaving: "Error while saving.",
     selectEmployee: "Select an employee...",
-    noAtes: "No ATE technicians found."
+    noAtes: "No ATE technicians found.",
+    exportMatrixDesc: "Matrix exported as an Excel file.",
+    exportLedgerDesc: "Ledger exported as an Excel file."
   },
 
   // Time
@@ -168,11 +180,11 @@ export const ATE_FR = {
   title: "Matrice de Conformité",
   ledgerTitle: "Registre des Sessions",
   directoryTitle: "Annuaire des Formateurs",
-  budgetTitle: "Budget ATE",
+  budgetTitle: "Modules ATE",
   matrixSubtitle: "Matrix",
   ledgerSubtitle: "Ledger",
   directorySubtitle: "Directory",
-  budgetSubtitle: "Budget",
+  budgetSubtitle: "Modules",
 
   // Stats
   stats: {
@@ -235,11 +247,15 @@ export const ATE_FR = {
     scanning: "Scan de la Matrice...",
     loadingLedger: "Chargement du Registre...",
     loadingDirectory: "Chargement de l'Annuaire...",
-    analyzingBudget: "Analyse des modules budget...",
+    analyzingBudget: "Chargement des modules...",
+    newModule: "Nouveau module",
+    createModule: "Créer le module",
     skillsModules: "Modules de compétences",
     teacherNotFound: "Formateur introuvable.",
     saveError: "Erreur lors de la sauvegarde.",
-    loading: "Chargement..."
+    loading: "Chargement...",
+    removeTeacherStatus: "Retirer le statut formateur",
+    registerInstructor: "Enregistrer un formateur",
   },
 
   // Filters & Search
@@ -280,7 +296,11 @@ export const ATE_FR = {
     noHistoricalEntries: "Aucune entrée historique trouvée",
     noMatches: "Aucune correspondance dans l'annuaire",
     noMatchesFound: "Aucune correspondance",
-    noBudgetModules: "Aucun module budget trouvé",
+    noBudgetModules: "Aucun module trouvé",
+    moduleName: "Nom du module",
+    hours: "Heures",
+    recurrenceMonths: "Récurrence (mois)",
+    newModuleTitle: "Nouveau Module Récurrent",
     noModulesAssigned: "Aucun module assigné",
     noSessionsRecorded: "Aucune session enregistrée",
     contactInfoNone: "Aucune info de contact",
@@ -313,6 +333,8 @@ export const ATE_FR = {
     profileUpdatedDesc: "Les informations de {name} ont été sauvegardées.",
     removeModuleTitle: "Retirer le module",
     removeModuleDesc: "Êtes-vous sûr de vouloir retirer ce module de l'assignation de l'instructeur ?",
+    removeTeacherTitle: "Retirer le statut formateur",
+    removeTeacherDesc: "Cela supprimera le dossier formateur. Le profil employé sera conservé. Cette action est irréversible.",
     allProgramsAssigned: "Tous les programmes sont déjà assignés à ce formateur.",
     selectProgram: "Sélectionner un module...",
     selectInstructor: "Sélectionner un formateur...",
@@ -320,7 +342,9 @@ export const ATE_FR = {
     loadingProfile: "Chargement du profil...",
     errorSaving: "Erreur lors de la sauvegarde.",
     selectEmployee: "Sélectionner un agent...",
-    noAtes: "Aucun technicien ATE trouvé."
+    noAtes: "Aucun technicien ATE trouvé.",
+    exportMatrixDesc: "Matrice exportée en fichier Excel.",
+    exportLedgerDesc: "Registre exporté en fichier Excel."
   },
 
   // Time

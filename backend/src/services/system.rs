@@ -1,4 +1,4 @@
-use sqlx::SqlitePool;
+use sqlx::{SqlitePool, Acquire};
 use serde_json::Value;
 use crate::db::models::{
     SystemLog, LogType, DbBackup, WebUserBackup,
@@ -44,9 +44,15 @@ pub async fn write_log(pool: &SqlitePool, log_type: LogType, entity_type: &str, 
 }
 
 pub async fn wipe_db(pool: &SqlitePool) -> Result<()> {
-    let mut tx = pool.begin().await?;
+    // Acquire a single connection so the PRAGMA and transaction run on the same connection.
+    // SQLite ignores PRAGMA foreign_keys changes inside a transaction, so we set it before
+    // beginning and restore it after committing.
+    let mut conn = pool.acquire().await?;
 
-    // Order matters for foreign keys if enforced, but DELETE FROM works fine in a txn
+    sqlx::query("PRAGMA foreign_keys = OFF").execute(&mut *conn).await?;
+
+    // Kept: web_users (auth accounts), budget_profiles (per-diem templates), configurations (app settings)
+    let mut tx = conn.begin().await?;
     sqlx::query("DELETE FROM training_histories").execute(&mut *tx).await?;
     sqlx::query("DELETE FROM session_attendances").execute(&mut *tx).await?;
     sqlx::query("DELETE FROM session_proofs").execute(&mut *tx).await?;
@@ -58,13 +64,12 @@ pub async fn wipe_db(pool: &SqlitePool) -> Result<()> {
     sqlx::query("DELETE FROM trainings").execute(&mut *tx).await?;
     sqlx::query("DELETE FROM teachers").execute(&mut *tx).await?;
     sqlx::query("DELETE FROM employees").execute(&mut *tx).await?;
-    sqlx::query("DELETE FROM budget_profiles").execute(&mut *tx).await?;
     sqlx::query("DELETE FROM system_logs").execute(&mut *tx).await?;
-    sqlx::query("DELETE FROM configurations").execute(&mut *tx).await?;
     sqlx::query("DELETE FROM departments").execute(&mut *tx).await?;
     sqlx::query("DELETE FROM years").execute(&mut *tx).await?;
-
     tx.commit().await?;
+
+    sqlx::query("PRAGMA foreign_keys = ON").execute(&mut *conn).await?;
     Ok(())
 }
 

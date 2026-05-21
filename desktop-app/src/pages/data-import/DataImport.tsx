@@ -43,6 +43,7 @@ const DataImport: React.FC = () => {
       budget: t("budgetField"),
     },
     personnel: {
+      id: t("idField"),
       name: t("nameField"),
       speciality: t("specialityField"),
       grade: t("gradeField"),
@@ -75,7 +76,7 @@ const DataImport: React.FC = () => {
 
   // Persistence
   useEffect(() => {
-    const saved = localStorage.getItem("hify_import_mappings");
+    const saved = localStorage.getItem("hify_import_mappings_v4");
     if (saved) {
       try {
         setMappings(JSON.parse(saved));
@@ -86,7 +87,7 @@ const DataImport: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    localStorage.setItem("hify_import_mappings", JSON.stringify(mappings));
+    localStorage.setItem("hify_import_mappings_v4", JSON.stringify(mappings));
   }, [mappings]);
 
   const TAB_OPTIONS: { value: TabType; label: string; icon: React.ReactNode; desc: string }[] = [

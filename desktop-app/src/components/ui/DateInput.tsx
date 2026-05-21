@@ -63,7 +63,7 @@ export const DateInput: React.FC<DateInputProps> = ({ value, onChange, className
       <div 
         onClick={() => setIsOpen(!isOpen)}
         className={`
-          flex items-center gap-3 px-6 h-[40px] rounded-[var(--radius-main)] border border-[var(--border)] bg-white/60 backdrop-blur-sm cursor-pointer transition-all duration-300
+          flex items-center gap-3 px-6 h-[40px] rounded-[var(--radius-main)] border border-[var(--border)] bg-white/60 backdrop-blur-sm cursor-pointer transition-all duration-300 overflow-hidden
           ${isOpen ? "border-[var(--accent-crimson)] shadow-lg shadow-[var(--accent-crimson)]/5" : "hover:border-black/20"}
         `}
       >

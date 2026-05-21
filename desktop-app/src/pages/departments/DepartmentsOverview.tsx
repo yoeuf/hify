@@ -19,6 +19,7 @@ import PlusRotateButton from "../../components/ui/PlusRotateButton";
 import { Card } from "../../components/ui/card";
 import { Row } from "../../components/ui/row";
 import { Heading, Text } from "../../components/ui/Typography";
+import { EmptyState } from "../../components/ui/EmptyState";
 import { PageWrapper } from "../../components/layout/PageWrapper";
 import { Stack } from "../../components/layout/Stack";
 import { Input } from "../../components/ui/Input";
@@ -152,7 +153,8 @@ const DepartmentsOverview: React.FC = () => {
             {/* Global Controls Group */}
             <Stack gap={16}>
               {/* High-Energy Toolbar */}
-              <div className="flex items-center gap-4 py-3 sticky top-0 z-50 bg-white/70 backdrop-blur-xl rounded-[28px] border border-[var(--border)] p-3 pr-5 shadow-2xl shadow-black/5">
+              <div className="flex items-center gap-4 sticky top-0 z-50 p-3 pr-5 relative isolate">
+                <div className="absolute inset-0 -z-[1] bg-white/70 backdrop-blur-xl rounded-[28px] border border-[var(--border)] shadow-2xl shadow-black/5 overflow-hidden pointer-events-none" />
                 <div className="relative flex-1 group">
                   <Search size={20} className="absolute left-5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] group-focus-within:text-[var(--accent-crimson)] transition-all duration-300" />
                   <Input 
@@ -191,28 +193,12 @@ const DepartmentsOverview: React.FC = () => {
               ))}
             </div>
 
-            {/* Empty State (Alive) */}
             {filteredDepts.length === 0 && (
-              <div className="py-40 text-center animate-in fade-in zoom-in-95 duration-700">
-                <Stack gap={32}>
-                  <div className="relative inline-block mx-auto mb-4">
-                    <Building2 size={84} className="text-[var(--accent-crimson)] opacity-5" />
-                    <div className="absolute inset-0 bg-[radial-gradient(circle,var(--primary-soft)_0%,transparent_80%)] blur-3xl animate-pulse" />
-                  </div>
-                  <div>
-                    <Heading level={2} italic className="mb-4 opacity-80">{t("noStructuralMatches")}</Heading>
-                    <Text variant="muted" className="max-w-md mx-auto leading-relaxed">
-                      {t("adjustSearch")}
-                    </Text>
-                  </div>
-                  <button 
-                    onClick={() => setSearchTerm("")}
-                    className="mx-auto h-14 px-10 rounded-[20px] bg-black/5 hover:bg-black/10 text-[10px] font-black uppercase tracking-[0.2em] transition-all"
-                  >
-                    {t("resetFilter")}
-                  </button>
-                </Stack>
-              </div>
+              <EmptyState
+                icon={Building2}
+                title={t("noStructuralMatches")}
+                action={{ label: t("resetFilter"), onClick: () => setSearchTerm("") }}
+              />
             )}
           </Stack>
         </div>

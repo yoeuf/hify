@@ -2,8 +2,11 @@ import React, { useEffect, useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { AlertCircle, Lock, ShieldAlert } from 'lucide-react';
 import { sans, mono, serif, T as Token } from '../../lib/tokens';
+import { useAuthStore } from '../../store/auth';
 import TrashShakeButton from './TrashShakeButton';
 import ReturnButton from './ReturnButton';
+
+const BASE = "http://localhost:3011";
 
 export interface DeleteConfirmDialogProps {
   /** Controlled open state. */
@@ -22,8 +25,6 @@ export interface DeleteConfirmDialogProps {
   loading?: boolean;
   /** Whether to require a password to enable deletion. */
   requirePassword?: boolean;
-  /** The password required to confirm. Default: 'admin'. */
-  correctPassword?: string;
 }
 
 const DeleteConfirmDialog: React.FC<DeleteConfirmDialogProps> = ({
@@ -35,30 +36,46 @@ const DeleteConfirmDialog: React.FC<DeleteConfirmDialogProps> = ({
   confirmLabel = "Delete Permanently",
   loading = false,
   requirePassword = true,
-  correctPassword = "manager123",
 }) => {
-  const [password, setPassword] = useState("");
-  const [isWrong, setIsWrong] = useState(false);
+  const [password,   setPassword]   = useState("");
+  const [isWrong,    setIsWrong]    = useState(false);
+  const [verifying,  setVerifying]  = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Reset state when opening
   useEffect(() => {
     if (open) {
       setPassword("");
       setIsWrong(false);
-      // Autofocus after animation
       setTimeout(() => inputRef.current?.focus(), 400);
     }
   }, [open]);
 
-  const canConfirm = !requirePassword || (password.trim() === correctPassword.trim());
-  
-  const handleConfirm = () => {
-    if (!canConfirm) {
-      setIsWrong(true);
+  const handleConfirm = async () => {
+    if (!requirePassword) {
+      onConfirm();
       return;
     }
-    onConfirm();
+    if (!password) return;
+
+    setVerifying(true);
+    try {
+      const username = useAuthStore.getState().user?.username || "admin";
+      const res = await fetch(`${BASE}/api/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password }),
+      });
+      if (res.ok) {
+        onConfirm();
+      } else {
+        setIsWrong(true);
+        setPassword("");
+      }
+    } catch {
+      setIsWrong(true);
+    } finally {
+      setVerifying(false);
+    }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -68,15 +85,14 @@ const DeleteConfirmDialog: React.FC<DeleteConfirmDialogProps> = ({
     }
   };
 
-  // Handle escape key
   useEffect(() => {
     if (!open) return;
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
+    const handleEsc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', handleEsc);
     return () => window.removeEventListener('keydown', handleEsc);
   }, [open, onClose]);
+
+  const busy = loading || verifying;
 
   return (
     <AnimatePresence>
@@ -170,16 +186,16 @@ const DeleteConfirmDialog: React.FC<DeleteConfirmDialogProps> = ({
 
               {/* Password Field */}
               {requirePassword && (
-                <motion.div 
+                <motion.div
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   style={{ width: '100%', marginTop: 8, display: 'flex', flexDirection: 'column', gap: 10 }}
                 >
                   <div style={{ position: 'relative' }}>
-                    <div style={{ 
-                      position: 'absolute', 
-                      left: 14, 
-                      top: '50%', 
+                    <div style={{
+                      position: 'absolute',
+                      left: 14,
+                      top: '50%',
                       transform: 'translateY(-50%)',
                       color: isWrong ? '#D05252' : Token.muted,
                       transition: 'color 0.2s'
@@ -193,6 +209,7 @@ const DeleteConfirmDialog: React.FC<DeleteConfirmDialogProps> = ({
                       className={isWrong ? 'input-error-shake' : ''}
                       value={password}
                       onKeyDown={handleKeyDown}
+                      disabled={busy}
                       onChange={(e) => {
                         setPassword(e.target.value);
                         if (isWrong) setIsWrong(false);
@@ -213,14 +230,14 @@ const DeleteConfirmDialog: React.FC<DeleteConfirmDialogProps> = ({
                     />
                   </div>
                   {isWrong && (
-                    <motion.span 
+                    <motion.span
                       initial={{ opacity: 0, x: -4 }}
                       animate={{ opacity: 1, x: 0 }}
-                      style={{ 
-                        fontFamily: mono, 
-                        fontSize: 10, 
-                        fontWeight: 700, 
-                        color: '#D05252', 
+                      style={{
+                        fontFamily: mono,
+                        fontSize: 10,
+                        fontWeight: 700,
+                        color: '#D05252',
                         textTransform: 'uppercase',
                         display: 'flex',
                         alignItems: 'center',
@@ -247,21 +264,17 @@ const DeleteConfirmDialog: React.FC<DeleteConfirmDialogProps> = ({
               <ReturnButton
                 label="Cancel"
                 onClick={onClose}
-                disabled={loading}
+                disabled={busy}
                 style={{ flex: 1, height: 48 }}
               />
               <TrashShakeButton
-                label={loading ? "Deleting…" : confirmLabel}
+                label={busy ? (verifying ? "Verifying…" : "Deleting…") : confirmLabel}
                 onClick={handleConfirm}
-                disabled={loading || (requirePassword && !password)}
-                style={{ 
-                  flex: 1.2, 
-                  height: 48, 
-                  background: !canConfirm && password ? '#f8f8f8' : '#D05252', 
-                  color: !canConfirm && password ? '#ccc' : '#fff',
-                  borderColor: !canConfirm && password ? '#eee' : '#D05252',
-                  opacity: (loading || (requirePassword && !password)) ? 0.5 : 1,
-                  filter: !canConfirm && password ? 'grayscale(1)' : 'none'
+                disabled={busy || (requirePassword && !password)}
+                style={{
+                  flex: 1.2,
+                  height: 48,
+                  opacity: (busy || (requirePassword && !password)) ? 0.5 : 1,
                 }}
               />
             </div>

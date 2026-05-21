@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from "react";
-import { GraduationCap, X, ChevronRight, ChevronLeft } from "lucide-react";
-import type { Training, Department, Year } from "@hify/shared";
+import React, { useState, useEffect, useMemo } from "react";
+import { GraduationCap, X, ChevronRight, ChevronLeft, TrendingDown, TrendingUp, Minus } from "lucide-react";
+import type { Training, Department, Year, Employee, BudgetProfile } from "@hify/shared";
 
 import { Stack } from "../../../../components/layout/Stack";
 import { Heading, Text } from "../../../../components/ui/Typography";
@@ -13,6 +13,7 @@ import { DeptMultiSelect } from "./DeptMultiSelect";
 
 import {
   trainingFormValid, assignmentFormValid, emptyDeptData, GRADE_CFG, GRADES, isQuotaValid,
+  computeTheoreticalCost, fmt,
 } from "./budgetUtils";
 import type { TrainingForm, AssignmentForm, DeptData } from "./budgetUtils";
 import { useTranslation } from "l_i18n";
@@ -20,19 +21,21 @@ import { useTranslation } from "l_i18n";
 // ─── CreateModal (Cinematic Form) ───────────────────────────────────────────
 
 export interface CreateModalProps {
-  card: "TrainingAssignment" | "Training"; 
+  card: "TrainingAssignment" | "Training";
   onCardChange: (c: "TrainingAssignment" | "Training") => void;
-  trainingForm: TrainingForm; 
+  trainingForm: TrainingForm;
   setTrainingForm: React.Dispatch<React.SetStateAction<TrainingForm>>;
-  assignmentForm: AssignmentForm; 
+  assignmentForm: AssignmentForm;
   setAssignmentForm: React.Dispatch<React.SetStateAction<AssignmentForm>>;
-  trainings: Training[]; 
-  departments: Department[]; 
+  trainings: Training[];
+  departments: Department[];
   years: Year[];
-  savingT: boolean; 
+  employees: Employee[];
+  budgetProfiles: BudgetProfile[];
+  savingT: boolean;
   savingA: boolean;
-  onSaveTraining: () => void; 
-  onSaveAssignment: () => void; 
+  onSaveTraining: () => void;
+  onSaveAssignment: () => void;
   onClose: () => void;
 }
 
@@ -43,6 +46,11 @@ export const CreateModal: React.FC<CreateModalProps> = (p) => {
   const selectedTraining = p.trainings.find(t => String(t.id) === p.assignmentForm.training_id);
   const isSpecific = selectedTraining?.category === "specific";
   const selectedDepts = p.assignmentForm.department_ids;
+  const durationDays = parseInt(p.assignmentForm.duration_days || "0", 10) || 0;
+
+  const currentDeptId = step >= 0 ? selectedDepts[step] : null;
+  const currentDept = p.departments.find(d => d.id === currentDeptId);
+  const currentData = currentDeptId ? p.assignmentForm.deptData[currentDeptId] : null;
 
   useEffect(() => {
     p.setAssignmentForm(f => {
@@ -53,6 +61,21 @@ export const CreateModal: React.FC<CreateModalProps> = (p) => {
       return { ...f, deptData: nextData };
     });
   }, [p.assignmentForm.department_ids]);
+
+  const theoCost = useMemo(() => {
+    if (!currentDeptId || !currentData || durationDays <= 0) return null;
+    return computeTheoreticalCost(currentDeptId, currentData, durationDays, p.employees, p.budgetProfiles);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentDeptId, p.assignmentForm.deptData, durationDays, p.employees, p.budgetProfiles]);
+
+  useEffect(() => {
+    if (!currentDeptId || !theoCost) return;
+    p.setAssignmentForm(f => ({
+      ...f,
+      deptData: { ...f.deptData, [currentDeptId]: { ...f.deptData[currentDeptId], budget_override: String(theoCost.total) } },
+    }));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [theoCost?.total, currentDeptId]);
 
   const handleNext = () => {
     if (step === -1) {
@@ -67,10 +90,6 @@ export const CreateModal: React.FC<CreateModalProps> = (p) => {
   const handleBack = () => {
     if (step > -1) setStep(step - 1);
   };
-
-  const currentDeptId = step >= 0 ? selectedDepts[step] : null;
-  const currentDept = p.departments.find(d => d.id === currentDeptId);
-  const currentData = currentDeptId ? p.assignmentForm.deptData[currentDeptId] : null;
 
   const updateCurrentData = (updates: Partial<DeptData>) => {
     if (!currentDeptId) return;
@@ -229,24 +248,55 @@ export const CreateModal: React.FC<CreateModalProps> = (p) => {
 
                       {!currentData?.is_reallocated && (
                         <>
-                          <FormGroup label={t("labels.estimatedBudgetOverride")} helperText={t("messages.projectedCostDzd")}>
-                            <div className="relative">
-                              <Input
-                                type="number"
-                                value={currentData?.budget_override}
-                                onChange={e => updateCurrentData({ budget_override: e.target.value })}
-                                placeholder="0.00"
-                                className="text-2xl font-serif h-16 pl-10"
-                              />
-                              <span className="absolute left-4 top-1/2 -translate-y-1/2 font-serif text-[var(--text-muted)]">د.ج</span>
+                          {/* Theoretical Cost Breakdown */}
+                          <div className="rounded-3xl border border-[var(--border)] bg-black/[0.015] overflow-hidden">
+                            <div className="px-6 py-4 border-b border-[var(--border)] bg-black/[0.02] flex items-center justify-between">
+                              <Text variant="small" weight={800} className="uppercase tracking-widest opacity-60">
+                                Coût Théorique
+                              </Text>
+                              {theoCost && (
+                                <Text weight={800} className="text-[var(--accent-crimson)] font-mono">
+                                  {fmt(theoCost.total)} DA
+                                </Text>
+                              )}
                             </div>
-                          </FormGroup>
+                            <div className="p-5 flex flex-col gap-3">
+                              {/* Per-grade rows */}
+                              {GRADES.map(grade => {
+                                const row = theoCost?.byGrade[grade];
+                                if (!row || row.count <= 0) return null;
+                                return (
+                                  <div key={grade} className="flex items-center justify-between text-sm">
+                                    <div className="flex items-center gap-2">
+                                      <div className="w-1.5 h-1.5 rounded-full" style={{ background: GRADE_CFG[grade].color }} />
+                                      <Text variant="small" className="opacity-70">
+                                        {row.count} {t(`grades.${grade}`)} × {fmt(row.ratePerDay)} DA/j × {durationDays}j
+                                      </Text>
+                                    </div>
+                                    <Text variant="small" weight={700} className="font-mono">{fmt(row.total)} DA</Text>
+                                  </div>
+                                );
+                              })}
+                              {(!theoCost || Object.keys(theoCost.byGrade).length === 0) && (
+                                <Text variant="muted" size="xs" className="text-center py-2 opacity-50">
+                                  Entrez les quotas et la durée pour calculer le coût théorique
+                                </Text>
+                              )}
+                              {/* Total */}
+                              {theoCost && Object.keys(theoCost.byGrade).length > 0 && (
+                                <div className="pt-2 border-t border-[var(--border)] flex justify-between">
+                                  <Text variant="small" weight={800} className="uppercase tracking-wider">Total théorique</Text>
+                                  <Text weight={800} className="font-mono text-[var(--accent-crimson)]">{fmt(theoCost.total)} DA</Text>
+                                </div>
+                              )}
+                            </div>
+                          </div>
 
+                          {/* Actual costs */}
                           <FormGroup label={t("labels.costBreakdown")}>
-                            <div className="grid grid-cols-2 gap-4">
+                            <div className="grid grid-cols-3 gap-4">
                               {([
-                                { key: "realized_cout_stage",    label: t("labels.coutStage") },
-                                { key: "realized_frais_mission", label: t("labels.fraisMission") },
+                                { key: "realized_frais_mission",   label: t("labels.fraisMission") },
                                 { key: "realized_frais_hebt_rest", label: t("labels.fraisHebtRest") },
                                 { key: "realized_frais_formation", label: t("labels.fraisFormation") },
                               ] as const).map(({ key, label }) => (
@@ -257,15 +307,41 @@ export const CreateModal: React.FC<CreateModalProps> = (p) => {
                                       type="number"
                                       value={(currentData as DeptData | null)?.[key] ?? ""}
                                       onChange={e => updateCurrentData({ [key]: e.target.value } as Partial<DeptData>)}
-                                      placeholder="0.00"
-                                      className="pr-12 font-bold"
+                                      placeholder="0"
+                                      className="pr-10 font-bold"
                                     />
-                                    <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-black opacity-40">DA</span>
+                                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[9px] font-black opacity-40">DA</span>
                                   </div>
                                 </div>
                               ))}
                             </div>
                           </FormGroup>
+
+                          {/* Delta */}
+                          {(() => {
+                            const actualTotal =
+                              (parseFloat(currentData?.realized_frais_mission || "0") || 0) +
+                              (parseFloat(currentData?.realized_frais_hebt_rest || "0") || 0) +
+                              (parseFloat(currentData?.realized_frais_formation || "0") || 0);
+                            if (!theoCost || actualTotal === 0) return null;
+                            const delta = actualTotal - theoCost.total;
+                            const over = delta > 0;
+                            const Icon = delta === 0 ? Minus : over ? TrendingUp : TrendingDown;
+                            const color = delta === 0 ? "var(--text-muted)" : over ? "var(--color-warn)" : "var(--color-ok)";
+                            return (
+                              <div className="flex items-center justify-between px-6 py-4 rounded-2xl border border-[var(--border)] bg-black/[0.015]">
+                                <div className="flex items-center gap-3">
+                                  <Icon size={18} style={{ color }} strokeWidth={2.5} />
+                                  <Text variant="small" weight={700} style={{ color }}>
+                                    {delta === 0 ? "Dans le budget" : over ? "Dépassement" : "Économie"}
+                                  </Text>
+                                </div>
+                                <Text weight={800} className="font-mono" style={{ color }}>
+                                  {delta === 0 ? "—" : `${over ? "+" : ""}${fmt(delta)} DA`}
+                                </Text>
+                              </div>
+                            );
+                          })()}
                         </>
                       )}
 

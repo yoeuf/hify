@@ -77,6 +77,7 @@ export type dataImportTranslation = {
   maitriseField: string;
   executionField: string;
   budgetField: string;
+  idField: string;
   nameField: string;
   specialityField: string;
   gradeField: string;
@@ -175,23 +176,24 @@ export const DATA_IMPORT_EN: dataImportTranslation = {
   maitriseField: "Maitrise",
   executionField: "Execution",
   budgetField: "Budget DA",
-  nameField: "Name",
-  specialityField: "Speciality",
+  idField: "ID",
+  nameField: "Nom",
+  specialityField: "Spécialité",
   gradeField: "Grade",
-  departmentIdField: "Department ID",
-  ateStatusField: "ATE",
-  isActiveField: "Active",
-  startDateField: "Entry Date",
-  subDepartmentIdField: "Sub-department ID",
-  jobTitleField: "Job Title",
-  birthDateField: "Birth Date",
-  diplomaField: "Diploma",
-  diplomaDateField: "Diploma Date",
+  departmentIdField: "Département",
+  ateStatusField: "Statut ATE",
+  isActiveField: "Actif",
+  startDateField: "Date d'Entrée",
+  subDepartmentIdField: "Sous-Département",
+  jobTitleField: "Poste de Travail",
+  birthDateField: "Date de Naissance",
+  diplomaField: "Diplôme",
+  diplomaDateField: "Date du Diplôme",
   emailField: "Email",
   phoneField: "Phone",
-  hoursField: "Hours",
-  recurrenceField: "Recurrence",
-  groupField: "Group",
+  hoursField: "Heures",
+  recurrenceField: "Récurrence (mois)",
+  groupField: "Groupe Cible",
 };
 
 export const DATA_IMPORT_FR: dataImportTranslation = {
@@ -273,14 +275,15 @@ export const DATA_IMPORT_FR: dataImportTranslation = {
   maitriseField: "Maitrise",
   executionField: "Execution",
   budgetField: "Budget DA",
+  idField: "ID",
   nameField: "Nom",
   specialityField: "Spécialité",
-  gradeField: "Rang",
-  departmentIdField: "ID Direction",
-  ateStatusField: "ATE",
+  gradeField: "Grade",
+  departmentIdField: "Département",
+  ateStatusField: "Statut ATE",
   isActiveField: "Actif",
   startDateField: "Date d'Entrée",
-  subDepartmentIdField: "ID Département",
+  subDepartmentIdField: "Sous-Département",
   jobTitleField: "Poste de Travail",
   birthDateField: "Date de Naissance",
   diplomaField: "Diplôme",
@@ -288,6 +291,6 @@ export const DATA_IMPORT_FR: dataImportTranslation = {
   emailField: "Email",
   phoneField: "Téléphone",
   hoursField: "Heures",
-  recurrenceField: "Récurrence",
-  groupField: "Groupe",
+  recurrenceField: "Récurrence (mois)",
+  groupField: "Groupe Cible",
 };

@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "../../components/ui/toast-tsx";
 import {
   Mail, Phone, CalendarDays, RefreshCw,
-  Loader2, UserCheck, Edit2, X,
+  Loader2, UserCheck, Edit2, X, UserMinus,
 } from "lucide-react";
 import { api } from "../../lib/api";
 import { PageWrapper } from "../../components/layout/PageWrapper";
@@ -15,7 +15,6 @@ import { Card } from "../../components/ui/StandardCard";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { Input } from "../../components/ui/Input";
-import { Select } from "../../components/ui/Select";
 import {
   Table, TableHeader, TableBody,
   TableRow, TableHead, TableCell,
@@ -53,6 +52,7 @@ export default function TeacherProfile() {
   const [editOpen, setEditOpen]         = useState(false);
   const [addModuleOpen, setAddModuleOpen] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
+  const [confirmRemoveTeacher, setConfirmRemoveTeacher] = useState(false);
   const [deleting, setDeleting]         = useState(false);
 
   const { data: teacher, isLoading, isError } = useQuery({
@@ -306,9 +306,6 @@ export default function TeacherProfile() {
                     {teacher.name.charAt(0)}
                   </div>
                   <div className="flex flex-col items-center gap-2">
-                    <Text variant="small" weight={700} className="font-mono opacity-60 tracking-widest">
-                      TCH-{String(teacher.id).padStart(4, "0")}
-                    </Text>
                     <div className="flex gap-2 flex-wrap justify-center">
                       <Badge variant={typeBadgeVariant}>
                         {teacher.is_external ? t("status.external") : t("status.internal")}
@@ -353,6 +350,18 @@ export default function TeacherProfile() {
                   </div>
                   <span className="font-bold text-[12px] flex-1 text-left leading-tight">{t("actions.editProfile")}</span>
                 </button>
+
+                <div className="h-px bg-[var(--border)] mx-3 my-1" />
+
+                <button
+                  onClick={() => setConfirmRemoveTeacher(true)}
+                  className="flex items-center gap-4 w-full p-3 px-4 rounded-xl transition-all duration-200 hover:bg-[var(--danger)]/5 text-[var(--danger)] whitespace-nowrap"
+                >
+                  <div className="w-5 shrink-0 flex items-center justify-center">
+                    <UserMinus size={14} />
+                  </div>
+                  <span className="font-bold text-[12px] flex-1 text-left leading-tight">{t("actions.removeTeacherStatus")}</span>
+                </button>
               </div>
             </Card>
           </div>
@@ -360,7 +369,7 @@ export default function TeacherProfile() {
         </div>
       </Stack>
 
-      {/* ── Delete confirm ──────────────────────────────────────────────────── */}
+      {/* ── Delete module confirm ───────────────────────────────────────────── */}
       <DeleteConfirmDialog
         open={confirmDeleteId !== null}
         onClose={() => setConfirmDeleteId(null)}
@@ -376,6 +385,27 @@ export default function TeacherProfile() {
         title={t("messages.removeModuleTitle")}
         description={t("messages.removeModuleDesc")}
         confirmLabel={t("actions.remove")}
+      />
+
+      {/* ── Remove teacher status confirm ──────────────────────────────────── */}
+      <DeleteConfirmDialog
+        open={confirmRemoveTeacher}
+        onClose={() => setConfirmRemoveTeacher(false)}
+        onConfirm={async () => {
+          setDeleting(true);
+          try {
+            await api.teachers.delete(teacherId);
+            queryClient.invalidateQueries({ queryKey: ["teachers"] });
+            navigate("/ate/teachers");
+          } finally {
+            setDeleting(false);
+            setConfirmRemoveTeacher(false);
+          }
+        }}
+        loading={deleting}
+        title={t("messages.removeTeacherTitle")}
+        description={t("messages.removeTeacherDesc")}
+        confirmLabel={t("actions.removeTeacherStatus")}
       />
 
       {/* ── Edit panel ──────────────────────────────────────────────────────── */}
@@ -423,16 +453,28 @@ function AddModuleForm({ programs, teacherId, assignedProgramIds, onDone, onCanc
 }) {
   const { t } = useTranslation("ate");
   const unassigned = programs.filter((p) => !assignedProgramIds.has(p.id!));
-  const [programId, setProgramId] = useState<string | number>("");
-  const [saving, setSaving]       = useState(false);
-  const [error, setError]         = useState<string | null>(null);
+  const [selected, setSelected] = useState<Set<number>>(new Set());
+  const [saving, setSaving]     = useState(false);
+  const [error, setError]       = useState<string | null>(null);
+
+  function toggle(id: number) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  }
 
   async function submit() {
-    if (!programId) { setError(t("messages.selectProgram")); return; }
+    if (selected.size === 0) { setError(t("messages.selectProgram")); return; }
     setSaving(true);
     setError(null);
     try {
-      await api.teacherPrograms.create({ teacher_id: teacherId, program_id: Number(programId) });
+      await Promise.all(
+        [...selected].map((programId) =>
+          api.teacherPrograms.create({ teacher_id: teacherId, program_id: programId })
+        )
+      );
       onDone();
     } catch (e) {
       setError(e instanceof Error ? e.message : t("messages.errorSaving"));
@@ -442,34 +484,69 @@ function AddModuleForm({ programs, teacherId, assignedProgramIds, onDone, onCanc
 
   return (
     <div className="p-4 rounded-[var(--radius-main)] border border-[var(--border)] bg-[var(--bg-elevated)]">
-      <Stack gap={16}>
-        <Text variant="small" weight={700} className="opacity-50 tracking-[0.15em]">{t("actions.assign")}</Text>
+      <Stack gap={12}>
+        <div className="flex items-center justify-between">
+          <Text variant="small" weight={700} className="opacity-50 tracking-[0.15em]">{t("actions.assign")}</Text>
+          {selected.size > 0 && (
+            <Text variant="small" weight={700} className="text-[var(--accent-crimson)]">
+              {selected.size} sélectionné{selected.size > 1 ? "s" : ""}
+            </Text>
+          )}
+        </div>
 
         {unassigned.length === 0 ? (
           <Text variant="muted" className="italic">{t("messages.allProgramsAssigned")}</Text>
         ) : (
-          <FormGroup label={t("labels.trainingModule")}>
-            <Select
-              value={programId}
-              onChange={setProgramId}
-              placeholder={t("messages.chooseProgram")}
-              options={unassigned.map((p) => ({ value: p.id!, label: p.name }))}
-            />
-          </FormGroup>
+          <div className="flex flex-col gap-1.5 max-h-[220px] overflow-y-auto custom-scrollbar pr-1">
+            {unassigned.map((p) => {
+              const checked = selected.has(p.id!);
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => toggle(p.id!)}
+                  className="flex items-center gap-3 w-full p-3 rounded-xl border text-left transition-all duration-150"
+                  style={{
+                    borderColor: checked ? "var(--accent-crimson)" : "var(--border)",
+                    background:  checked ? "color-mix(in srgb, var(--accent-crimson) 6%, transparent)" : "var(--bg-main)",
+                  }}
+                >
+                  <div
+                    className="w-4 h-4 rounded flex items-center justify-center flex-shrink-0 border transition-all duration-150"
+                    style={{
+                      borderColor: checked ? "var(--accent-crimson)" : "var(--border)",
+                      background:  checked ? "var(--accent-crimson)" : "transparent",
+                    }}
+                  >
+                    {checked && (
+                      <svg width="9" height="7" viewBox="0 0 9 7" fill="none">
+                        <path d="M1 3.5L3.5 6L8 1" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    )}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <Text weight={600} className="text-[13px] truncate leading-tight">{p.name}</Text>
+                    <Text variant="muted" className="text-[11px] mt-0.5">{p.hours}h · /{p.recurrence_months}m</Text>
+                  </div>
+                  <Badge variant="outline" className="text-[9px] flex-shrink-0">{p.target_group}</Badge>
+                </button>
+              );
+            })}
+          </div>
         )}
 
         {error && (
           <Text variant="muted" className="text-[var(--danger)] text-[12px]">{error}</Text>
         )}
 
-        <div className="flex gap-2 justify-end">
+        <div className="flex gap-2 justify-end pt-1">
           <Button variant="secondary" size="sm" onClick={onCancel}>{t("actions.cancel")}</Button>
           {unassigned.length > 0 && (
             <Button
               variant="primary"
               size="sm"
               onClick={submit}
-              disabled={saving}
+              disabled={saving || selected.size === 0}
               leftIcon={saving ? <Loader2 size={12} className="animate-spin" /> : undefined}
             >
               {saving ? t("actions.processing") : t("actions.assign")}

@@ -1,19 +1,18 @@
 import React, { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Clock,
   Search,
-  Users,
   X,
   CalendarDays,
-  UserCheck,
   RefreshCw,
   Download,
   Activity,
   ChevronRight,
   TrendingUp,
   LayoutGrid,
-  List
+  List,
+  Repeat,
 } from "lucide-react";
 import { api } from "../../lib/api";
 import { PageWrapper } from "../../components/layout/PageWrapper";
@@ -24,7 +23,8 @@ import { Row } from "../../components/ui/row";
 import { Input } from "../../components/ui/Input";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
-import { Select } from "../../components/ui/Select";
+import { EmptyState } from "../../components/ui/EmptyState";
+import PlusRotateButton from "../../components/ui/PlusRotateButton";
 import type { RecurringProgram, Session, Teacher, TeacherProgram } from "@hify/shared";
 import { useTranslation } from "l_i18n";
 
@@ -39,15 +39,16 @@ const fmtDuration = (minutes: number) => {
 // ─── Main Page ───────────────────────────────────────────────────────────────
 export default function ATEBudget() {
   const { t } = useTranslation("ate");
+  const qc = useQueryClient();
   const [search, setSearch] = useState("");
-  const [groupFilter, setGroupFilter] = useState<string | number>("ALL");
   const [selected, setSelected] = useState<RecurringProgram | null>(null);
   const [viewMode, setViewMode] = useState<"row" | "card">("card");
+  const [createOpen, setCreateOpen] = useState(false);
 
   const STATUS_CFG: Record<string, { label: string; color: string }> = useMemo(() => ({
-    planned:   { label: t("status.planned"),  color: "var(--color-warn)" },
-    completed: { label: t("status.completed"),   color: "var(--success)" },
-    cancelled: { label: t("status.cancelled"),    color: "var(--danger)" },
+    planned:   { label: t("status.planned"),   color: "var(--color-warn)" },
+    completed: { label: t("status.completed"), color: "var(--success)" },
+    cancelled: { label: t("status.cancelled"), color: "var(--danger)" },
   }), [t]);
 
   const { data: programs = [], isLoading: loadingPrograms } = useQuery({
@@ -71,17 +72,11 @@ export default function ATEBudget() {
   });
 
   const filtered = useMemo(() =>
-    programs.filter((p) => {
-      const q = search.toLowerCase();
-      const matchesSearch = !q || p.name.toLowerCase().includes(q);
-      const matchesGroup = groupFilter === "ALL" || p.target_group === groupFilter;
-      return matchesSearch && matchesGroup;
-    }),
-    [programs, search, groupFilter]
+    programs.filter((p) => !search || p.name.toLowerCase().includes(search.toLowerCase())),
+    [programs, search]
   );
 
   const isLoading = loadingPrograms || loadingSessions || loadingTeachers;
-  const uniqueGroups = Array.from(new Set(programs.map(p => p.target_group).filter(Boolean))) as string[];
 
   if (isLoading) {
     return (
@@ -95,31 +90,30 @@ export default function ATEBudget() {
   return (
     <PageWrapper locked={true}>
       <Stack gap={40} className="flex-1 overflow-hidden">
-        {/* === Cinematic Header === */}
+        {/* Header */}
         <header className="flex-none pt-2 flex items-end justify-between">
           <div className="flex-1">
             <Heading level={1}>
               {t("budgetTitle").split(" ")[0]} <span className="text-[var(--accent-crimson)]">{t("budgetSubtitle")}</span>
             </Heading>
           </div>
-          
           <div className="flex gap-12 flex-shrink-0 mb-4 pr-6">
             <StatTile label={t("stats.programs")} value={programs.length} />
             <StatTile label={t("stats.sessions")} value={sessions.length} />
-            <StatTile label={t("stats.forecast")} value={`${Math.round(programs.reduce((acc, p) => acc + (p.hours * 150), 0) / 1000)}k`} color="text-[var(--color-ok)]" />
           </div>
         </header>
 
-        {/* === Scrollable Content === */}
+        {/* Scrollable Content */}
         <div className="flex-1 overflow-hidden flex flex-col gap-8">
-          {/* Action Toolbar */}
-          <div className="flex items-center gap-4 py-3 sticky top-0 z-50 bg-white/70 backdrop-blur-xl rounded-[28px] border border-[var(--border)] p-3 pr-5 shadow-2xl shadow-black/5">
+          {/* Toolbar */}
+          <div className="flex items-center gap-4 sticky top-0 z-50 p-3 pr-5 relative isolate">
+            <div className="absolute inset-0 -z-[1] bg-white/70 backdrop-blur-xl rounded-[28px] border border-[var(--border)] shadow-2xl shadow-black/5 overflow-hidden pointer-events-none" />
             <div className="relative flex-1 group">
               <Search size={20} className="absolute left-5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] group-focus-within:text-[var(--accent-crimson)] transition-all duration-300" />
-              <Input 
-                value={search} 
-                onChange={e => setSearch(e.target.value)} 
-                placeholder={t("filters.searchPrograms")} 
+              <Input
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                placeholder={t("filters.searchPrograms")}
                 className="pl-14 h-12 bg-transparent border-none focus:ring-0 text-base font-medium placeholder:text-[var(--text-muted)] placeholder:opacity-50"
               />
               {search && <button onClick={() => setSearch("")} className="absolute right-5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors"><X size={18} /></button>}
@@ -128,24 +122,10 @@ export default function ATEBudget() {
             <div className="w-px h-8 bg-black/5 mx-1" />
 
             <div className="flex p-1 bg-[rgba(0,0,0,0.05)] rounded-2xl gap-1">
-              {[{ v: "ALL", l: t("filters.allGroups") }, ...uniqueGroups.map(g => ({ v: g, l: g }))].map(o => (
-                <button
-                  key={o.v}
-                  onClick={() => setGroupFilter(o.v)}
-                  className={`px-5 py-2 rounded-xl text-[10px] font-black uppercase tracking-[0.15em] transition-all duration-300 ${groupFilter === o.v ? "bg-white text-[var(--text-main)] shadow-lg shadow-black/5 scale-[1.01]" : "text-[var(--text-muted)] hover:text-[var(--text-main)]"}`}
-                >
-                  {o.l}
-                </button>
-              ))}
-            </div>
-
-            <div className="w-px h-8 bg-black/5 mx-1" />
-
-            <div className="flex p-1 bg-[rgba(0,0,0,0.05)] rounded-2xl gap-1">
               {(["row", "card"] as const).map(mode => (
-                <button 
-                  key={mode} 
-                  onClick={() => setViewMode(mode)} 
+                <button
+                  key={mode}
+                  onClick={() => setViewMode(mode)}
                   className={`w-12 h-12 rounded-xl flex items-center justify-center transition-all duration-300 ${viewMode === mode ? "bg-white text-[var(--accent-crimson)] shadow-lg shadow-black/5 scale-[1.01]" : "text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-black/5"}`}
                 >
                   {mode === "row" ? <List size={22} /> : <LayoutGrid size={22} />}
@@ -155,22 +135,19 @@ export default function ATEBudget() {
 
             <div className="w-px h-8 bg-black/5 mx-1" />
 
-            <button 
-              onClick={() => {/* Export Logic */}}
-              className="h-11 px-5 rounded-xl text-[10px] font-black uppercase tracking-[0.15em] transition-all duration-300 bg-black/5 hover:bg-black/10 text-[var(--text-muted)] hover:text-[var(--text-main)] flex items-center gap-3"
-            >
-              <Download size={16} />
-              {t("actions.exportBudget")}
-            </button>
+            <PlusRotateButton primary="var(--accent-crimson)" onClick={() => setCreateOpen(true)} style={{ width: 52, height: 52, borderRadius: 20 }} />
           </div>
 
-          {/* Program Grid */}
+          {/* Content */}
           <div className="flex-1 overflow-y-auto pr-2 custom-scrollbar pb-20">
             {filtered.length === 0 ? (
-              <div className="py-40 text-center">
-                <RefreshCw size={64} className="text-black/5 mx-auto mb-6" />
-                <Heading level={2} className="opacity-60 italic">{t("labels.noBudgetModules")}</Heading>
-              </div>
+              <EmptyState
+                icon={Repeat}
+                title={t("labels.noBudgetModules")}
+                action={!search
+                  ? { label: t("actions.newModule"), onClick: () => setCreateOpen(true) }
+                  : undefined}
+              />
             ) : (
               <div className={viewMode === "row" ? "flex flex-col gap-4" : "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-8"}>
                 {filtered.map((p, idx) => (
@@ -197,7 +174,13 @@ export default function ATEBudget() {
         </div>
       </Stack>
 
-      {/* Detail Modal Refactor */}
+      {createOpen && (
+        <CreateModuleModal
+          onClose={() => setCreateOpen(false)}
+          onCreated={() => { qc.invalidateQueries({ queryKey: ["recurring-programs"] }); setCreateOpen(false); }}
+        />
+      )}
+
       {selected && (
         <DetailModal
           program={selected}
@@ -212,7 +195,7 @@ export default function ATEBudget() {
   );
 }
 
-// ─── Internal Components ───────────────────────────────────────────────────────
+// ─── Internal Components ──────────────────────────────────────────────────────
 
 function StatTile({ label, value, color = "text-[var(--text-main)]" }: { label: string; value: string | number; color?: string }) {
   return (
@@ -223,12 +206,88 @@ function StatTile({ label, value, color = "text-[var(--text-main)]" }: { label: 
   );
 }
 
+function CreateModuleModal({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
+  const { t } = useTranslation("ate");
+  const [form, setForm] = useState({ name: "", hours: "" });
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
+    setForm(f => ({ ...f, [k]: e.target.value }));
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.name.trim()) { setError(t("messages.nameRequired")); return; }
+    const hours = parseFloat(form.hours);
+    if (!hours || hours <= 0) { setError("Hours must be a positive number."); return; }
+    setSaving(true);
+    setError("");
+    try {
+      await api.recurringPrograms.create({ name: form.name.trim(), target_group: "ATE", hours, recurrence_months: 36 });
+      onCreated();
+    } catch {
+      setError(t("actions.saveError"));
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-[3000] flex items-center justify-center p-8">
+      <div onClick={onClose} className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
+      <div className="relative w-[440px] bg-white rounded-[32px] shadow-2xl border border-black/5 overflow-hidden animate-in zoom-in-95 duration-300">
+        <form onSubmit={handleSubmit} className="p-10">
+          <div className="flex items-center justify-between mb-8">
+            <div className="flex items-center gap-4">
+              <div className="w-11 h-11 rounded-2xl bg-[var(--accent-crimson)] flex items-center justify-center text-white">
+                <Repeat size={22} />
+              </div>
+              <Heading level={2} className="text-xl">{t("labels.newModuleTitle")}</Heading>
+            </div>
+            <button type="button" onClick={onClose} className="text-black/20 hover:text-black transition-colors"><X size={20} /></button>
+          </div>
+
+          <Stack gap={16}>
+            <Field label={t("labels.moduleName")} required>
+              <Input value={form.name} onChange={set("name")} placeholder="e.g. First Aid Training" className="h-12" />
+            </Field>
+            <Field label={t("labels.hours")} required>
+              <Input type="number" min="1" step="0.5" value={form.hours} onChange={set("hours")} placeholder="e.g. 16" className="h-12" />
+            </Field>
+
+            {error && <Text variant="small" className="text-[var(--danger)]">{error}</Text>}
+
+            <div className="flex gap-3 pt-2">
+              <button type="button" onClick={onClose} className="flex-1 h-12 rounded-2xl border border-black/10 text-[11px] font-black uppercase tracking-[0.15em] text-black/40 hover:bg-black/5 transition-all">
+                {t("actions.cancel")}
+              </button>
+              <button type="submit" disabled={saving} className="flex-1 h-12 rounded-2xl bg-[var(--accent-crimson)] text-white text-[11px] font-black uppercase tracking-[0.15em] hover:opacity-90 disabled:opacity-50 transition-all">
+                {saving ? t("actions.processing") : t("actions.createModule")}
+              </button>
+            </div>
+          </Stack>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+function Field({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <Text variant="small" weight={700} className="text-[10px] uppercase tracking-widest opacity-50">
+        {label}{required && " *"}
+      </Text>
+      {children}
+    </div>
+  );
+}
+
 function ProgramCard({ program: p, sessionCount, onClick, index }: { program: RecurringProgram; sessionCount: number; onClick: () => void; index: number }) {
   const { t } = useTranslation("ate");
   return (
-    <Card 
-      width="100%" 
-      height={260} 
+    <Card
+      width="100%"
+      height={260}
       onClick={onClick}
       className="group cursor-pointer"
     >
@@ -239,7 +298,6 @@ function ProgramCard({ program: p, sessionCount, onClick, index }: { program: Re
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2 mb-1.5">
-              <Text weight={700} className="text-[10px] opacity-55 tracking-widest uppercase">ID-{String(p.id).padStart(3, "0")}</Text>
               <Badge variant="outline" className="text-[8px] px-2 py-0.5 border-black/10 text-black/40">{p.target_group}</Badge>
             </div>
             <Heading level={3} className="truncate text-lg">{p.name}</Heading>
@@ -331,7 +389,7 @@ function ProgramRow({ program: p, sessionCount, onClick }: { program: RecurringP
 function DetailModal({ program, sessions, teachers, teacherPrograms, onClose, STATUS_CFG }: { program: RecurringProgram; sessions: Session[]; teachers: Teacher[]; teacherPrograms: TeacherProgram[]; onClose: () => void; STATUS_CFG: any }) {
   const { t, language } = useTranslation("ate");
   const teacherMap = useMemo(() => new Map(teachers.map((t) => [t.id, t])), [teachers]);
-  
+
   const programTeachers = useMemo(() => {
     const ids = new Set<number>();
     teacherPrograms.forEach((tp) => ids.add(tp.teacher_id));
@@ -339,7 +397,7 @@ function DetailModal({ program, sessions, teachers, teacherPrograms, onClose, ST
     return [...ids].map((id) => teacherMap.get(id)).filter(Boolean) as Teacher[];
   }, [sessions, teacherPrograms, teacherMap]);
 
-  const recentSessions = useMemo(() => 
+  const recentSessions = useMemo(() =>
     [...sessions].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, 8),
     [sessions]
   );
@@ -347,13 +405,13 @@ function DetailModal({ program, sessions, teachers, teacherPrograms, onClose, ST
   return (
     <div className="fixed inset-0 z-[3000] flex items-center justify-center p-8">
       <div onClick={onClose} className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
-      
+
       <div className="relative w-[560px] max-h-[85vh] bg-white rounded-[40px] shadow-2xl border border-black/5 flex flex-col overflow-hidden animate-in zoom-in-95 duration-300">
         <div className="p-10 flex-1 overflow-y-auto custom-scrollbar">
           <div className="flex justify-between items-start mb-10">
             <div className="flex items-center gap-5">
               <div className="w-14 h-14 rounded-2xl bg-[var(--accent-crimson)] flex items-center justify-center text-white shadow-lg">
-                <RefreshCw size={28} />
+                <Repeat size={28} />
               </div>
               <div>
                 <Text weight={700} className="text-black/30 tracking-[0.2em] mb-1 uppercase text-[10px]">{t("labels.budgetAnalysis")}</Text>
@@ -364,13 +422,11 @@ function DetailModal({ program, sessions, teachers, teacherPrograms, onClose, ST
           </div>
 
           <Stack gap={32}>
-            {/* Quick Stats Grid */}
             <div className="grid grid-cols-2 gap-4">
               <DataTile icon={<Clock size={16} />} label={t("stats.volume")} value={`${program.hours}h`} />
               <DataTile icon={<RefreshCw size={16} />} label={t("labels.recurrence")} value={`/${program.recurrence_months}m`} />
             </div>
 
-            {/* Formateurs Section */}
             <section>
               <Text weight={700} className="text-[10px] uppercase tracking-widest mb-6 opacity-60">{t("labels.activeInstructors")}</Text>
               <Stack gap={10}>
@@ -391,7 +447,6 @@ function DetailModal({ program, sessions, teachers, teacherPrograms, onClose, ST
               </Stack>
             </section>
 
-            {/* Sessions History */}
             <section>
               <Text weight={700} className="text-[10px] uppercase tracking-widest mb-6 opacity-60">{t("labels.sessionHistory")}</Text>
               <div className="rounded-2xl border border-black/5 overflow-hidden">

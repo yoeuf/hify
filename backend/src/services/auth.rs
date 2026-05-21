@@ -175,6 +175,49 @@ pub fn create_jwt(user_id: i64, department_id: i64, secret: &str) -> Result<Stri
     )?)
 }
 
+// ─── Change admin password ─────────────────────────────────────────────────
+
+pub async fn change_admin_password(
+    pool: &SqlitePool,
+    current_password: &str,
+    new_password: &str,
+) -> Result<bool> {
+    let admin = sqlx::query_as::<_, WebUser>(
+        "SELECT * FROM web_users WHERE username = 'admin'",
+    )
+    .fetch_optional(pool)
+    .await?
+    .ok_or_else(|| anyhow!("Admin user not found"))?;
+
+    let pwd = current_password.to_string();
+    let hash = admin.password_hash.clone();
+    let is_valid = tokio::task::spawn_blocking(move || bcrypt::verify(&pwd, &hash))
+        .await
+        .map_err(|e| anyhow!("Bcrypt panic: {}", e))??;
+
+    if !is_valid {
+        return Ok(false);
+    }
+
+    let new_pwd = new_password.to_string();
+    let new_hash = tokio::task::spawn_blocking(move || {
+        bcrypt::hash(&new_pwd, bcrypt::DEFAULT_COST)
+    })
+    .await
+    .map_err(|e| anyhow!("Bcrypt panic: {}", e))??;
+
+    sqlx::query(
+        "UPDATE web_users SET password_hash = ?, password_plain = ? WHERE username = 'admin'",
+    )
+    .bind(&new_hash)
+    .bind(new_password)
+    .execute(pool)
+    .await?;
+
+    write_log(pool, LogType::Audit, "Admin", None, "password_changed", json!({})).await;
+    Ok(true)
+}
+
 // ─── Desktop auto-login ────────────────────────────────────────────────────
 // Returns the first active web user so the admin desktop never needs a password.
 // Only reachable on 127.0.0.1:3001, so localhost access is the auth factor.

@@ -50,7 +50,7 @@ const GROUP_REPORTS: TreeNode[] = [
 
 const GROUP_TOOLS: TreeNode[] = [
   { id: "ate",          label: "ATE Dashboard", icon: Activity,      path: "/ate"          },
-  { id: "ate/budget",    label: "ATE Budget",    icon: Calculator,    path: "/ate/budget"    },
+  { id: "ate/budget",    label: "ATE Modules",   icon: Calculator,    path: "/ate/budget"    },
   { id: "ate/teachers",  label: "ATE Teachers",  icon: GraduationCap, path: "/ate/teachers"  },
   { id: "ate/sessions",  label: "ATE Sessions",  icon: Clock,         path: "/ate/sessions"  }
 ];

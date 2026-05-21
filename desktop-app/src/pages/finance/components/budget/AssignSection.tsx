@@ -35,9 +35,10 @@ import { useTranslation } from "l_i18n";
 export const AssignSection: React.FC<{
   assignment: TrainingAssignment; dept?: Department;
   employees: Employee[]; histories: TrainingHistory[];
+  certifiedEmpIds: Set<number>;
   gradeFilter: Grade | "all"; onGradeFilter: (g: Grade | "all") => void;
   qc: ReturnType<typeof useQueryClient>;
-}> = ({ assignment: a, dept, employees, histories, gradeFilter, onGradeFilter, qc }) => {
+}> = ({ assignment: a, dept, employees, histories, certifiedEmpIds, gradeFilter, onGradeFilter, qc }) => {
   const { t } = useTranslation("finance");
   const { t: rT } = useTranslation("reports");
   const [status, setStatus]       = useState<AssignmentStatus>(a.status);
@@ -278,7 +279,11 @@ export const AssignSection: React.FC<{
         {visibleGrades.map(grade => {
           const cap = quota[grade]; if (!cap) return null;
           const gc = GRADE_CFG[grade];
-          const emps = employees.filter(e => e.grade === grade);
+          // Hide employees already registered in another dept's assignment for this training
+          // (keep those already in THIS assignment so they can still be deregistered)
+          const emps = employees.filter(e =>
+            e.grade === grade && (!certifiedEmpIds.has(e.id!) || assignedIds.has(e.id!))
+          );
           const cnt = histories.filter(h => emps.some(e => e.id === h.employee_id)).length;
           const full = cnt >= cap;
           return (

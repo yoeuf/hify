@@ -79,7 +79,7 @@ export const BudgetBar: React.FC<{ segments: BarSegment[]; totalBudget: number; 
       </div>
 
       {hovered && segments.length > 1 && (
-        <div className="absolute -top-2.5 right-6 bg-[rgba(255,255,255,0.95)] backdrop-blur-xl border border-[var(--border)] rounded-2xl p-4 shadow-xl flex flex-col gap-2 z-20 animate-in fade-in slide-in-from-top-1">
+        <div className="absolute -top-2.5 right-6 bg-[rgba(255,255,255,0.95)] backdrop-blur-xl border border-[var(--border)] rounded-2xl p-4 shadow-xl flex flex-col gap-2 z-20 animate-in fade-in slide-in-from-top-1 overflow-hidden">
           {segments.map(s => (
             <div key={s.key} className="flex items-center gap-4">
               <div className="w-8 h-2 rounded-full" style={{ background: s.gradient }} />

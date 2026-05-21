@@ -23,6 +23,7 @@ import { Row } from "../../components/ui/row";
 import { PageWrapper } from "../../components/layout/PageWrapper";
 import { Stack } from "../../components/layout/Stack";
 import { Heading, Text } from "../../components/ui/Typography";
+import { EmptyState } from "../../components/ui/EmptyState";
 import { Input } from "../../components/ui/Input";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
@@ -140,7 +141,8 @@ const EmployeesPage: React.FC = () => {
             {/* Global Controls Group */}
             <Stack gap={16}>
               {/* High-Energy Toolbar */}
-              <div className="flex items-center gap-4 py-3 sticky top-0 z-50 bg-white/70 backdrop-blur-xl rounded-[28px] border border-[var(--border)] p-3 pr-5 shadow-2xl shadow-black/5">
+              <div className="flex items-center gap-4 sticky top-0 z-50 p-3 pr-5 relative isolate">
+                <div className="absolute inset-0 -z-[1] bg-white/70 backdrop-blur-xl rounded-[28px] border border-[var(--border)] shadow-2xl shadow-black/5 overflow-hidden pointer-events-none" />
                 <div className="relative flex-1 group">
                   <Search size={20} className="absolute left-5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] group-focus-within:text-[var(--accent-crimson)] transition-all duration-300" />
                   <Input 
@@ -207,28 +209,12 @@ const EmployeesPage: React.FC = () => {
               ))}
             </div>
 
-            {/* Empty State (Cinematic Centering) */}
             {filteredEmployees.length === 0 && (
-              <div className="flex-1 flex flex-col items-center justify-center min-h-[400px] animate-in fade-in zoom-in-95 duration-700">
-                <Stack gap={32} className="text-center">
-                  <div className="relative inline-block mx-auto mb-4">
-                    <Users size={84} className="text-[var(--accent-crimson)] opacity-5" />
-                    <div className="absolute inset-0 bg-[radial-gradient(circle,var(--primary-soft)_0%,transparent_80%)] blur-3xl animate-pulse" />
-                  </div>
-                  <div>
-                    <Heading level={2} italic className="mb-4 opacity-80">{t("employees.agentNotFound")}</Heading>
-                    <Text variant="muted" className="max-w-md mx-auto leading-relaxed">
-                      {t("employees.emptyHint")}
-                    </Text>
-                  </div>
-                  <button 
-                    onClick={() => { setSearchTerm(""); setGradeFilter("ALL"); setDeptFilter([]); setAteFilter(false); }}
-                    className="mx-auto h-14 px-10 rounded-[20px] bg-black/5 hover:bg-black/10 text-[10px] font-black uppercase tracking-[0.2em] transition-all"
-                  >
-                    {t("employees.clearFilters")}
-                  </button>
-                </Stack>
-              </div>
+              <EmptyState
+                icon={Users}
+                title={t("employees.agentNotFound")}
+                action={{ label: t("employees.clearFilters"), onClick: () => { setSearchTerm(""); setGradeFilter("ALL"); setDeptFilter([]); setAteFilter(false); } }}
+              />
             )}
           </Stack>
         </div>

@@ -12,22 +12,20 @@ import {
   X,
   ChevronRight,
   Activity,
-  Download,
-  Upload
+  Loader2,
 } from "lucide-react";
 import { api } from "../../lib/api";
 import { PageWrapper } from "../../components/layout/PageWrapper";
 import { Stack } from "../../components/layout/Stack";
 import { Heading, Text } from "../../components/ui/Typography";
+import { EmptyState } from "../../components/ui/EmptyState";
 import { Card } from "../../components/ui/card";
-import { Row } from "../../components/ui/row";
 import { Input } from "../../components/ui/Input";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import PlusRotateButton from "../../components/ui/PlusRotateButton";
-import { FormGroup } from "../../components/layout/FormGroup";
 import { useToast } from "../../components/ui/toast-tsx";
-import type { Teacher } from "@hify/shared";
+import type { Teacher, Employee } from "@hify/shared";
 
 // ─── Deterministic Color Logic ───────────────────────────────────────────────
 import { useTranslation } from "l_i18n";
@@ -109,7 +107,8 @@ export default function ATETeachers() {
         {/* === Scrollable Content Area === */}
         <div className="flex-1 overflow-hidden flex flex-col gap-8">
           
-          <div className="flex items-center gap-4 py-3 sticky top-0 z-50 bg-white/70 backdrop-blur-xl rounded-[28px] border border-[var(--border)] p-3 pr-5 shadow-2xl shadow-black/5">
+          <div className="flex items-center gap-4 sticky top-0 z-50 p-3 pr-5 relative isolate">
+            <div className="absolute inset-0 -z-[1] bg-white/70 backdrop-blur-xl rounded-[28px] border border-[var(--border)] shadow-2xl shadow-black/5 overflow-hidden pointer-events-none" />
             <div className="relative flex-1 group">
               <Search size={20} className="absolute left-5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] group-focus-within:text-[var(--accent-crimson)] transition-all duration-300" />
               <Input 
@@ -167,10 +166,7 @@ export default function ATETeachers() {
           {/* Directory Content */}
           <div className="flex-1 overflow-y-auto pr-2 custom-scrollbar pb-20">
             {filtered.length === 0 ? (
-              <div className="py-40 text-center animate-in fade-in zoom-in-95 duration-700">
-                <Users size={64} className="text-black/5 mx-auto mb-6" />
-                <Heading level={2} className="opacity-60 italic">{t("labels.noMatches")}</Heading>
-              </div>
+              <EmptyState icon={Users} title={t("labels.noMatches")} />
             ) : (
               <div className={viewMode === "table" ? "flex flex-col gap-4" : "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-8"}>
                 {filtered.map((t, idx) => (
@@ -184,12 +180,18 @@ export default function ATETeachers() {
         </div>
 
         {createOpen && (
-          <CreateTeacherDialog
+          <PickEmployeeDialog
+            existingTeachers={teachers}
             onClose={() => setCreateOpen(false)}
-            onSaved={async (data) => {
-              await api.teachers.create({ ...data, id: parseInt(String(data.id), 10) } as any);
+            onPick={async (emp) => {
+              await api.teachers.create({
+                name: emp.name,
+                employee_id: emp.id,
+                is_external: false,
+                is_active: true,
+              });
               queryClient.invalidateQueries({ queryKey: ["teachers"] });
-              toast.success(t("messages.instructorCreated"), { description: t("messages.instructorCreatedDesc", { name: data.name }) });
+              toast.success(t("messages.instructorCreated"), { description: emp.name });
               setCreateOpen(false);
             }}
           />
@@ -199,110 +201,140 @@ export default function ATETeachers() {
   );
 }
 
-// ─── Creation Dialog ──────────────────────────────────────────────────────────
+// ─── Pick Employee Dialog ─────────────────────────────────────────────────────
 
-const CreateTeacherDialog: React.FC<{
+const PickEmployeeDialog: React.FC<{
+  existingTeachers: Teacher[];
   onClose: () => void;
-  onSaved: (data: Partial<Teacher>) => Promise<void>;
-}> = ({ onClose, onSaved }) => {
+  onPick: (emp: Employee) => Promise<void>;
+}> = ({ existingTeachers, onClose, onPick }) => {
   const { t } = useTranslation("ate");
-  const [form, setForm] = useState<Partial<Teacher>>({
-    id: undefined, name: "", email: "", phone: "", is_external: false, is_active: true
-  });
-  const [saving, setSaving] = useState(false);
+  const [search, setSearch] = useState("");
+  const [saving, setSaving] = useState<number | null>(null);
 
-  const isValid = !!form.name?.trim() && !isNaN(parseInt(String(form.id || ""), 10));
+  const { data: employees = [], isLoading } = useQuery({
+    queryKey: ["employees"],
+    queryFn: api.employees.list,
+  });
+
+  const linkedIds = useMemo(
+    () => new Set(existingTeachers.map((t) => t.employee_id).filter(Boolean)),
+    [existingTeachers]
+  );
+
+  const available = useMemo(() => {
+    const q = search.toLowerCase();
+    return employees
+      .filter((e) => e.ate_status !== "none" && !linkedIds.has(e.id))
+      .filter((e) => !q || e.name.toLowerCase().includes(q));
+  }, [employees, linkedIds, search]);
 
   return (
     <div className="fixed inset-0 z-[9000] flex items-center justify-center p-8">
       <div onClick={onClose} className="absolute inset-0 bg-black/40 backdrop-blur-xl" />
-      <Card 
-        width="100%" 
-        height="auto" 
+      <Card
+        width="100%"
+        height="auto"
         theme="white"
         interactive={false}
         config={{ radius: 40 }}
-        className="relative max-w-[640px] shadow-[0_60px_120px_-20px_rgba(0,0,0,0.6)] flex flex-col overflow-hidden animate-in slide-in-from-bottom-8 duration-500"
+        className="relative max-w-[560px] shadow-[0_60px_120px_-20px_rgba(0,0,0,0.6)] flex flex-col overflow-hidden animate-in slide-in-from-bottom-8 duration-500"
+        style={{ maxHeight: "80vh" }}
       >
-        <div className="flex items-center justify-between p-10 border-b border-[var(--border)] bg-black/[0.01]">
-          <div className="flex items-center gap-6">
-            <div className="w-14 h-14 rounded-3xl bg-[var(--accent-crimson)] flex items-center justify-center text-white shadow-xl shadow-[var(--accent-crimson)]/20">
-              <Users size={32} strokeWidth={1.5} />
+        {/* Header */}
+        <div className="flex items-center justify-between p-8 border-b border-[var(--border)] bg-black/[0.01] flex-none">
+          <div className="flex items-center gap-5">
+            <div className="w-12 h-12 rounded-2xl bg-[var(--accent-crimson)] flex items-center justify-center text-white shadow-lg shadow-[var(--accent-crimson)]/20">
+              <UserCheck size={24} strokeWidth={1.5} />
             </div>
-            <Heading level={2} className="text-3xl tracking-tight">{t("actions.registerInstructor")}</Heading>
+            <div>
+              <Heading level={2} className="text-2xl tracking-tight">{t("actions.registerInstructor")}</Heading>
+              <Text variant="muted" className="text-xs mt-0.5">Sélectionnez un employé à promouvoir formateur</Text>
+            </div>
           </div>
-          <Button variant="ghost" onClick={onClose} className="w-12 h-12">
-            <X size={20} className="opacity-55" />
+          <Button variant="ghost" onClick={onClose} className="w-10 h-10">
+            <X size={18} className="opacity-55" />
           </Button>
         </div>
 
-        <div className="p-12">
-          <Stack gap={40}>
-            <div className="grid grid-cols-[140px_1fr] gap-8">
-              <FormGroup label={t("labels.id") || "ID"}>
-                <Input 
-                  autoFocus
-                  value={form.id || ""} 
-                  onChange={e => setForm({...form, id: e.target.value as any})} 
-                  placeholder="0000"
-                  className="h-20 text-2xl font-black text-center tracking-widest rounded-3xl bg-black/[0.02] border-transparent focus:bg-white transition-all duration-500"
-                />
-              </FormGroup>
-              <FormGroup label={t("labels.instructorName")}>
-                <Input 
-                  value={form.name} 
-                  onChange={e => setForm({...form, name: e.target.value})} 
-                  placeholder={t("labels.namePlaceholder")}
-                  className="text-3xl font-serif h-20 rounded-3xl bg-black/[0.02] border-transparent focus:bg-white shadow-inner focus:shadow-2xl transition-all duration-500 px-8"
-                />
-              </FormGroup>
-            </div>
-
-            <div className="grid grid-cols-2 gap-10">
-              <FormGroup label={t("labels.email")}>
-                <Input 
-                  value={form.email} 
-                  onChange={e => setForm({...form, email: e.target.value})} 
-                  placeholder="example@airalgerie.dz"
-                  className="h-14 font-bold"
-                />
-              </FormGroup>
-              <FormGroup label={t("labels.phone")}>
-                <Input 
-                  value={form.phone} 
-                  onChange={e => setForm({...form, phone: e.target.value})} 
-                  placeholder="+213 ..."
-                  className="h-14 font-bold"
-                />
-              </FormGroup>
-            </div>
-
-            <div className="flex items-center justify-between p-6 rounded-3xl bg-black/[0.02] border border-[var(--border)]">
-              <Stack gap={4}>
-                <Text variant="small" weight={800} className="uppercase tracking-widest">{t("status.externalPartner")}</Text>
-                <Text variant="muted" size="xs">{t("labels.externalPartnerDesc") || "Check if this instructor is from an external partner"}</Text>
-              </Stack>
-              <button 
-                onClick={() => setForm({...form, is_external: !form.is_external})}
-                className={`w-14 h-8 rounded-full p-1.5 transition-all duration-500 flex items-center ${form.is_external ? 'bg-[var(--accent-crimson)]' : 'bg-black/10'}`}
+        {/* Search */}
+        <div className="p-4 border-b border-[var(--border)] flex-none">
+          <div className="relative">
+            <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+            <Input
+              autoFocus
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Rechercher un employé…"
+              className="pl-10 h-11 bg-black/[0.02] border-transparent focus:bg-white"
+            />
+            {search && (
+              <button
+                onClick={() => setSearch("")}
+                className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
               >
-                <div className={`w-5 h-5 rounded-full bg-white shadow-md transition-transform duration-500 ${form.is_external ? 'translate-x-6' : 'translate-x-0'}`} />
+                <X size={14} />
               </button>
-            </div>
+            )}
+          </div>
+        </div>
 
-            <div className="flex gap-6 mt-6 pt-10 border-t border-[var(--border)]">
-              <Button variant="ghost" className="flex-1 h-14 uppercase font-black text-[10px] tracking-widest" onClick={onClose}>{t("actions.discard")}</Button>
-              <Button 
-                variant="primary" 
-                className="flex-[2.5] h-14 shadow-xl shadow-[var(--accent-crimson)]/20 text-sm font-black tracking-widest" 
-                onClick={async () => { setSaving(true); await onSaved(form); }} 
-                disabled={saving || !isValid} 
-                isLoading={saving}
-              >
-                {t("actions.saveInstructor")}
-              </Button>
+        {/* Employee list */}
+        <div className="flex-1 overflow-y-auto custom-scrollbar">
+          {isLoading ? (
+            <div className="py-16 flex flex-col items-center gap-3">
+              <Loader2 className="animate-spin text-[var(--text-muted)]" size={24} />
+              <Text variant="muted" className="text-xs">Chargement…</Text>
             </div>
-          </Stack>
+          ) : available.length === 0 ? (
+            <div className="py-16 flex flex-col items-center gap-3 text-center px-8">
+              <Users size={32} className="opacity-10" />
+              <Text variant="muted" className="text-sm">
+                {search ? "Aucun employé trouvé" : "Tous les employés sont déjà formateurs"}
+              </Text>
+            </div>
+          ) : (
+            <div className="p-3 flex flex-col gap-1">
+              {available.map((emp) => (
+                <button
+                  key={emp.id}
+                  disabled={saving !== null}
+                  onClick={async () => {
+                    setSaving(emp.id!);
+                    await onPick(emp);
+                    setSaving(null);
+                  }}
+                  className="w-full text-left flex items-center gap-4 px-4 py-3 rounded-2xl hover:bg-black/[0.03] transition-colors disabled:opacity-50"
+                >
+                  <div
+                    className="w-9 h-9 rounded-xl flex items-center justify-center text-sm font-bold flex-shrink-0 text-white"
+                    style={{ background: `oklch(65% 0.2 ${(emp.name.charCodeAt(0) * 37) % 360})` }}
+                  >
+                    {emp.name.charAt(0)}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <Text weight={600} className="truncate leading-tight">{emp.name}</Text>
+                    <Text variant="muted" className="text-[11px] capitalize">
+                      {emp.grade}{emp.sub_department ? ` · ${emp.sub_department}` : ""}
+                    </Text>
+                  </div>
+                  {saving === emp.id ? (
+                    <Loader2 size={16} className="animate-spin text-[var(--text-muted)] flex-shrink-0" />
+                  ) : (
+                    <ChevronRight size={16} className="opacity-30 flex-shrink-0" />
+                  )}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Footer */}
+        <div className="p-4 border-t border-[var(--border)] flex-none">
+          <Text variant="muted" className="text-[11px] text-center">
+            {available.length} employé{available.length !== 1 ? "s" : ""} disponible{available.length !== 1 ? "s" : ""}
+            {linkedIds.size > 0 ? ` · ${linkedIds.size} déjà formateur${linkedIds.size !== 1 ? "s" : ""}` : ""}
+          </Text>
         </div>
       </Card>
     </div>
@@ -326,15 +358,17 @@ const TeacherRow: React.FC<TeacherProps> = ({ index, teacher: t, onClick }) => {
   const { t: trans } = useTranslation("ate");
   const { color, theme } = getTeacherTheme(t.name);
   return (
-    <Row height={100} onClick={onClick}>
-      <div className="flex items-center gap-8 px-10 h-full">
+    <div
+      onClick={onClick}
+      className="h-[100px] bg-white/70 rounded-2xl border border-black/5 cursor-pointer hover:border-black/10 hover:shadow-md transition-all duration-200 flex items-center"
+    >
+      <div className="flex items-center gap-8 px-10 w-full">
         <div className="w-12 h-12 rounded-[20px] shrink-0 bg-white shadow-xl flex items-center justify-center text-lg font-bold" style={{ color }}>
           {t.name.charAt(0)}
         </div>
-        
+
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-3 mb-1">
-            <Text weight={700} className="text-[10px] opacity-55 tracking-widest uppercase font-mono">ID-{t.id}</Text>
             <Badge variant="outline" className={`w-auto px-3 text-[7px] uppercase font-black py-0 border-current`} style={{ color }}>
               {t.is_external ? trans("status.externalPartner") : trans("status.internalStaff")}
             </Badge>
@@ -352,15 +386,15 @@ const TeacherRow: React.FC<TeacherProps> = ({ index, teacher: t, onClick }) => {
             <Text weight={700} className="text-sm opacity-60 font-mono">{t.phone || "—"}</Text>
           </div>
           <div className="min-w-[80px] text-right">
-             <Text weight={700} className={`text-[10px] uppercase tracking-widest ${t.is_active ? "text-[var(--color-ok)]" : "opacity-55"}`}>
-               {t.is_active ? trans("stats.active") : trans("stats.inactive")}
-             </Text>
+            <Text weight={700} className={`text-[10px] uppercase tracking-widest ${t.is_active ? "text-[var(--color-ok)]" : "opacity-55"}`}>
+              {t.is_active ? trans("stats.active") : trans("stats.inactive")}
+            </Text>
           </div>
         </div>
 
         <ChevronRight size={18} className="opacity-40 ml-4" />
       </div>
-    </Row>
+    </div>
   );
 };
 
@@ -376,7 +410,6 @@ const TeacherCard: React.FC<TeacherProps> = ({ index, teacher: t, onClick }) => 
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2 mb-1">
-              <Text weight={700} className="text-[10px] opacity-55 tracking-widest uppercase font-mono">ID-{t.id}</Text>
               <div className={`w-1.5 h-1.5 rounded-full ${t.is_active ? "bg-[var(--color-ok)]" : "bg-black/20"}`} />
             </div>
             <Heading level={4} className="line-clamp-2 leading-tight">{t.name}</Heading>

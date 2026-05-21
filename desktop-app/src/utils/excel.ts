@@ -23,6 +23,10 @@ export function parseExcelFile(file: File): Promise<ParsedRow[]> {
   });
 }
 
+function stripSousDirection(s: string): string {
+  return s.replace(/^sous[\s\-]+direction[\s\-]*/i, "").trim();
+}
+
 // Title-case a free-form direction name, keeping short number-suffixed tokens
 // uppercase (e.g. "co2" -> "CO2", "saf" -> "SAF").
 function prettifyDirectionName(s: string): string {
@@ -42,6 +46,7 @@ function prettifyDirectionName(s: string): string {
 
 export interface EmployeeRow {
   row: number;
+  id?: number; // from the "ID" column — used for matching/creating with a specific PK
   name: string;
   speciality?: string;
   grade: "cadre" | "maitrise" | "execution";
@@ -81,6 +86,14 @@ function parseYesNo(raw: unknown): boolean | null {
   return null;
 }
 
+function parseAteStatus(raw: unknown): "none" | "active" | "inactive" {
+  const s = String(raw ?? "").trim().toLowerCase();
+  if (s === "active" || s === "actif") return "active";
+  if (s === "inactive" || s === "inactif") return "inactive";
+  if (["yes", "y", "oui", "true", "1"].includes(s)) return "active";
+  return "none";
+}
+
 function parseDateFlexible(raw: unknown): string | undefined {
   if (raw === null || raw === undefined || raw === "") return undefined;
   const s = String(raw).trim();
@@ -100,6 +113,7 @@ function parseDateFlexible(raw: unknown): string | undefined {
 }
 
 export interface EmployeeMapping {
+  id: string;
   name: string;
   speciality: string;
   grade: string;
@@ -115,14 +129,15 @@ export interface EmployeeMapping {
 }
 
 const DEFAULT_EMPLOYEE_MAPPING: EmployeeMapping = {
+  id: "ID",
   name: "Nom",
   speciality: "Spécialité",
-  grade: "Rang",
-  department_id: "ID Direction",
-  ate_status: "ATE",
+  grade: "Grade",
+  department_id: "Département",
+  ate_status: "Statut ATE",
   is_active: "Actif",
   start_date: "Date d'Entrée",
-  sub_department: "ID Département",
+  sub_department: "Sous-Département",
   job_title: "Poste de Travail",
   birth_date: "Date de Naissance",
   diploma: "Diplôme",
@@ -151,13 +166,18 @@ export function parseEmployeesExcel(file: File, mapping: Partial<EmployeeMapping
           const errors: string[] = [];
           const name = String(nameRaw).trim();
 
+          const idRaw = r[m.id] ?? r["ID"] ?? r["Id"] ?? r["id"];
+          const id = idRaw !== undefined && idRaw !== null && String(idRaw).trim() !== ""
+            ? Number(String(idRaw).trim())
+            : undefined;
+
           const specRaw = r[m.speciality] ?? r["Spécialité"] ?? r["Specialite"];
           const speciality = specRaw ? String(specRaw) : undefined;
           
           const gradeRaw = r[m.grade] ?? r["Grade"] ?? r["Rang"];
           const grade = parseEmployeeGrade(gradeRaw);
 
-          const deptRaw = r[m.department_id] ?? r["Direction ID"] ?? r["ID Direction"];
+          const deptRaw = r[m.department_id] ?? r["Département"] ?? r["Direction ID"] ?? r["ID Direction"];
           let department_id: number | undefined;
           let direction_raw: string | undefined;
           if (deptRaw) {
@@ -165,25 +185,22 @@ export function parseEmployeesExcel(file: File, mapping: Partial<EmployeeMapping
             if (Number.isFinite(n) && n > 0) {
               department_id = n;
             } else {
-              direction_raw = String(deptRaw);
+              direction_raw = stripSousDirection(String(deptRaw));
             }
           }
 
-          const ateRaw = r[m.ate_status] ?? r["ATE"];
-          const ateBool = parseYesNo(ateRaw);
-          
+          const ateRaw = r[m.ate_status] ?? r["Statut ATE"] ?? r["ATE"];
+          const ate_status = parseAteStatus(ateRaw);
+
           const activeRaw = r[m.is_active] ?? r["is_active"] ?? r["Actif"];
           const activeBool = parseYesNo(activeRaw);
           const is_active = activeBool ?? true;
 
           const startRaw = r[m.start_date] ?? r["Date Entrée"] ?? r["Date d'Entrée"] ?? r["Date d'entree"];
           const start_date = parseDateFlexible(startRaw);
-          
-          const subDeptRaw = r[m.sub_department] ?? r["ID Département"] ?? r["ID Departement"];
-          const sub_department = subDeptRaw ? String(subDeptRaw) : undefined;
 
-          const ate_status: "none" | "active" | "inactive" =
-            ateBool === true ? (sub_department ? "inactive" : "active") : "none";
+          const subDeptRaw = r[m.sub_department] ?? r["Sous-Département"] ?? r["ID Département"] ?? r["ID Departement"];
+          const sub_department = subDeptRaw ? String(subDeptRaw) : undefined;
 
           const metadata = {
             job_title: r[m.job_title] ? String(r[m.job_title]) : undefined,
@@ -194,6 +211,7 @@ export function parseEmployeesExcel(file: File, mapping: Partial<EmployeeMapping
 
           rows.push({
             row: i + 2,
+            id: Number.isFinite(id) ? id : undefined,
             name,
             speciality,
             grade,
@@ -337,7 +355,7 @@ export function parseFormationPlan(file: File, mapping: Partial<FormationMapping
 
             const deptMatch = flat.match(/DIRECTION\s+CONCERN[ÉE]E\s*:\s*(.+)/i);
             if (deptMatch) {
-              const name = prettifyDirectionName(deptMatch[1].trim());
+              const name = prettifyDirectionName(stripSousDirection(deptMatch[1].trim()));
               if (name) departmentName = name;
             }
 
@@ -485,9 +503,29 @@ export interface RecurringMapping {
 const DEFAULT_RECURRING_MAPPING: RecurringMapping = {
   name: "Nom",
   hours: "Heures",
-  recurrence: "Récurrence",
-  target_group: "Groupe",
+  recurrence: "Récurrence (mois)",
+  target_group: "Groupe Cible",
 };
+
+// Returns the value for the first key in `row` that fuzzy-matches any candidate.
+// Matching order: exact → case-insensitive exact → candidate contains key → key contains candidate.
+function fuzzyGet(row: Record<string, unknown>, candidates: string[]): unknown {
+  const keys = Object.keys(row);
+  for (const c of candidates) {
+    if (c in row) return row[c];
+  }
+  for (const c of candidates) {
+    const cl = c.toLowerCase();
+    const hit = keys.find(k => k.toLowerCase() === cl);
+    if (hit) return row[hit];
+  }
+  for (const c of candidates) {
+    const cl = c.toLowerCase();
+    const hit = keys.find(k => cl.includes(k.toLowerCase()) || k.toLowerCase().includes(cl));
+    if (hit) return row[hit];
+  }
+  return undefined;
+}
 
 export function parseRecurringProgramsExcel(file: File, mapping: Partial<RecurringMapping> = {}): Promise<RecurringProgramsPlan> {
   const m = { ...DEFAULT_RECURRING_MAPPING, ...mapping };
@@ -498,8 +536,14 @@ export function parseRecurringProgramsExcel(file: File, mapping: Partial<Recurri
       try {
         const data = new Uint8Array(e.target!.result as ArrayBuffer);
         const workbook = XLSX.read(data, { type: "array" });
-        const sheet = workbook.Sheets[workbook.SheetNames[0]];
-        const raw = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, {
+
+        // Find the first sheet that isn't the instructions sheet and has data rows
+        const dataSheet = workbook.SheetNames
+          .filter(n => !/^instructions$/i.test(n.trim()))
+          .map(n => workbook.Sheets[n])
+          .find(s => s) ?? workbook.Sheets[workbook.SheetNames[0]];
+
+        const raw = XLSX.utils.sheet_to_json<Record<string, unknown>>(dataSheet, {
           defval: "",
           raw: false,
         });
@@ -507,19 +551,19 @@ export function parseRecurringProgramsExcel(file: File, mapping: Partial<Recurri
         const rows: RecurringProgramRow[] = raw.map((r, i) => {
           const errors: string[] = [];
 
-          const name = String(r[m.name] ?? r["name"] ?? "").trim();
+          const name = String(fuzzyGet(r, [m.name, "name", "nom"]) ?? "").trim();
           if (!name) errors.push("Nom manquant");
 
-          const rawHours = r[m.hours] ?? r["hours"] ?? "";
+          const rawHours = fuzzyGet(r, [m.hours, "hours", "heures"]) ?? "";
           const hours = Number(String(rawHours).replace(",", ".").trim());
           if (!Number.isFinite(hours) || hours <= 0) errors.push("Heures invalides");
 
-          const rawMonths = r[m.recurrence] ?? r["recurrence"] ?? "";
+          const rawMonths = fuzzyGet(r, [m.recurrence, "recurrence", "récurrence"]) ?? "";
           const recurrence_months = Number(String(rawMonths).replace(",", ".").trim());
           if (!Number.isFinite(recurrence_months) || recurrence_months <= 0)
             errors.push("Récurrence invalide");
 
-          const target_group = String(r[m.target_group] ?? r["target_group"] ?? "").trim() || "ate";
+          const target_group = String(fuzzyGet(r, [m.target_group, "target_group", "groupe"]) ?? "").trim() || "ate";
 
           return { row: i + 2, name, hours, recurrence_months, target_group, errors };
         });

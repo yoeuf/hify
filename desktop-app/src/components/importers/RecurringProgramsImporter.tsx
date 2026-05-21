@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { Badge, Card } from "@hify/ui";
 import { useTranslation } from "l_i18n";
+import { useQueryClient } from "@tanstack/react-query";
 
 import ReturnButton from "../ui/ReturnButton";
 import CheckDrawButton from "../ui/CheckDrawButton";
@@ -42,6 +43,7 @@ const RecurringProgramsImporter: React.FC<{
   columnMapping?: Partial<RecurringMapping>;
 }> = ({ onComplete, columnMapping }) => {
   const { t } = useTranslation("dataImport");
+  const qc = useQueryClient();
   const [stage, setStage] = useState<Stage>("idle");
   const toast = useToast();
   const [plan, setPlan] = useState<RecurringProgramsPlan | null>(null);
@@ -141,6 +143,7 @@ const RecurringProgramsImporter: React.FC<{
         errors,
       });
       setStage("done");
+      await qc.invalidateQueries({ queryKey: ["recurring-programs"] });
       toast.success(t("importComplete"), {
         description: t("addedCount").replace("{count}", String(created)),
       });
@@ -236,14 +239,14 @@ const RecurringProgramsImporter: React.FC<{
                 <div style={{ fontSize: 12, color: T.muted, width: "100%", marginBottom: 8 }}>
                   Colonnes attendues :
                 </div>
-                <Badge variant="secondary">name</Badge>
-                <Badge variant="secondary">hours</Badge>
-                <Badge variant="secondary">recurrence_months</Badge>
-                <Badge variant="secondary">target_group</Badge>
+                <Badge variant="secondary">Nom</Badge>
+                <Badge variant="secondary">Heures</Badge>
+                <Badge variant="secondary">Récurrence (mois)</Badge>
+                <Badge variant="secondary">Groupe Cible</Badge>
               </div>
             </div>
             <p style={{ margin: "16px 0 0", fontSize: 12, color: T.muted, textAlign: "center" }}>
-              La colonne <code>target_group</code> est facultative — elle prend la valeur{" "}
+              La colonne <code>Groupe Cible</code> est facultative — elle prend la valeur{" "}
               <strong>ate</strong> par défaut.
             </p>
 

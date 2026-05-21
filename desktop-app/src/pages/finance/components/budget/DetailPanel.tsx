@@ -19,6 +19,7 @@ export interface DetailPanelProps {
   instance: Instance;
   employees: Employee[];
   histories: TrainingHistory[];
+  allAssignments: TrainingAssignment[];
   deptMap: Map<number | undefined, Department>;
   onClose: () => void;
   qc: ReturnType<typeof useQueryClient>;
@@ -27,7 +28,7 @@ export interface DetailPanelProps {
 }
 
 export const DetailPanel: React.FC<DetailPanelProps> = ({
-  instance: inst, employees, histories, deptMap,
+  instance: inst, employees, histories, allAssignments, deptMap,
   onClose, qc, onDeleteInstance, onDeleteAssign,
 }) => {
   const { t: trans } = useTranslation("finance");
@@ -51,6 +52,14 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Employees who attended this training in ANY year / ANY department
+  const certifiedEmpIds = useMemo(() => {
+    const allAssignIds = new Set(
+      allAssignments.filter(a => a.training_id === inst.training.id).map(a => a.id).filter(Boolean) as number[]
+    );
+    return new Set(histories.filter(h => allAssignIds.has(h.assignment_id)).map(h => h.employee_id));
+  }, [histories, allAssignments, inst.training.id]);
 
   const t = inst.training;
   const pct = inst.totalQuota > 0 ? Math.round((inst.totalAssigned / inst.totalQuota) * 100) : 0;
@@ -291,6 +300,7 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({
                 dept={deptMap.get(selAssign.department_id)}
                 employees={employees.filter(e => e.department_id === selAssign.department_id && e.is_active)}
                 histories={histories.filter(h => h.assignment_id === selAssign.id)}
+                certifiedEmpIds={certifiedEmpIds}
                 gradeFilter={empGradeFilter}
                 onGradeFilter={setEmpGradeFilter}
                 qc={qc}

@@ -125,7 +125,9 @@ fn write_routes() -> Router<AppState> {
         .route("/api/webapp/start",  post(handlers::webapp::start))
         .route("/api/webapp/stop",   post(handlers::webapp::stop))
         // DESKTOP AUTO-LOGIN (admin server only, no password)
-        .route("/api/auth/desktop-token", post(handlers::auth::desktop_token))
+        .route("/api/auth/desktop-token",      post(handlers::auth::desktop_token))
+        // ADMIN PASSWORD CHANGE
+        .route("/api/auth/change-password",    post(handlers::auth::change_admin_password))
         // WEB USER MANAGEMENT (admin only)
         .route("/api/web-users",     get(handlers::auth::list_web_users))
         .route("/api/web-users",     post(handlers::auth::create_web_user))

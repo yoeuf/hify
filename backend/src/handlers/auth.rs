@@ -103,6 +103,25 @@ pub async fn desktop_token(State(state): State<AppState>) -> impl IntoResponse {
     }
 }
 
+// ─── Change admin password ─────────────────────────────────────────────────
+
+#[derive(Deserialize)]
+pub struct ChangePasswordRequest {
+    pub current_password: String,
+    pub new_password: String,
+}
+
+pub async fn change_admin_password(
+    State(state): State<AppState>,
+    Json(body): Json<ChangePasswordRequest>,
+) -> impl IntoResponse {
+    match services::auth::change_admin_password(&state.pool, &body.current_password, &body.new_password).await {
+        Ok(true)  => StatusCode::NO_CONTENT.into_response(),
+        Ok(false) => (StatusCode::UNAUTHORIZED, "Current password is incorrect").into_response(),
+        Err(e)    => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+    }
+}
+
 // ─── Web user management (admin server only) ───────────────────────────────
 
 pub async fn list_web_users(State(state): State<AppState>) -> impl IntoResponse {

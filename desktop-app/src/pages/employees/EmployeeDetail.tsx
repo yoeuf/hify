@@ -212,7 +212,10 @@ const EmployeeDetailPanel: React.FC<EmployeeDetailPanelProps> = ({ id: employeeI
                     </div>
                     <h1 style={{ fontFamily: serif, fontSize: 48, fontWeight: 400, margin: 0, lineHeight: 1, color: T.ink }}>{employee.name}</h1>
                     <div style={{ fontSize: 14, color: T.muted, marginTop: 6, display: "flex", alignItems: "center", gap: 8 }}>
-                      <Briefcase size={14} /> {employee.speciality || t("employees.aviationSpecialist")} · {deptName}
+                      <Briefcase size={14} />
+                      {employee.metadata?.job_title || employee.speciality || t("employees.aviationSpecialist")}
+                      {" · "}{deptName}
+                      {employee.sub_department && <span style={{ opacity: 0.6 }}>/ {employee.sub_department}</span>}
                     </div>
                   </>
                 )}
@@ -264,6 +267,38 @@ const EmployeeDetailPanel: React.FC<EmployeeDetailPanelProps> = ({ id: employeeI
                     <span style={{ fontSize: 11, fontWeight: 800, color: T.muted, textTransform: "uppercase", letterSpacing: "0.1em" }}>{t("employees.classificationStatus")}</span>
                   </div>
                   <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+
+                    {/* Extra identity fields */}
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                      {[
+                        { label: "Poste de travail", val: form.metadata?.job_title ?? "", key: "job_title" },
+                        { label: "Sous-département",  val: form.sub_department ?? "",       key: "sub_department" },
+                        { label: "Date d'entrée",     val: form.start_date ?? "",           key: "start_date", type: "date" },
+                        { label: "Date de naissance", val: form.metadata?.birth_date ?? "", key: "birth_date",  type: "date" },
+                        { label: "Diplôme",           val: form.metadata?.diploma ?? "",    key: "diploma" },
+                        { label: "Date du diplôme",   val: form.metadata?.diploma_date ?? "", key: "diploma_date", type: "date" },
+                      ].map(({ label, val, key, type }) => (
+                        <div key={key}>
+                          <label style={{ display: "block", fontFamily: mono, fontSize: 9, fontWeight: 800, textTransform: "uppercase", color: T.muted, marginBottom: 6 }}>{label}</label>
+                          <input
+                            type={type ?? "text"}
+                            value={val}
+                            onChange={e => {
+                              const v = e.target.value;
+                              if (key === "sub_department") {
+                                setForm(f => f ? ({ ...f, sub_department: v }) : null);
+                              } else if (key === "start_date") {
+                                setForm(f => f ? ({ ...f, start_date: v }) : null);
+                              } else {
+                                setForm(f => f ? ({ ...f, metadata: { ...f.metadata, [key]: v } }) : null);
+                              }
+                            }}
+                            style={{ width: "100%", fontFamily: sans, fontSize: 12, border: "none", background: "rgba(0,0,0,0.04)", borderRadius: 8, padding: "6px 10px", color: T.ink, outline: "none", boxSizing: "border-box" }}
+                          />
+                        </div>
+                      ))}
+                    </div>
+
                     <div>
                       <label style={{ display: "block", fontFamily: mono, fontSize: 9, fontWeight: 800, textTransform: "uppercase", color: T.muted, marginBottom: 12 }}>{t("employees.gradeClassification")}</label>
                       <div style={{ display: "flex", gap: 6, background: "rgba(0,0,0,0.04)", padding: 4, borderRadius: 14 }}>
@@ -343,6 +378,21 @@ const EmployeeDetailPanel: React.FC<EmployeeDetailPanelProps> = ({ id: employeeI
                 </div>
               </div>
 
+              {/* Personal details */}
+              {(employee.sub_department || employee.metadata?.job_title || employee.metadata?.birth_date || employee.metadata?.diploma || employee.start_date) && (
+                <div className="hify-glass" style={{ padding: 24, borderRadius: 24, border: "1px solid rgba(0,0,0,0.04)" }}>
+                  <div style={{ fontSize: 11, fontWeight: 800, color: T.muted, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 16 }}>Informations personnelles</div>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                    {employee.metadata?.job_title && <InfoRow label="Poste" value={employee.metadata.job_title} />}
+                    {employee.sub_department && <InfoRow label="Département" value={employee.sub_department} />}
+                    {employee.start_date && <InfoRow label="Date d'entrée" value={new Date(employee.start_date).toLocaleDateString("fr-DZ")} />}
+                    {employee.metadata?.birth_date && <InfoRow label="Date de naissance" value={new Date(employee.metadata.birth_date).toLocaleDateString("fr-DZ")} />}
+                    {employee.metadata?.diploma && <InfoRow label="Diplôme" value={employee.metadata.diploma} />}
+                    {employee.metadata?.diploma_date && <InfoRow label="Date du diplôme" value={new Date(employee.metadata.diploma_date).toLocaleDateString("fr-DZ")} />}
+                  </div>
+                </div>
+              )}
+
               {/* KPI Grid */}
               <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 16 }}>
                 <MiniKPI label={t("employees.stages")} value={String(empHistories.length)} icon={<GraduationCap size={16} />} />
@@ -390,6 +440,13 @@ const EmployeeDetailPanel: React.FC<EmployeeDetailPanelProps> = ({ id: employeeI
     </div>
   );
 };
+
+const InfoRow: React.FC<{ label: string; value: string }> = ({ label, value }) => (
+  <div>
+    <div style={{ fontFamily: mono, fontSize: 9, fontWeight: 800, textTransform: "uppercase", color: T.muted, letterSpacing: "0.08em", marginBottom: 3 }}>{label}</div>
+    <div style={{ fontSize: 13, fontWeight: 600, color: T.ink }}>{value}</div>
+  </div>
+);
 
 const MiniKPI: React.FC<{ label: string; value: string; icon: React.ReactNode }> = ({ label, value, icon }) => (
   <div className="hify-glass" style={{ borderRadius: 20, padding: 20, display: "flex", flexDirection: "column", gap: 8, border: "1px solid rgba(0,0,0,0.03)" }}>

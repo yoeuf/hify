@@ -7,6 +7,7 @@ const glass: React.CSSProperties = {
   backdropFilter: "blur(28px) saturate(180%)",
   WebkitBackdropFilter: "blur(28px) saturate(180%)",
   border: "1px solid var(--glass-border)",
+  overflow: "hidden",
 };
 
 export function NavBtn({

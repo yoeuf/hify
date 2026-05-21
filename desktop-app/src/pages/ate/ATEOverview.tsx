@@ -1,5 +1,7 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from "react";
+import { useSettingsStore } from "../../store/settings";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useToast } from "../../components/ui/toast-tsx";
 import { 
   Users, 
   Activity, 
@@ -19,6 +21,7 @@ import { api } from "../../lib/api";
 import { PageWrapper } from "../../components/layout/PageWrapper";
 import { Stack } from "../../components/layout/Stack";
 import { Heading, Text } from "../../components/ui/Typography";
+import { EmptyState } from "../../components/ui/EmptyState";
 import { Card } from "../../components/ui/card";
 import { Badge } from "../../components/ui/Badge";
 import { Input } from "../../components/ui/Input";
@@ -32,14 +35,15 @@ type Status = "certified" | "expiring" | "overdue" | "norecord";
 
 function getStatus(progress: ProgramProgress | undefined): Status {
   if (!progress) return "norecord";
+  // Seeded placeholder: no real training logged yet
+  if (!progress.is_current && progress.hours_count === 0) return "norecord";
   if (!progress.is_current) {
-    if (progress.hours_count > 0) return "overdue";
-    if (progress.expiry_date) {
-      const daysLeft = (new Date(progress.expiry_date).getTime() - Date.now()) / 86_400_000;
-      return daysLeft < 0 ? "overdue" : "norecord";
-    }
-    return "norecord";
+    // Has accumulated hours but certification has lapsed
+    if (!progress.expiry_date) return "overdue";
+    const daysLeft = (new Date(progress.expiry_date).getTime() - Date.now()) / 86_400_000;
+    return daysLeft < 0 ? "overdue" : "overdue";
   }
+  // is_current = true — active certification
   if (!progress.expiry_date) return "certified";
   const daysLeft = (new Date(progress.expiry_date).getTime() - Date.now()) / 86_400_000;
   if (daysLeft < 0) return "overdue";
@@ -57,6 +61,8 @@ const getShortcut = (name: string) => {
 export default function ATE() {
   const { t, language } = useTranslation("ate");
   const queryClient = useQueryClient();
+  const toast = useToast();
+  const autoRefresh = useSettingsStore((s) => s.autoRefresh);
   const [search, setSearch]       = useState("");
   const [filter, setFilter]       = useState<"ALL" | "OVERDUE" | "EXPIRING" | "CERTIFIED">("ALL");
   const [selected, setSelected]   = useState<CellInfo | null>(null);
@@ -69,13 +75,14 @@ export default function ATE() {
     norecord:  { color: "var(--text-muted)", theme: { L: 0.98, C: 0.01, H: 0   }, label: t("status.norecord") },
   }), [t]);
 
-  // Data Loading (with robust mock fallbacks for demonstration)
-  const { data: _employees } = useQuery({ queryKey: ["employees"], queryFn: api.employees.list });
+  // Data Loading
+  const { data: _employees } = useQuery({ queryKey: ["employees"],          queryFn: api.employees.list });
   const { data: _programs }  = useQuery({ queryKey: ["recurring-programs"], queryFn: api.recurringPrograms.list });
-  const { data: _progress }  = useQuery({ 
-    queryKey: ["program-progress"], 
+  const { data: _teachers }  = useQuery({ queryKey: ["teachers"],           queryFn: api.teachers.list });
+  const { data: _progress }  = useQuery({
+    queryKey: ["program-progress"],
     queryFn: api.programProgress.list,
-    refetchInterval: 60000 // Automatic 60s background refresh
+    refetchInterval: autoRefresh ? 30_000 : false,
   });
 
   // Background Sync on Mount
@@ -83,8 +90,6 @@ export default function ATE() {
     const sync = async () => {
       try {
         setSyncing(true);
-        // Assuming api.programProgress.reconcile or similar exists for background logic
-        // For now we invalidate to trigger the React Query fetch
         await queryClient.invalidateQueries({ queryKey: ["program-progress"] });
       } finally {
         setSyncing(false);
@@ -97,11 +102,17 @@ export default function ATE() {
   const programs     = _programs  ?? [];
   const allProgress  = _progress  ?? [];
 
+  // Employee IDs that are registered as teachers — excluded from the matrix
+  const teacherEmpIds = useMemo(
+    () => new Set((_teachers ?? []).map(t => t.employee_id)),
+    [_teachers]
+  );
+
   const loading = false;
 
   const ateEmployees = useMemo(
-    () => (allEmployees as any[]).filter(e => e.ate_status !== "none" && e.is_active),
-    [allEmployees]
+    () => (allEmployees as any[]).filter(e => e.ate_status !== "none" && e.is_active && !teacherEmpIds.has(e.id!)),
+    [allEmployees, teacherEmpIds]
   );
 
   const progressMap = useMemo(() => {
@@ -127,6 +138,50 @@ export default function ATE() {
       overdue:  statuses.filter(s => s === "overdue").length,
     };
   }, [ateEmployees, programs, progressMap]);
+
+  function exportMatrix() {
+    const fmtExpiry = (dateStr: string) => {
+      const d = new Date(dateStr);
+      return `${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
+    };
+
+    const cellValue = (status: Status, expiry?: string): string => {
+      if (status === "norecord")  return "";
+      if (status === "overdue")   return expiry ? `ÉCHU (${fmtExpiry(expiry)})` : "ÉCHU";
+      if (status === "expiring")  return expiry ? `! ${fmtExpiry(expiry)}` : "! —";
+      // certified
+      return expiry ? fmtExpiry(expiry) : "OK";
+    };
+
+    const headers = ["Technicien", ...programs.map(p => p.name)];
+    const dataRows = ateEmployees.map(emp => {
+      const row: string[] = [emp.name];
+      programs.forEach(prog => {
+        const p = progressMap.get(emp.id!)?.get(prog.id!);
+        row.push(cellValue(getStatus(p), p?.expiry_date ?? undefined));
+      });
+      return row;
+    });
+
+    const ws = XLSX.utils.aoa_to_sheet([headers, ...dataRows]);
+    ws["!cols"] = [{ wch: 30 }, ...programs.map(() => ({ wch: 14 }))];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Matrice ATE");
+
+    // Legend sheet
+    const legend = XLSX.utils.aoa_to_sheet([
+      ["Format", "Signification"],
+      ["MM/YYYY",        "Certifié — date d'expiration"],
+      ["! MM/YYYY",      "Expiration proche (< 6 mois)"],
+      ["ÉCHU (MM/YYYY)", "Échu — date d'expiration dépassée"],
+      ["(vide)",         "Aucun enregistrement"],
+    ]);
+    legend["!cols"] = [{ wch: 22 }, { wch: 38 }];
+    XLSX.utils.book_append_sheet(wb, legend, "Légende");
+
+    XLSX.writeFile(wb, `matrice_ate_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    toast.success(t("actions.exportMatrix"), { description: t("messages.exportMatrixDesc") });
+  }
 
   const filteredRows = useMemo(() => ateEmployees.filter(emp => {
     if (!emp.name.toLowerCase().includes(search.toLowerCase())) return false;
@@ -172,7 +227,7 @@ export default function ATE() {
         <div className="flex-1 overflow-hidden flex flex-col gap-8">
           
           {/* Intelligence & Actions Toolbar */}
-          <div className="flex-none flex items-center gap-4 py-3 bg-white/70 backdrop-blur-xl rounded-[28px] border border-[var(--border)] p-3 pr-5 shadow-2xl shadow-black/5">
+          <div className="flex-none flex items-center gap-4 py-3 bg-white/70 backdrop-blur-xl rounded-[28px] border border-[var(--border)] p-3 pr-5 shadow-2xl shadow-black/5 overflow-hidden">
             <div className="relative flex-1 group">
               <Search size={20} className="absolute left-5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] group-focus-within:text-[var(--accent-crimson)] transition-all duration-300" />
               <Input 
@@ -199,17 +254,12 @@ export default function ATE() {
 
             <div className="w-px h-8 bg-black/5 mx-1" />
 
-            <Button 
-              variant="ghost"
-              onClick={() => {/* Export Logic */}}
-              className="group flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all hover:bg-black/[0.02]"
+            <Button
+              variant="secondary"
+              leftIcon={<Download size={14} />}
+              onClick={exportMatrix}
             >
-              <div className="w-8 h-8 rounded-lg bg-black/5 flex items-center justify-center text-black/40 group-hover:text-[var(--accent-crimson)] group-hover:bg-[var(--accent-crimson)]/5 transition-all">
-                <Download size={14} />
-              </div>
-              <Text weight={700} className="text-[9px] font-mono uppercase tracking-[0.2em] text-black/40 group-hover:text-black transition-colors">
-                {t("actions.exportMatrix")}
-              </Text>
+              {t("actions.exportMatrix")}
             </Button>
           </div>
 
@@ -257,13 +307,19 @@ export default function ATE() {
                         return (
                           <td key={prog.id} className="p-0 text-center border-r border-black/[0.02]">
                             <button
-                              onClick={() => setSelected({ employeeName: emp.name, moduleName: prog.name, status, expiryDate: p?.expiry_date, hoursCount: p?.hours_count, requiredHours: prog.hours })}
-                              className="relative w-[90%] h-[24px] group/cell transition-all duration-300 hover:scale-[1.15] active:scale-95 flex items-center justify-center mx-auto rounded-md overflow-hidden border border-black/[0.03]"
+                              onClick={() => setSelected({ employeeName: emp.name, moduleName: prog.name, status, expiryDate: p?.expiry_date, hoursCount: p?.hours_count, requiredHours: prog.hours, progress: p, employeeId: emp.id!, programId: prog.id!, recurrenceMonths: prog.recurrence_months })}
+                              className="w-[90%] h-[24px] transition-all duration-200 hover:scale-[1.08] hover:brightness-110 active:scale-95 flex items-center justify-center mx-auto rounded-md"
                               title={`${emp.name} — ${prog.name}`}
+                              style={
+                                status === "norecord"
+                                  ? { background: "rgba(0,0,0,0.05)", border: "1px solid rgba(0,0,0,0.07)" }
+                                  : { background: cfg.color }
+                              }
                             >
-                              <div className="absolute inset-0 opacity-[0.25] transition-opacity group-hover/cell:opacity-[0.4]" style={{ backgroundColor: cfg.color }} />
-                              
-                              <Text weight={700} className="relative z-10 text-[8px] font-mono leading-none tracking-tighter" style={{ color: status === "norecord" ? "rgba(0,0,0,0.4)" : "#fff", textShadow: "0 1px 2px rgba(0,0,0,0.2)" }}>
+                              <Text weight={700} className="text-[8px] font-mono leading-none tracking-tighter" style={{
+                                color: status === "norecord" ? "rgba(0,0,0,0.22)" : "rgba(255,255,255,0.95)",
+                                textShadow: status !== "norecord" ? "0 1px 2px rgba(0,0,0,0.25)" : "none",
+                              }}>
                                 {dateLabel}
                               </Text>
                             </button>
@@ -276,26 +332,16 @@ export default function ATE() {
               </table>
 
               {filteredRows.length === 0 && (
-                <div className="py-40 text-center animate-in fade-in zoom-in-95 duration-700">
-                  <Stack gap={32}>
-                    <div className="relative inline-block mx-auto mb-4">
-                      <Activity size={84} className="text-[var(--accent-crimson)] opacity-5" />
-                      <div className="absolute inset-0 bg-[radial-gradient(circle,rgba(228,36,28,0.2)_0%,transparent_80%)] blur-3xl animate-pulse" />
-                    </div>
-                    <Heading level={2} italic className="opacity-80">{t("labels.noMatchesFound")}</Heading>
-                    <button 
-                      onClick={() => setSearch("")}
-                      className="mx-auto h-14 px-10 rounded-[20px] bg-black/5 hover:bg-black/10 text-[10px] font-black uppercase tracking-[0.2em] transition-all"
-                    >
-                      {t("actions.resetFilter")}
-                    </button>
-                  </Stack>
-                </div>
+                <EmptyState
+                  icon={Activity}
+                  title={t("labels.noMatchesFound")}
+                  action={{ label: t("actions.resetFilter"), onClick: () => setSearch("") }}
+                />
               )}
             </div>
 
             {/* Legend Overlay */}
-            <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-6 px-8 py-3 bg-white/80 backdrop-blur-2xl border border-black/10 rounded-full shadow-2xl z-[100]">
+            <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-6 px-8 py-3 bg-white/80 backdrop-blur-2xl border border-black/10 rounded-full shadow-2xl z-[100] overflow-hidden">
               {(Object.entries(STATUS_CFG) as [Status, typeof STATUS_CFG[Status]][]).map(([s, cfg]) => (
                 <div key={s} className="flex items-center gap-3">
                   <div className="w-2.5 h-2.5 rounded-full shadow-[0_0_8px_currentcolor]" style={{ color: cfg.color, backgroundColor: cfg.color }} />
@@ -330,11 +376,22 @@ type CellInfo = {
   expiryDate?: string;
   hoursCount?: number;
   requiredHours?: number;
+  // for editing
+  progress: ProgramProgress | undefined;
+  employeeId: number;
+  programId: number;
+  recurrenceMonths: number;
 };
 
 function DetailModal({ cell, onClose, STATUS_CFG }: { cell: CellInfo; onClose: () => void; STATUS_CFG: any }) {
   const { t, language } = useTranslation("ate");
+  const queryClient = useQueryClient();
   const cfg = STATUS_CFG[cell.status];
+
+  const [editingExpiry, setEditingExpiry] = useState(false);
+  const [expiryInput,   setExpiryInput]   = useState(cell.expiryDate ? cell.expiryDate.slice(0, 10) : "");
+  const [saving,        setSaving]        = useState(false);
+
   const expiry = cell.expiryDate
     ? new Date(cell.expiryDate).toLocaleDateString(language === "fr" ? "fr-FR" : "en-US", { day: "2-digit", month: "long", year: "numeric" })
     : null;
@@ -342,10 +399,38 @@ function DetailModal({ cell, onClose, STATUS_CFG }: { cell: CellInfo; onClose: (
     ? `${Math.round(cell.hoursCount / 60)}h / ${cell.requiredHours}h ${t("time.requis")}`
     : null;
 
+  const handleSaveExpiry = async () => {
+    if (!expiryInput) return;
+    setSaving(true);
+    try {
+      const newExpiry = new Date(expiryInput).toISOString();
+      if (cell.progress?.id) {
+        await api.programProgress.update(cell.progress.id, {
+          ...cell.progress,
+          is_current: true,
+          expiry_date: newExpiry,
+        });
+      } else {
+        await api.programProgress.create({
+          employee_id: cell.employeeId,
+          program_id:  cell.programId,
+          is_current:  true,
+          expiry_date: newExpiry,
+          hours_count: 0,
+        });
+      }
+      await queryClient.invalidateQueries({ queryKey: ["program-progress"] });
+      setEditingExpiry(false);
+      onClose();
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
     <div className="fixed inset-0 z-[3000] flex items-center justify-center p-8">
       <div onClick={onClose} className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
-      
+
       <Card
         theme="white"
         interactive={false}
@@ -369,8 +454,8 @@ function DetailModal({ cell, onClose, STATUS_CFG }: { cell: CellInfo; onClose: (
           </div>
 
           <div className="py-6 px-8 rounded-2xl bg-gray-50 border border-black/[0.03] mb-8">
-             <Text weight={700} className="text-[10px] uppercase tracking-widest mb-1 text-black/40">{t("labels.technicalSubject")}</Text>
-             <Heading level={4} className="text-black">{cell.moduleName}</Heading>
+            <Text weight={700} className="text-[10px] uppercase tracking-widest mb-1 text-black/40">{t("labels.technicalSubject")}</Text>
+            <Heading level={4} className="text-black">{cell.moduleName}</Heading>
           </div>
 
           <Stack gap={10}>
@@ -378,13 +463,47 @@ function DetailModal({ cell, onClose, STATUS_CFG }: { cell: CellInfo; onClose: (
               <Text variant="small" weight={700} className="text-black/40 uppercase tracking-widest">{t("labels.status")}</Text>
               <Badge variant={cell.status === "certified" ? "success" : cell.status === "overdue" ? "destructive" : "default"}>{cfg.label}</Badge>
             </div>
-            
-            {expiry && (
-              <div className="flex items-center justify-between p-5 rounded-xl border border-black/5">
-                <Text variant="small" weight={700} className="text-black/40 uppercase tracking-widest">{t("labels.expiration")}</Text>
-                <Text weight={700} className="text-sm text-black">{expiry}</Text>
-              </div>
-            )}
+
+            {/* Expiry row — view or edit */}
+            <div className="p-5 rounded-xl border border-black/5">
+              {editingExpiry ? (
+                <div className="flex flex-col gap-3">
+                  <Text variant="small" weight={700} className="text-black/40 uppercase tracking-widest">{t("labels.expiration")}</Text>
+                  <div className="flex items-center gap-3">
+                    <input
+                      type="date"
+                      value={expiryInput}
+                      onChange={e => setExpiryInput(e.target.value)}
+                      className="flex-1 h-10 px-3 rounded-lg border border-black/10 bg-white text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[var(--accent-crimson)]/20"
+                      autoFocus
+                    />
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      onClick={handleSaveExpiry}
+                      disabled={!expiryInput || saving}
+                      leftIcon={saving ? <Loader2 size={12} className="animate-spin" /> : <CheckCircle2 size={12} />}
+                    >
+                      {saving ? t("actions.processing") : t("actions.save")}
+                    </Button>
+                    <Button variant="ghost" size="sm" onClick={() => setEditingExpiry(false)}><X size={14} /></Button>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex items-center justify-between">
+                  <Text variant="small" weight={700} className="text-black/40 uppercase tracking-widest">{t("labels.expiration")}</Text>
+                  <div className="flex items-center gap-3">
+                    <Text weight={700} className="text-sm text-black">{expiry ?? "—"}</Text>
+                    <button
+                      onClick={() => setEditingExpiry(true)}
+                      className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[9px] font-mono font-bold uppercase tracking-wider text-black/30 border border-black/8 hover:border-[var(--accent-crimson)]/30 hover:text-[var(--accent-crimson)] transition-all"
+                    >
+                      <Calendar size={10} /> {t("actions.modify")}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
 
             {hours && (
               <div className="flex items-center justify-between p-5 rounded-xl border border-black/5">

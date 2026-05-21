@@ -162,6 +162,11 @@ function AppContent() {
         refetchInterval: autoRefresh ? 30_000 : false,
       },
     });
+    // setDefaultOptions only affects future queries — invalidate active ones so
+    // their observers refetch and pick up the new interval on completion.
+    if (autoRefresh) {
+      queryClient.invalidateQueries();
+    }
   }, [autoRefresh]);
 
   return (

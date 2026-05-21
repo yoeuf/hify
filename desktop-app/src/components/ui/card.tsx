@@ -26,11 +26,11 @@ export const CARD_DEFAULTS = {
 
 const CARD_STYLE = `
   .hify-stage{
-    display: block;
     isolation: isolate;
     min-height: 0;
     display: flex;
     flex-direction: column;
+    border-radius: var(--hify-radius, 22px);
   }
   .hify-card{
     position: relative;

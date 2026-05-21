@@ -155,6 +155,17 @@ type settingsTranslation = {
   sessionModeDesc: string;
   sessionEachLaunch: string;
   sessionOncePerDay: string;
+  adminAccount: string;
+  adminAccountDesc: string;
+  changePassword: string;
+  currentPassword: string;
+  newPassword: string;
+  confirmNewPassword: string;
+  passwordMismatch: string;
+  passwordChanged: string;
+  passwordChangedDesc: string;
+  currentPasswordWrong: string;
+  saving: string;
 };
 
 export const SETTINGS_EN: settingsTranslation = {
@@ -192,11 +203,11 @@ export const SETTINGS_EN: settingsTranslation = {
   dangerousZone: "Dangerous Zone",
   irreversibleAction: "Irreversible Action",
   resetDb: "Reset Database",
-  resetDbDesc: "Deletes **all data** — agents, trainings, sessions, departments, web users and configs. This action is **irreversible**.",
+  resetDbDesc: "Deletes **all operational data** — agents, trainings, sessions, departments, trainers and histories. Accounts, budget profiles and settings are preserved. This action is **irreversible**.",
   deleteAll: "Delete Everything",
   wipeConfirmTitle: "Reset Database",
-  wipeConfirmBody: "This operation will erase **all data** from the database:",
-  wipeDataList: "Agents, Directions, Trainings, ATE Sessions, Trainers, Budget Profiles, Histories, Web Users, Configs, Logs",
+  wipeConfirmBody: "This operation will erase **all operational data** from the database:",
+  wipeDataList: "Agents, Directions, Trainings, ATE Sessions, Trainers, Histories, Logs",
   wipeTypePhrase: "To confirm, type {phrase} below:",
   deletePermanently: "Delete permanently",
   cancel: "Cancel",
@@ -314,6 +325,17 @@ export const SETTINGS_EN: settingsTranslation = {
   sessionModeDesc: "How often the app requires a sign-in at launch.",
   sessionEachLaunch: "Each Launch",
   sessionOncePerDay: "Once per Day",
+  adminAccount: "Admin Account",
+  adminAccountDesc: "Change the administrator password used to access this desktop app.",
+  changePassword: "Change Password",
+  currentPassword: "Current Password",
+  newPassword: "New Password",
+  confirmNewPassword: "Confirm New Password",
+  passwordMismatch: "Passwords do not match",
+  passwordChanged: "Password changed",
+  passwordChangedDesc: "The administrator password has been updated.",
+  currentPasswordWrong: "Current password is incorrect",
+  saving: "Saving…",
 };
 
 export const SETTINGS_FR: settingsTranslation = {
@@ -351,11 +373,11 @@ export const SETTINGS_FR: settingsTranslation = {
   dangerousZone: "Zone dangereuse",
   irreversibleAction: "Action irréversible",
   resetDb: "Réinitialiser la base de données",
-  resetDbDesc: "Supprime **toutes les données** — agents, formations, sessions, directions, utilisateurs web et configurations. Cette action est **irréversible**.",
+  resetDbDesc: "Supprime **toutes les données opérationnelles** — agents, formations, sessions, directions, formateurs et historiques. Les comptes, profils budgétaires et paramètres sont conservés. Cette action est **irréversible**.",
   deleteAll: "Tout supprimer",
   wipeConfirmTitle: "Réinitialiser la base de données",
-  wipeConfirmBody: "Cette opération va effacer **l'intégralité des données** de la base :",
-  wipeDataList: "Agents, Directions, Formations, Sessions ATE, Formateurs, Profils budgétaires, Historiques, Utilisateurs web, Configurations, Journaux",
+  wipeConfirmBody: "Cette opération va effacer **toutes les données opérationnelles** de la base :",
+  wipeDataList: "Agents, Directions, Formations, Sessions ATE, Formateurs, Historiques, Journaux",
   wipeTypePhrase: "Pour confirmer, tapez {phrase} ci-dessous :",
   deletePermanently: "Tout supprimer définitivement",
   cancel: "Annuler",
@@ -473,4 +495,15 @@ export const SETTINGS_FR: settingsTranslation = {
   sessionModeDesc: "Fréquence de demande du mot de passe au démarrage.",
   sessionEachLaunch: "À chaque lancement",
   sessionOncePerDay: "Une fois par jour",
+  adminAccount: "Compte Administrateur",
+  adminAccountDesc: "Modifier le mot de passe administrateur utilisé pour accéder à cette application.",
+  changePassword: "Changer le mot de passe",
+  currentPassword: "Mot de passe actuel",
+  newPassword: "Nouveau mot de passe",
+  confirmNewPassword: "Confirmer le nouveau mot de passe",
+  passwordMismatch: "Les mots de passe ne correspondent pas",
+  passwordChanged: "Mot de passe modifié",
+  passwordChangedDesc: "Le mot de passe administrateur a été mis à jour.",
+  currentPasswordWrong: "Le mot de passe actuel est incorrect",
+  saving: "Enregistrement…",
 };

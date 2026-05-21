@@ -1,4 +1,4 @@
-import type { Training, TrainingAssignment, Year } from "@hify/shared";
+import type { Training, TrainingAssignment, Year, Employee, BudgetProfile } from "@hify/shared";
 import type { AssignmentStatus, Grade } from "@hify/shared";
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -126,6 +126,57 @@ export const SEG: Record<string, { gradient: string; glowColor: string; dotColor
   specific: { gradient: "linear-gradient(90deg,#7c3aed,#3b0764)", glowColor: "rgba(124,58,237,0.3)", dotColor: "#7c3aed" },
   neutral: { gradient: "linear-gradient(90deg,var(--accent-crimson),var(--primary-ink))", glowColor: "var(--primary-glow)", dotColor: "var(--accent-crimson)" },
 };
+
+// ─── Theoretical Cost ─────────────────────────────────────────────────────────
+
+export interface GradeCostRow { count: number; ratePerDay: number; total: number }
+
+export interface TheoreticalCost {
+  byGrade: Partial<Record<Grade, GradeCostRow>>;
+  total: number;
+}
+
+export function computeTheoreticalCost(
+  deptId: number,
+  deptData: DeptData,
+  durationDays: number,
+  employees: Employee[],
+  budgetProfiles: BudgetProfile[],
+): TheoreticalCost {
+  const profileMap = new Map(budgetProfiles.map(p => [p.id!, p]));
+  const deptEmps = employees.filter(e => e.department_id === deptId && e.is_active);
+
+  const gradeQuotas: Record<Grade, number> = {
+    cadre: parseInt(deptData.quota_cadre || "0", 10) || 0,
+    maitrise: parseInt(deptData.quota_maitrise || "0", 10) || 0,
+    execution: parseInt(deptData.quota_execution || "0", 10) || 0,
+  };
+
+  const byGrade: Partial<Record<Grade, GradeCostRow>> = {};
+  let perDiem = 0;
+
+  for (const grade of GRADES) {
+    const count = gradeQuotas[grade];
+    if (count <= 0) continue;
+
+    const gradeEmps = deptEmps.filter(e => e.grade === grade && e.budget_profile_id != null);
+    const avgRate = gradeEmps.length > 0
+      ? gradeEmps.reduce((sum, e) => {
+          const p = profileMap.get(e.budget_profile_id!);
+          if (!p) return sum;
+          const dailyMission = p.mission_per_night ? p.mission_fee * durationDays : p.mission_fee;
+          const dailyTransport = p.transport_per_night ? p.transport_fee * durationDays : p.transport_fee;
+          return sum + (dailyMission + dailyTransport) / durationDays;
+        }, 0) / gradeEmps.length
+      : 0;
+
+    const total = avgRate * durationDays * count;
+    byGrade[grade] = { count, ratePerDay: Math.round(avgRate), total: Math.round(total) };
+    perDiem += total;
+  }
+
+  return { byGrade, total: Math.round(perDiem) };
+}
 
 export function computeBarSegments(
   instances: Instance[],

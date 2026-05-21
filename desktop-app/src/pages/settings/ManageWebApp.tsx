@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import {
   Search, Building2, Trash2, Loader2, UserCheck, UserX,
   X, ShieldCheck, Lock, Eye, EyeOff, AlertCircle, ShieldAlert,
-  Copy, Check, Plus, ChevronLeft,
+  Copy, Check, Plus, ChevronLeft, KeyRound,
 } from "lucide-react";
 import { useTranslation } from "l_i18n";
 import { PageWrapper } from "../../components/layout/PageWrapper";
@@ -64,13 +64,14 @@ export default function ManageWebApp() {
   const currentUser  = useAuthStore(s => s.user);
   const { t } = useTranslation("settings");
 
-  const [search,          setSearch]          = useState("");
-  const [deleteTarget,    setDeleteTarget]    = useState<WebUser | null>(null);
-  const [isDeleting,      setIsDeleting]      = useState(false);
-  const [showCreate,      setShowCreate]      = useState(false);
-  const [adminVerified,   setAdminVerified]   = useState(false);
-  const [verifyReason,    setVerifyReason]    = useState<"reveal" | "delete">("reveal");
-  const [showVerifyModal, setShowVerifyModal] = useState(false);
+  const [search,              setSearch]              = useState("");
+  const [deleteTarget,        setDeleteTarget]        = useState<WebUser | null>(null);
+  const [isDeleting,          setIsDeleting]          = useState(false);
+  const [showCreate,          setShowCreate]          = useState(false);
+  const [adminVerified,       setAdminVerified]       = useState(false);
+  const [verifyReason,        setVerifyReason]        = useState<"reveal" | "delete">("reveal");
+  const [showVerifyModal,     setShowVerifyModal]     = useState(false);
+  const [showChangePassword,  setShowChangePassword]  = useState(false);
 
   const { data: users = [], isLoading } = useQuery({ queryKey: ["web-users"], queryFn: webUsersApi.list });
   const { data: departments = [] }      = useQuery({ queryKey: ["departments"], queryFn: api.departments.list });
@@ -81,14 +82,16 @@ export default function ManageWebApp() {
     return m;
   }, [departments]);
 
+  const managerUsers = useMemo(() => users.filter(u => u.username !== "admin"), [users]);
+
   const filteredUsers = useMemo(() => {
-    if (!search.trim()) return users;
+    if (!search.trim()) return managerUsers;
     const q = search.toLowerCase();
-    return users.filter(u =>
+    return managerUsers.filter(u =>
       u.username.toLowerCase().includes(q) ||
       (deptMap.get(u.department_id) || "").toLowerCase().includes(q)
     );
-  }, [users, search, deptMap]);
+  }, [managerUsers, search, deptMap]);
 
   const toggleMutation = useMutation({
     mutationFn: ({ id, is_active }: { id: number; is_active: boolean }) => webUsersApi.update(id, { is_active }),
@@ -111,8 +114,8 @@ export default function ManageWebApp() {
     if (!adminVerified) { setVerifyReason("delete"); setShowVerifyModal(true); }
   };
 
-  const activeCount   = users.filter(u => u.is_active).length;
-  const inactiveCount = users.length - activeCount;
+  const activeCount   = managerUsers.filter(u => u.is_active).length;
+  const inactiveCount = managerUsers.length - activeCount;
 
   return (
     <PageWrapper locked={true}>
@@ -140,12 +143,36 @@ export default function ManageWebApp() {
         <div className="flex-1 overflow-y-auto pr-4 custom-scrollbar">
           <Stack gap={24}>
 
+            {/* ── Admin Account ────────────────────────────────────────── */}
+            <Card variant="normal">
+              <Card.Content>
+                <div className="flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-4">
+                    <div className="w-10 h-10 rounded-full bg-[var(--primary-soft)] text-[var(--accent-crimson)] flex items-center justify-center flex-shrink-0">
+                      <KeyRound size={18} />
+                    </div>
+                    <Stack gap={2}>
+                      <Text weight={600}>{t("adminAccount")}</Text>
+                      <Text variant="muted" className="text-[12px]">{t("adminAccountDesc")}</Text>
+                    </Stack>
+                  </div>
+                  <Button
+                    variant="secondary"
+                    leftIcon={<KeyRound size={14} />}
+                    onClick={() => setShowChangePassword(true)}
+                  >
+                    {t("changePassword")}
+                  </Button>
+                </div>
+              </Card.Content>
+            </Card>
+
             {/* ── Stats ────────────────────────────────────────────────── */}
             <div className="grid grid-cols-3 gap-6">
               {[
-                { label: t("totalAccounts"),  value: users.length,  color: "text-[var(--text-main)]"  },
-                { label: t("active"),         value: activeCount,   color: "text-[var(--color-ok)]"   },
-                { label: t("inactive"),       value: inactiveCount, color: "text-[var(--text-muted)]" },
+                { label: t("totalAccounts"),  value: managerUsers.length, color: "text-[var(--text-main)]"  },
+                { label: t("active"),         value: activeCount,         color: "text-[var(--color-ok)]"   },
+                { label: t("inactive"),       value: inactiveCount,       color: "text-[var(--text-muted)]" },
               ].map(({ label, value, color }) => (
                 <Card key={label} variant="magic">
                   <Card.Content>
@@ -269,6 +296,14 @@ export default function ManageWebApp() {
           adminUsername={currentUser?.username || "admin"}
           onClose={() => { setShowVerifyModal(false); if (verifyReason === "delete") setDeleteTarget(null); }}
           onVerified={() => { setAdminVerified(true); setShowVerifyModal(false); }}
+        />
+      )}
+
+      {/* ── Change admin password modal ───────────────────────────────────── */}
+      {showChangePassword && (
+        <ChangeAdminPasswordModal
+          adminUsername={currentUser?.username || "admin"}
+          onClose={() => setShowChangePassword(false)}
         />
       )}
 
@@ -505,6 +540,168 @@ function VerifyAdminModal({ adminUsername, onClose, onVerified }: {
             </div>
           </Stack>
         </form>
+      </div>
+    </div>
+  );
+}
+
+// ─── ChangeAdminPasswordModal ─────────────────────────────────────────────────
+
+function ChangeAdminPasswordModal({ adminUsername, onClose }: {
+  adminUsername: string;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation("settings");
+  const [currentPwd,   setCurrentPwd]   = useState("");
+  const [newPwd,       setNewPwd]       = useState("");
+  const [confirmPwd,   setConfirmPwd]   = useState("");
+  const [showCurrent,  setShowCurrent]  = useState(false);
+  const [showNew,      setShowNew]      = useState(false);
+  const [loading,      setLoading]      = useState(false);
+  const [wrongCurrent, setWrongCurrent] = useState(false);
+  const [success,      setSuccess]      = useState(false);
+  const [error,        setError]        = useState("");
+
+  useEffect(() => {
+    const fn = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", fn);
+    return () => window.removeEventListener("keydown", fn);
+  }, [onClose]);
+
+  const mismatch = confirmPwd.length > 0 && newPwd !== confirmPwd;
+  const canSubmit = currentPwd.length > 0 && newPwd.length > 0 && newPwd === confirmPwd && !loading;
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!canSubmit) return;
+    setLoading(true);
+    setWrongCurrent(false);
+    setError("");
+    try {
+      const token = useAuthStore.getState().token;
+      const res = await fetch(`${BASE}/api/auth/change-password`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({ current_password: currentPwd, new_password: newPwd }),
+      });
+      if (res.status === 401) { setWrongCurrent(true); setCurrentPwd(""); }
+      else if (!res.ok) { setError(`Error ${res.status}`); }
+      else { setSuccess(true); }
+    } catch (err: any) {
+      setError(err.message || "Network error");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-5">
+      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative w-full max-w-[440px] bg-[var(--bg-card)] rounded-[var(--radius-main)] overflow-hidden border border-[var(--border)] shadow-2xl">
+
+        <div className="flex items-start justify-between p-7 pb-0">
+          <Stack gap={4}>
+            <span className="text-[10px] font-mono font-bold uppercase tracking-[0.14em] text-[var(--accent-crimson)]">
+              {t("adminAccount")}
+            </span>
+            <Heading level={3}>{t("changePassword")}</Heading>
+          </Stack>
+          <Button variant="ghost" size="icon" onClick={onClose}><X size={16} /></Button>
+        </div>
+
+        {success ? (
+          <div className="p-7 pt-5">
+            <Stack gap={16}>
+              <div className="flex flex-col items-center gap-4 py-4 text-center">
+                <div className="w-12 h-12 rounded-full bg-[var(--color-ok-soft)] text-[var(--color-ok)] flex items-center justify-center">
+                  <Check size={22} />
+                </div>
+                <Stack gap={4}>
+                  <Text weight={600}>{t("passwordChanged")}</Text>
+                  <Text variant="muted" className="text-[12px]">{t("passwordChangedDesc")}</Text>
+                </Stack>
+              </div>
+              <Button variant="primary" onClick={onClose} className="w-full">{t("close")}</Button>
+            </Stack>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} className="p-7 pt-5">
+            <Stack gap={16}>
+              <FormGroup
+                label={t("currentPassword")}
+                error={wrongCurrent ? t("currentPasswordWrong") : undefined}
+              >
+                <div className="relative">
+                  <Lock size={14} className={`absolute left-4 top-1/2 -translate-y-1/2 ${wrongCurrent ? "text-[var(--accent-crimson)]" : "text-[var(--text-muted)]"}`} />
+                  <Input
+                    type={showCurrent ? "text" : "password"}
+                    value={currentPwd}
+                    onChange={e => { setCurrentPwd(e.target.value); setWrongCurrent(false); }}
+                    placeholder={t("yourPassword")}
+                    isError={wrongCurrent}
+                    className="pl-10 pr-12"
+                    autoFocus
+                  />
+                  <button type="button" onClick={() => setShowCurrent(v => !v)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors">
+                    {showCurrent ? <EyeOff size={14} /> : <Eye size={14} />}
+                  </button>
+                </div>
+              </FormGroup>
+
+              <FormGroup label={t("newPassword")}>
+                <div className="relative">
+                  <Input
+                    type={showNew ? "text" : "password"}
+                    value={newPwd}
+                    onChange={e => setNewPwd(e.target.value)}
+                    placeholder={t("securePassword")}
+                    className="pr-12"
+                  />
+                  <button type="button" onClick={() => setShowNew(v => !v)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors">
+                    {showNew ? <EyeOff size={14} /> : <Eye size={14} />}
+                  </button>
+                </div>
+              </FormGroup>
+
+              <FormGroup
+                label={t("confirmNewPassword")}
+                error={mismatch ? t("passwordMismatch") : undefined}
+              >
+                <Input
+                  type="password"
+                  value={confirmPwd}
+                  onChange={e => setConfirmPwd(e.target.value)}
+                  placeholder={t("confirmNewPassword")}
+                  isError={mismatch}
+                />
+              </FormGroup>
+
+              {error && (
+                <div className="flex items-center gap-2 px-4 py-3 rounded-[var(--radius-md)] bg-[var(--primary-soft)] border border-[var(--accent-crimson)]/20">
+                  <AlertCircle size={14} className="text-[var(--accent-crimson)] flex-shrink-0" />
+                  <Text className="text-[var(--accent-crimson)] text-[12px]">{error}</Text>
+                </div>
+              )}
+
+              <div className="flex gap-3 pt-2">
+                <Button variant="secondary" onClick={onClose} disabled={loading} className="flex-1">
+                  {t("cancel")}
+                </Button>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  disabled={!canSubmit}
+                  leftIcon={loading ? <Loader2 size={14} className="animate-spin" /> : <KeyRound size={13} />}
+                  className="flex-[1.2]"
+                >
+                  {loading ? t("saving") : t("changePassword")}
+                </Button>
+              </div>
+            </Stack>
+          </form>
+        )}
       </div>
     </div>
   );

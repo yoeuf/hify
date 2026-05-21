@@ -22,6 +22,7 @@ import { Select } from "../../components/ui/Select";
 
 import { Card } from "../../components/ui/card";
 import { Row } from "../../components/ui/row";
+import { EmptyState } from "../../components/ui/EmptyState";
 
 import DeleteConfirmDialog from "../../components/ui/DeleteConfirmDialog";
 import PlusRotateButton from "../../components/ui/PlusRotateButton";
@@ -43,6 +44,8 @@ import { DetailPanel } from "./components/budget/DetailPanel";
 import { CreateModal } from "./components/budget/CreateModal";
 import ReallocationModal from "./ReallocationPage";
 // ─── Main Budget Component ───────────────────────────────────────────────────
+
+const CURRENT_YEAR = new Date().getFullYear();
 
 export default function Budget() {
   const { t } = useTranslation("finance");
@@ -73,6 +76,7 @@ export default function Budget() {
   const { data: employees = [], isLoading: lE } = useQuery({ queryKey: ["employees"], queryFn: api.employees.list });
   const { data: departments = [], isLoading: lD } = useQuery({ queryKey: ["departments"], queryFn: api.departments.list });
   const { data: years = [], isLoading: lY } = useQuery({ queryKey: ["years"], queryFn: api.years.list });
+  const { data: budgetProfiles = [] } = useQuery({ queryKey: ["budget-profiles"], queryFn: api.budgetProfiles.list });
 
   const trainingMap = useMemo(() => new Map(trainings.map(t => [t.id!, t])), [trainings]);
   const yearMap     = useMemo(() => new Map(years.map(y => [y.id!, y])), [years]);
@@ -89,15 +93,23 @@ export default function Budget() {
     map.forEach((asgns, key) => {
       const training = trainingMap.get(asgns[0].training_id), year = yearMap.get(asgns[0].year_id);
       if (!training || !year) return;
-      result.push({ 
-        key, training, year, assignments: asgns, 
-        totalBudget: asgns.reduce((s, a) => s + (a.budget_override ?? 0), 0), 
-        totalQuota: asgns.reduce((s, a) => s + qTotal(parseQuota(a.notes)), 0), 
-        totalAssigned: asgns.reduce((s, a) => s + histories.filter(h => h.assignment_id === a.id).length, 0) 
+      if (year.value !== CURRENT_YEAR) return;
+      result.push({
+        key, training, year, assignments: asgns,
+        totalBudget: asgns.reduce((s, a) => s + (a.budget_override ?? 0), 0),
+        totalQuota: asgns.reduce((s, a) => s + qTotal(parseQuota(a.notes)), 0),
+        totalAssigned: asgns.reduce((s, a) => s + histories.filter(h => h.assignment_id === a.id).length, 0)
       });
     });
     return result.sort((a, b) => b.year.value - a.year.value);
   }, [assignments, histories, trainingMap, yearMap]);
+
+  // Always derive the open panel's data from the live instances array so status
+  // changes reflect immediately after query invalidation without a page reload.
+  const liveSelectedInst = useMemo(
+    () => selectedInst ? (instances.find(i => i.key === selectedInst.key) ?? selectedInst) : null,
+    [instances, selectedInst]
+  );
 
   const filtered = useMemo(() => instances.filter(inst => {
     if (search && !inst.training.title.toLowerCase().includes(search.toLowerCase())) return false;
@@ -180,15 +192,37 @@ export default function Budget() {
   };
 
   const handleDeleteInstance = async () => {
-    if (!delInstance) return; setDeletingInst(true);
-    try { for (const a of delInstance.assignments) { if (a.id) await api.trainingAssignments.delete(a.id); } await qc.invalidateQueries({ queryKey: ["trainingAssignments"] }); await qc.invalidateQueries({ queryKey: ["trainingHistories"] }); setDelInstance(null); if (selectedInst?.key === delInstance.key) setSelectedInst(null); }
-    finally { setDeletingInst(false); }
+    if (!delInstance) return;
+    setDeletingInst(true);
+    try {
+      const assignIds = new Set(delInstance.assignments.map(a => a.id).filter(Boolean));
+      // FK: training_histories.assignment_id → training_assignments.id (no CASCADE) — delete children first
+      for (const h of histories.filter(h => assignIds.has(h.assignment_id))) {
+        if (h.id) await api.trainingHistories.delete(h.id);
+      }
+      for (const a of delInstance.assignments) {
+        if (a.id) await api.trainingAssignments.delete(a.id);
+      }
+      await qc.invalidateQueries({ queryKey: ["trainingAssignments"] });
+      await qc.invalidateQueries({ queryKey: ["trainingHistories"] });
+      setDelInstance(null);
+      if (selectedInst?.key === delInstance.key) setSelectedInst(null);
+    } finally { setDeletingInst(false); }
   };
 
   const handleDeleteAssign = async () => {
-    if (!delAssign?.id) return; setDeletingA(true);
-    try { await api.trainingAssignments.delete(delAssign.id); await qc.invalidateQueries({ queryKey: ["trainingAssignments"] }); await qc.invalidateQueries({ queryKey: ["trainingHistories"] }); setDelAssign(null); }
-    finally { setDeletingA(false); }
+    if (!delAssign?.id) return;
+    setDeletingA(true);
+    try {
+      // FK: same constraint — delete histories for this assignment before the assignment itself
+      for (const h of histories.filter(h => h.assignment_id === delAssign.id)) {
+        if (h.id) await api.trainingHistories.delete(h.id);
+      }
+      await api.trainingAssignments.delete(delAssign.id);
+      await qc.invalidateQueries({ queryKey: ["trainingAssignments"] });
+      await qc.invalidateQueries({ queryKey: ["trainingHistories"] });
+      setDelAssign(null);
+    } finally { setDeletingA(false); }
   };
 
   if (lT || lA || lH || lE || lD || lY) return (
@@ -254,7 +288,8 @@ export default function Budget() {
               )}
 
               {/* High-Energy Toolbar */}
-              <div className="flex items-center gap-4 py-3 sticky top-0 z-50 bg-white/70 backdrop-blur-xl rounded-[28px] border border-[var(--border)] p-3 pr-5 shadow-2xl shadow-black/5">
+              <div className="flex items-center gap-4 sticky top-0 z-50 p-3 pr-5 relative isolate">
+                <div className="absolute inset-0 -z-[1] bg-white/70 backdrop-blur-xl rounded-[28px] border border-[var(--border)] shadow-2xl shadow-black/5 overflow-hidden pointer-events-none" />
                 <div className="relative flex-1 group">
                   <Search size={20} className="absolute left-5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] group-focus-within:text-[var(--accent-crimson)] transition-all duration-300" />
                   <Input 
@@ -325,85 +360,75 @@ export default function Budget() {
               ))}
             </div>
 
-            {/* Empty State (Alive) */}
             {filtered.length === 0 && (
-              <div className="py-40 text-center animate-in fade-in zoom-in-95 duration-700">
-                <Stack gap={32}>
-                  <div className="relative inline-block mx-auto mb-4">
-                    <GraduationCap size={84} className="text-[var(--accent-crimson)] opacity-5" />
-                    <div className="absolute inset-0 bg-[radial-gradient(circle,var(--primary-soft)_0%,transparent_80%)] blur-3xl animate-pulse" />
-                  </div>
-                  <div>
-                    <Heading level={2} className="mb-4 text-[var(--text-main)]">
-                      {search || filterCategory !== "all" || filterType !== "all" || filterDepts.length > 0 ? t("messages.noRecords") : t("messages.emptyCanvas")}
-                    </Heading>
-                    <Text variant="muted" className="max-w-lg mx-auto opacity-60">
-                      {t("messages.adjustSearch")}
-                    </Text>
-                  </div>
-                  {!search && filterCategory === "all" && filterType === "all" && filterDepts.length === 0 && (
-                    <Button variant="primary" className="mx-auto h-14 px-10 shadow-2xl shadow-[var(--accent-crimson)]/30" onClick={() => setCreateOpen(true)}>
-                      {t("actions.initializeFirstInstance")}
-                    </Button>
-                  )}
-                </Stack>
-              </div>
+              <EmptyState
+                icon={GraduationCap}
+                title={search || filterCategory !== "all" || filterType !== "all" || filterDepts.length > 0 ? t("messages.noRecords") : t("messages.emptyCanvas")}
+                action={!search && filterCategory === "all" && filterType === "all" && filterDepts.length === 0
+                  ? { label: t("actions.initializeFirstInstance"), onClick: () => setCreateOpen(true) }
+                  : undefined}
+              />
             )}
           </Stack>
         </div>
 
         {/* Cinematic Detail Panel */}
-        {selectedInst && (
-          <DetailPanel 
-            instance={selectedInst} 
-            employees={employees} 
-            histories={histories} 
-            deptMap={deptMap as Map<number | undefined, Department>} 
-            onClose={() => setSelectedInst(null)} 
-            qc={qc} 
-            onDeleteInstance={() => { setDelInstance(selectedInst); setSelectedInst(null); }} 
-            onDeleteAssign={a => setDelAssign(a)} 
+        {liveSelectedInst && (
+          <DetailPanel
+            instance={liveSelectedInst}
+            employees={employees}
+            histories={histories}
+            allAssignments={assignments}
+            deptMap={deptMap as Map<number | undefined, Department>}
+            onClose={() => setSelectedInst(null)}
+            qc={qc}
+            onDeleteInstance={() => { setDelInstance(liveSelectedInst); setSelectedInst(null); }}
+            onDeleteAssign={a => setDelAssign(a)}
           />
         )}
 
         {/* Management Modals */}
         {createOpen && (
-          <CreateModal 
-            card={modalCard} 
-            onCardChange={setModalCard} 
-            trainingForm={trainingForm} 
-            setTrainingForm={setTrainingForm} 
-            assignmentForm={assignmentForm} 
-            setAssignmentForm={setAssignmentForm} 
-            trainings={trainings} 
-            departments={departments} 
-            years={years} 
-            savingT={savingT} 
-            savingA={savingA} 
-            onSaveTraining={handleCreateTraining} 
-            onSaveAssignment={handleCreateAssignment} 
-            onClose={() => { setCreateOpen(false); setTrainingForm(emptyTrainingForm()); setAssignmentForm(emptyAssignmentForm()); }} 
+          <CreateModal
+            card={modalCard}
+            onCardChange={setModalCard}
+            trainingForm={trainingForm}
+            setTrainingForm={setTrainingForm}
+            assignmentForm={assignmentForm}
+            setAssignmentForm={setAssignmentForm}
+            trainings={trainings}
+            departments={departments}
+            years={years}
+            employees={employees}
+            budgetProfiles={budgetProfiles}
+            savingT={savingT}
+            savingA={savingA}
+            onSaveTraining={handleCreateTraining}
+            onSaveAssignment={handleCreateAssignment}
+            onClose={() => { setCreateOpen(false); setTrainingForm(emptyTrainingForm()); setAssignmentForm(emptyAssignmentForm()); }}
           />
         )}
 
-        <DeleteConfirmDialog 
-          open={delInstance != null} 
-          onClose={() => setDelInstance(null)} 
-          onConfirm={handleDeleteInstance} 
-          loading={deletingInst} 
-          title={t("actions.archiveInstance")} 
-          confirmLabel={t("actions.purgeRecords")} 
-          description={t("messages.archiveWarning", { title: delInstance?.training.title })} 
+        <DeleteConfirmDialog
+          open={delInstance != null}
+          onClose={() => setDelInstance(null)}
+          onConfirm={handleDeleteInstance}
+          loading={deletingInst}
+          requirePassword={false}
+          title={t("actions.archiveInstance")}
+          confirmLabel={t("actions.purgeRecords")}
+          description={t("messages.archiveWarning", { title: delInstance?.training.title })}
         />
-        
-        <DeleteConfirmDialog 
-          open={delAssign != null} 
-          onClose={() => setDelAssign(null)} 
-          onConfirm={handleDeleteAssign} 
-          loading={deletingA} 
-          title={t("actions.removeDepartment")} 
-          confirmLabel={t("actions.remove")} 
-          description={t("messages.removeDeptWarning")} 
+
+        <DeleteConfirmDialog
+          open={delAssign != null}
+          onClose={() => setDelAssign(null)}
+          onConfirm={handleDeleteAssign}
+          loading={deletingA}
+          requirePassword={false}
+          title={t("actions.removeDepartment")}
+          confirmLabel={t("actions.remove")}
+          description={t("messages.removeDeptWarning")}
         />
 
       </Stack>

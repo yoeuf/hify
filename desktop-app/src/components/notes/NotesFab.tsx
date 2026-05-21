@@ -57,6 +57,7 @@ export function NotesFab() {
             ? "linear-gradient(135deg, var(--primary), var(--primary-dark))"
             : "rgba(255,255,255,0.85)",
           backdropFilter: "blur(12px)",
+          overflow: "hidden",
           border: `1px solid ${open ? "transparent" : T.border}`,
           boxShadow: open
             ? "0 8px 32px var(--primary-glow)"

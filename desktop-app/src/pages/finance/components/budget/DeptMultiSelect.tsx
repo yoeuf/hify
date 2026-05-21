@@ -48,7 +48,7 @@ export const DeptMultiSelect: React.FC<{ departments: Department[]; value: numbe
       <button 
         onClick={() => setOpen(o => !o)} 
         className={`
-          flex items-center gap-2 px-4 h-12 rounded-2xl border backdrop-blur-sm transition-all duration-200
+          flex items-center gap-2 px-4 h-12 rounded-2xl border backdrop-blur-sm transition-all duration-200 overflow-hidden
           ${value.length > 0 ? "border-[rgba(228,36,28,0.2)] bg-[rgba(228,36,28,0.04)] text-[var(--accent-crimson)]" : "border-[var(--border)] bg-white/60 text-[var(--text-muted)]"}
         `}
       >

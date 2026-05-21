@@ -18,6 +18,10 @@ import { api } from "../../lib/api";
 
 type Stage = "idle" | "preview" | "importing" | "done";
 
+function normalizeName(s: string): string {
+  return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+}
+
 interface ImportResult {
   employeesCreated: number;
   employeesUpdated: number;
@@ -90,22 +94,23 @@ const PersonnelImporter: React.FC<{ onComplete?: () => void; columnMapping?: Par
       let skipped = 0;
 
       const existingEmployees = await api.employees.list();
-      const existingMap = new Map(existingEmployees.map(e => [e.name.toLowerCase().trim(), e]));
+      const existingById  = new Map(existingEmployees.map(e => [e.id!, e]));
+      const existingByName = new Map(existingEmployees.map(e => [e.name.toLowerCase().trim(), e]));
 
       const departments = await api.departments.list();
       departments.sort((a, b) => (Number(a.id) || 0) - (Number(b.id) || 0));
       const deptNameMap = new Map(departments.map(d => [d.name.toLowerCase().trim(), d.id]));
       const deptIdSet = new Set(departments.map(d => Number(d.id)));
-      // 1-based index map: Excel ID 1 → first department, 2 → second, etc.
       const deptByIndex = new Map(departments.map((d, i) => [i + 1, Number(d.id)]));
 
       for (let i = 0; i < plan.rows.length; i++) {
         const row = plan.rows[i];
-        const key = row.name.toLowerCase().trim();
         setProgressLabel(t("importingLabel").replace("{name}", row.name));
 
         try {
-          const existing = existingMap.get(key);
+          // Match by ID first, then by name
+          const existing = (row.id ? existingById.get(row.id) : undefined)
+            ?? existingByName.get(row.name.toLowerCase().trim());
 
           let resolvedDeptId: number | undefined;
           if (row.department_id !== undefined && row.department_id !== null && String(row.department_id) !== "") {
@@ -114,32 +119,41 @@ const PersonnelImporter: React.FC<{ onComplete?: () => void; columnMapping?: Par
               resolvedDeptId = deptIdSet.has(numId) ? numId : deptByIndex.get(numId);
             }
           }
-
           if (!resolvedDeptId) {
-            const lookup = (String(row.department_id || "") || row.direction_raw || row.sub_department || "").toLowerCase().trim();
+            const lookup = (row.direction_raw || String(row.department_id || "")).toLowerCase().trim();
             if (lookup) {
               const match = deptNameMap.get(lookup);
-              if (match) resolvedDeptId = Number(match);
+              if (match) {
+                resolvedDeptId = Number(match);
+              } else {
+                // Department doesn't exist — create it and cache for subsequent rows
+                const created = await api.departments.create({ name: row.direction_raw || String(row.department_id) });
+                resolvedDeptId = Number(created.id);
+                deptNameMap.set(lookup, created.id);
+              }
             }
           }
 
           if (existing) {
-            // Update existing employee
             await api.employees.update(existing.id!, {
               ...existing,
-              speciality: row.speciality || existing.speciality,
+              name: row.name,
+              speciality: row.speciality ?? existing.speciality,
               grade: row.grade,
-              department_id: resolvedDeptId || existing.department_id,
-              sub_department: row.sub_department || existing.sub_department,
+              department_id: resolvedDeptId ?? existing.department_id,
+              sub_department: row.sub_department ?? existing.sub_department,
               ate_status: row.ate_status,
               is_active: row.is_active,
-              start_date: row.start_date || existing.start_date,
-              metadata: { ...existing.metadata, ...row.metadata },
+              start_date: row.start_date ?? existing.start_date,
+              metadata: {
+                ...existing.metadata,
+                ...row.metadata,
+              },
             });
             updated++;
           } else {
-            // Create new employee
             await api.employees.create({
+              ...(row.id ? { id: row.id } : {}),
               name: row.name,
               speciality: row.speciality,
               grade: row.grade,
@@ -149,7 +163,7 @@ const PersonnelImporter: React.FC<{ onComplete?: () => void; columnMapping?: Par
               is_active: row.is_active,
               start_date: row.start_date,
               metadata: row.metadata,
-            });
+            } as any);
             created++;
           }
         } catch (err) {
@@ -166,6 +180,7 @@ const PersonnelImporter: React.FC<{ onComplete?: () => void; columnMapping?: Par
       });
       setStage("done");
       await queryClient.invalidateQueries({ queryKey: ["employees"] });
+      await queryClient.invalidateQueries({ queryKey: ["departments"] });
       toast.success(t("importComplete"), { description: t("addedCount").replace("{count}", String(created)) + ", " + t("skippedCount").replace("{count}", String(skipped)) });
       onComplete?.();
     } catch (err) {
@@ -309,18 +324,20 @@ const PersonnelImporter: React.FC<{ onComplete?: () => void; columnMapping?: Par
               <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
                 <thead style={{ background: "rgba(0,0,0,0.02)", position: "sticky", top: 0 }}>
                   <tr>
+                    <th style={{ textAlign: "left", padding: 12, borderBottom: `1px solid ${T.border}`, color: T.muted, fontSize: 11 }}>{t("idField")}</th>
                     <th style={{ textAlign: "left", padding: 12, borderBottom: `1px solid ${T.border}` }}>{t("nameField")}</th>
                     <th style={{ textAlign: "left", padding: 12, borderBottom: `1px solid ${T.border}` }}>{t("gradeField")}</th>
-                    <th style={{ textAlign: "left", padding: 12, borderBottom: `1px solid ${T.border}` }}>{t("department")}</th>
+                    <th style={{ textAlign: "left", padding: 12, borderBottom: `1px solid ${T.border}` }}>{t("departmentIdField")}</th>
                     <th style={{ textAlign: "left", padding: 12, borderBottom: `1px solid ${T.border}` }}>{t("jobTitleField")}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {plan.rows.slice(0, 10).map((r, i) => (
                     <tr key={i} style={{ borderBottom: `1px solid ${T.border}` }}>
+                      <td style={{ padding: 12, color: T.muted, fontFamily: "monospace", fontSize: 12 }}>{r.id ?? "—"}</td>
                       <td style={{ padding: 12 }}>{r.name}</td>
                       <td style={{ padding: 12 }}><Badge variant="secondary">{r.grade}</Badge></td>
-                      <td style={{ padding: 12, color: T.muted }}>{r.department_id ?? r.sub_department ?? "—"}</td>
+                      <td style={{ padding: 12, color: T.muted }}>{r.department_id ?? r.direction_raw ?? r.sub_department ?? "—"}</td>
                       <td style={{ padding: 12, color: T.muted }}>{r.metadata?.job_title || "—"}</td>
                     </tr>
                   ))}

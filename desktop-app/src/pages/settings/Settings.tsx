@@ -1,4 +1,5 @@
 import React, { useState, useRef } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import {
   AlertTriangle, Trash2, Loader2, Check, X,
@@ -440,6 +441,7 @@ type WipePhase = "confirm" | "running" | "done" | "error";
 
 const WipeModal: React.FC<{ onClose: () => void; onDone: () => void }> = ({ onClose, onDone }) => {
   const { t } = useTranslation("settings");
+  const qc = useQueryClient();
   const [phase, setPhase]     = useState<WipePhase>("confirm");
   const [input, setInput]     = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -452,6 +454,7 @@ const WipeModal: React.FC<{ onClose: () => void; onDone: () => void }> = ({ onCl
     try {
       await apiFetch("/api/system/wipe", { method: "POST" });
       useNotesStore.setState({ notes: [] });
+      qc.clear();
       setPhase("done");
     } catch (e) {
       setErrorMsg(e instanceof Error ? e.message : t("error"));

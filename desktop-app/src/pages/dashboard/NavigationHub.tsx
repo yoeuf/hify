@@ -226,7 +226,7 @@ export default function NavigationHub() {
   > = {
     ate: [
       { label: t("home.ate"),  path: "/ate",            icon: LayoutGrid    },
-      { label: t("home.budget", "Budget"),    path: "/ate/budget",     icon: BarChart2     },
+      { label: t("home.budget", "Modules"),   path: "/ate/budget",     icon: BarChart2     },
       { label: t("home.teachers", "Teachers"),  path: "/ate/teachers",   icon: GraduationCap },
       { label: t("home.employees", "Employees"), path: "/ate/employees",  icon: Users         },
     ],

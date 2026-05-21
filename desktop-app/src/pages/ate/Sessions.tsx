@@ -15,11 +15,12 @@ import {
   Trash2,
   ChevronDown,
 } from "lucide-react";
+import * as XLSX from "xlsx";
 import { api } from "../../lib/api";
 import { PageWrapper } from "../../components/layout/PageWrapper";
 import { Stack } from "../../components/layout/Stack";
 import { Heading, Text } from "../../components/ui/Typography";
-import { Row } from "../../components/ui/row";
+import { EmptyState } from "../../components/ui/EmptyState";
 import { Input } from "../../components/ui/Input";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
@@ -31,6 +32,7 @@ import type { Session, RecurringProgram, Teacher, Employee } from "@hify/shared"
 // ─── Statics & Logic ─────────────────────────────────────────────────────────
 
 import { useTranslation } from "l_i18n";
+import { useToast } from "../../components/ui/toast-tsx";
 
 // ─── Statics & Logic ─────────────────────────────────────────────────────────
 
@@ -54,6 +56,7 @@ export default function ATESessions() {
   const { t, language } = useTranslation("ate");
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const toast = useToast();
 
   const [search, setSearch]           = useState("");
   const [programFilter, setProgramFilter] = useState<number | string>("ALL");
@@ -109,6 +112,28 @@ export default function ATESessions() {
     pending: sessions.filter(s => s.status === "scheduled").length
   };
 
+  function exportLedger() {
+    const headers = ["#", "Programme", "Formateur", "Date", "Durée (min)", "Statut"];
+    const rows = filtered.map(s => {
+      const prog = programMap.get(s.program_id);
+      const teacher = s.teacher_id ? teacherMap.get(s.teacher_id) : null;
+      return [
+        s.session_order,
+        prog?.name ?? "—",
+        teacher?.name ?? "—",
+        s.date ? new Date(s.date).toLocaleDateString("fr-DZ") : "—",
+        s.duration_minutes,
+        s.status,
+      ];
+    });
+    const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+    ws["!cols"] = [{ wch: 6 }, { wch: 36 }, { wch: 28 }, { wch: 14 }, { wch: 14 }, { wch: 14 }];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Grand Livre ATE");
+    XLSX.writeFile(wb, `grand_livre_ate_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    toast.success(t("actions.exportLedger"), { description: t("messages.exportLedgerDesc") });
+  }
+
   return (
     <PageWrapper locked={true}>
       <Stack gap={40} className="flex-1 overflow-hidden">
@@ -131,7 +156,8 @@ export default function ATESessions() {
         <div className="flex-1 overflow-hidden flex flex-col gap-8">
           
           {/* High-Energy Toolbar */}
-          <div className="flex items-center gap-4 py-3 sticky top-0 z-50 bg-white/70 backdrop-blur-xl rounded-[28px] border border-[var(--border)] p-3 pr-5 shadow-2xl shadow-black/5">
+          <div className="flex items-center gap-4 sticky top-0 z-50 p-3 pr-5 relative isolate">
+            <div className="absolute inset-0 -z-[1] bg-white/70 backdrop-blur-xl rounded-[28px] border border-[var(--border)] shadow-2xl shadow-black/5 overflow-hidden pointer-events-none" />
             <div className="relative flex-1 group">
               <Search size={20} className="absolute left-5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] group-focus-within:text-[var(--accent-crimson)] transition-all duration-300" />
               <Input 
@@ -163,12 +189,13 @@ export default function ATESessions() {
 
             <div className="w-px h-8 bg-black/5 mx-1" />
 
-            <button 
-              onClick={() => {/* Export */}}
-              className="h-11 px-6 rounded-xl text-[10px] font-black uppercase tracking-[0.1em] transition-all duration-300 flex items-center gap-3 bg-black/5 text-[var(--text-muted)] hover:bg-[var(--accent-crimson)]/5 hover:text-[var(--accent-crimson)]"
+            <Button
+              variant="secondary"
+              leftIcon={<Download size={14} />}
+              onClick={exportLedger}
             >
-              <Download size={16} /> {t("actions.exportLedger")}
-            </button>
+              {t("actions.exportLedger")}
+            </Button>
 
             <div className="w-px h-8 bg-black/5 mx-1" />
 
@@ -178,10 +205,7 @@ export default function ATESessions() {
           {/* Activity Ledger Grid */}
           <div className="flex-1 overflow-y-auto pr-2 custom-scrollbar pb-20">
             {filtered.length === 0 ? (
-              <div className="py-40 text-center animate-in fade-in zoom-in-95 duration-700">
-                <CalendarDays size={64} className="text-black/5 mx-auto mb-6" />
-                <Heading level={2} className="opacity-60 italic">{t("labels.noHistoricalEntries")}</Heading>
-              </div>
+              <EmptyState icon={CalendarDays} title={t("labels.noHistoricalEntries")} />
             ) : (
               <div className="flex flex-col gap-4">
                 {filtered.map((s, idx) => {
@@ -292,8 +316,11 @@ function SessionRow({ session: s, program: p, teacher: tch, onClick, STATUS_CFG 
   const { t, language } = useTranslation("ate");
   const cfg = STATUS_CFG[s.status] || STATUS_CFG.scheduled;
   return (
-    <Row height={100} onClick={onClick}>
-      <div className="flex items-center gap-8 px-10 h-full">
+    <div
+      onClick={onClick}
+      className="h-[100px] bg-white/70 rounded-2xl border border-black/5 cursor-pointer hover:border-black/10 hover:shadow-md transition-all duration-200 flex items-center"
+    >
+      <div className="flex items-center gap-8 px-10 w-full">
         <div className="flex flex-col items-center justify-center min-w-[70px] border-r border-black/[0.04] pr-8">
           <Text weight={700} className="text-lg font-mono leading-none">{new Date(s.date).toLocaleDateString(language === "fr" ? "fr-FR" : "en-US", { day: "2-digit", month: "short" })}</Text>
           <Text weight={700} className="text-[10px] opacity-55 uppercase mt-1">{new Date(s.date).getFullYear()}</Text>
@@ -333,7 +360,7 @@ function SessionRow({ session: s, program: p, teacher: tch, onClick, STATUS_CFG 
 
         <ChevronRight size={18} className="opacity-40 ml-4" />
       </div>
-    </Row>
+    </div>
   );
 }
 
@@ -369,6 +396,10 @@ function CreateModal({ programs, teachers, onClose, onSaved, STATUS_CFG }: { pro
   }, [programId, teacherPrograms, teachers]);
 
   const attendeeIds   = useMemo(() => new Set(attendees.map(a => a.employee_id)), [attendees]);
+
+  // All teacher employee IDs — excluded from the attendee list entirely
+  const teacherEmpIds = useMemo(() => new Set(teachers.map(t => t.employee_id)), [teachers]);
+
   const availableEmps = useMemo(() => {
     // Build a lookup: employee → expiry date for the selected program
     const expiryFor = new Map<number, string>();
@@ -381,7 +412,7 @@ function CreateModal({ programs, teachers, onClose, onSaved, STATUS_CFG }: { pro
     }
 
     return employees
-      .filter(e => e.ate_status === "active" && e.is_active && !attendeeIds.has(e.id!))
+      .filter(e => e.ate_status === "active" && e.is_active && !attendeeIds.has(e.id!) && !teacherEmpIds.has(e.id!))
       .sort((a, b) => {
         const ea = expiryFor.get(a.id!) ?? "";
         const eb = expiryFor.get(b.id!) ?? "";
