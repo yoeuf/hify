@@ -18,6 +18,8 @@ import { Input } from "../../components/ui/Input";
 import { Select } from "../../components/ui/Select";
 import { DateInput } from "../../components/ui/DateInput";
 import ReturnButton from "../../components/ui/ReturnButton";
+import DeleteConfirmDialog from "../../components/ui/DeleteConfirmDialog";
+import { useToast } from "../../components/ui/toast-tsx";
 import { useTranslation } from "l_i18n";
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
@@ -44,6 +46,7 @@ export default function SessionDetail() {
   const sessionId = Number(id);
 
   const [editOpen, setEditOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [searchAte, setSearchAte] = useState("");
   const [savingIds, setSavingIds] = useState<Set<number>>(new Set());
   const [isUploading, setIsUploading] = useState(false);
@@ -166,6 +169,12 @@ export default function SessionDetail() {
     });
     queryClient.invalidateQueries({ queryKey: ["session", sessionId] });
     queryClient.invalidateQueries({ queryKey: ["sessions"] });
+  }
+
+  async function handleDelete() {
+    await api.sessions.delete(sessionId);
+    queryClient.invalidateQueries({ queryKey: ["sessions"] });
+    navigate("/ate/sessions");
   }
 
   async function handleUploadProof(e: React.ChangeEvent<HTMLInputElement>) {
@@ -497,12 +506,30 @@ export default function SessionDetail() {
                     <span className="font-bold text-[12px] flex-1 text-left leading-tight">Mark as Done</span>
                   </button>
                 )}
+
+                <button
+                  onClick={() => setDeleteOpen(true)}
+                  className="flex items-center gap-4 w-full p-3 px-4 rounded-xl transition-all duration-200 hover:bg-[var(--danger)]/10 text-[var(--danger)] whitespace-nowrap mt-2"
+                >
+                  <div className="w-5 shrink-0 flex items-center justify-center">
+                    <Trash2 size={14} />
+                  </div>
+                  <span className="font-bold text-[12px] flex-1 text-left leading-tight">{t("actions.remove")}</span>
+                </button>
               </div>
             </Card>
           </div>
 
         </div>
       </Stack>
+
+      <DeleteConfirmDialog
+        open={deleteOpen}
+        onClose={() => setDeleteOpen(false)}
+        onConfirm={handleDelete}
+        title={t("messages.deleteSessionTitle")}
+        description={t("messages.deleteSessionDesc")}
+      />
 
       {/* ── Edit panel ──────────────────────────────────────────────────────── */}
       {editOpen && (
@@ -643,6 +670,8 @@ function EditPanel({ session, programs, teachers, onClose, onSaved }: {
   onSaved: () => void;
 }) {
   const { t } = useTranslation("ate");
+  const toast = useToast();
+  const { data: allSessions = [] } = useQuery({ queryKey: ["sessions"], queryFn: api.sessions.list });
   const [programId, setProgramId] = useState<string | number>(session.program_id);
   const [teacherId, setTeacherId] = useState<string | number>(session.teacher_id ?? "");
   const [date,      setDate]      = useState(session.date);
@@ -669,6 +698,24 @@ function EditPanel({ session, programs, teachers, onClose, onSaved }: {
   }
 
   async function save() {
+    const durationNum = Number(duration) || 60;
+    const MAX = 360;
+
+    if (durationNum > MAX) {
+      toast.error(t("errors.sessionTooLong"), { description: t("errors.sessionTooLongDesc") });
+      return;
+    }
+
+    if (teacherId) {
+      const sameDayOthers = allSessions.filter(s => s.teacher_id === Number(teacherId) && s.date === date && s.id !== session.id);
+      const alreadyMinutes = sameDayOthers.reduce((sum, s) => sum + s.duration_minutes, 0);
+      if (alreadyMinutes + durationNum > MAX) {
+        const remaining = MAX - alreadyMinutes;
+        toast.error(t("errors.teacherDailyLimit"), { description: t("errors.teacherDailyLimitDesc", { remaining: Math.floor(remaining / 60) + "h" + (remaining % 60 > 0 ? String(remaining % 60).padStart(2, "0") : "") }) });
+        return;
+      }
+    }
+
     setSaving(true);
     setError(null);
     try {
@@ -676,7 +723,7 @@ function EditPanel({ session, programs, teachers, onClose, onSaved }: {
         program_id:       Number(programId),
         teacher_id:       teacherId ? Number(teacherId) : undefined,
         date,
-        duration_minutes: Number(duration) || 60,
+        duration_minutes: durationNum,
         status:           status as "scheduled" | "completed" | "cancelled",
         session_order:    Number(order) || 1,
       });

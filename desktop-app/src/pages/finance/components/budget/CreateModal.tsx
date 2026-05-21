@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { GraduationCap, X, ChevronRight, ChevronLeft, TrendingDown, TrendingUp, Minus } from "lucide-react";
+import { GraduationCap, X, ChevronRight, ChevronLeft, TrendingDown, TrendingUp, Minus, Plus, Check } from "lucide-react";
 import type { Training, Department, Year, Employee, BudgetProfile } from "@hify/shared";
 
 import { Stack } from "../../../../components/layout/Stack";
@@ -36,12 +36,16 @@ export interface CreateModalProps {
   savingA: boolean;
   onSaveTraining: () => void;
   onSaveAssignment: () => void;
+  onAddYear: (value: number) => Promise<Year>;
   onClose: () => void;
 }
 
 export const CreateModal: React.FC<CreateModalProps> = (p) => {
   const { t } = useTranslation("finance");
   const [step, setStep] = useState(-1); // -1: Config, 0+: Per-Dept
+  const [addingYear, setAddingYear] = useState(false);
+  const [newYearValue, setNewYearValue] = useState("");
+  const [savingYear, setSavingYear] = useState(false);
 
   const selectedTraining = p.trainings.find(t => String(t.id) === p.assignmentForm.training_id);
   const isSpecific = selectedTraining?.category === "specific";
@@ -174,11 +178,60 @@ export const CreateModal: React.FC<CreateModalProps> = (p) => {
                           />
                         </FormGroup>
                         <FormGroup label={t("labels.targetFiscalYear")}>
-                          <Select 
-                            value={p.assignmentForm.year_id}
-                            onChange={val => p.setAssignmentForm(f => ({ ...f, year_id: val }))}
-                            options={p.years.map(y => ({ value: String(y.id), label: String(y.value) }))}
-                          />
+                          {addingYear ? (
+                            <div className="flex gap-2">
+                              <Input
+                                autoFocus
+                                type="number"
+                                value={newYearValue}
+                                onChange={e => setNewYearValue(e.target.value)}
+                                placeholder={String(new Date().getFullYear())}
+                                className="font-bold"
+                                onKeyDown={async e => {
+                                  if (e.key === "Enter") {
+                                    const v = parseInt(newYearValue, 10);
+                                    if (!v) return;
+                                    setSavingYear(true);
+                                    const created = await p.onAddYear(v);
+                                    p.setAssignmentForm(f => ({ ...f, year_id: String(created.id) }));
+                                    setAddingYear(false); setNewYearValue(""); setSavingYear(false);
+                                  }
+                                  if (e.key === "Escape") { setAddingYear(false); setNewYearValue(""); }
+                                }}
+                              />
+                              <Button
+                                variant="primary"
+                                className="shrink-0 px-3"
+                                disabled={!newYearValue || savingYear}
+                                isLoading={savingYear}
+                                onClick={async () => {
+                                  const v = parseInt(newYearValue, 10);
+                                  if (!v) return;
+                                  setSavingYear(true);
+                                  const created = await p.onAddYear(v);
+                                  p.setAssignmentForm(f => ({ ...f, year_id: String(created.id) }));
+                                  setAddingYear(false); setNewYearValue(""); setSavingYear(false);
+                                }}
+                              >
+                                <Check size={14} />
+                              </Button>
+                              <Button variant="ghost" className="shrink-0 px-3" onClick={() => { setAddingYear(false); setNewYearValue(""); }}>
+                                <X size={14} />
+                              </Button>
+                            </div>
+                          ) : (
+                            <div className="flex gap-2">
+                              <Select
+                                value={p.assignmentForm.year_id}
+                                onChange={val => p.setAssignmentForm(f => ({ ...f, year_id: val }))}
+                                options={p.years.map(y => ({ value: String(y.id), label: String(y.value) }))}
+                                className="flex-1"
+                              />
+                              <Button variant="ghost" className="shrink-0 px-3 border border-[var(--border)]" onClick={() => setAddingYear(true)} title={t("actions.addYear")}>
+                                <Plus size={14} />
+                              </Button>
+                            </div>
+                          )}
                         </FormGroup>
                       </div>
 
@@ -231,23 +284,8 @@ export const CreateModal: React.FC<CreateModalProps> = (p) => {
                         </div>
                       </FormGroup>
 
-                      {isSpecific && (
-                        <div className="flex items-center justify-between p-6 rounded-3xl bg-black/[0.02] border border-[var(--border)]">
-                          <Stack gap={4}>
-                            <Text variant="small" weight={800} className="uppercase tracking-widest">{t("labels.reallocated")}</Text>
-                            <Text variant="muted" size="xs">{t("messages.internalReserve")}</Text>
-                          </Stack>
-                          <button
-                            onClick={() => updateCurrentData({ is_reallocated: !currentData?.is_reallocated })}
-                            className={`w-14 h-8 rounded-full p-1.5 transition-all duration-500 flex items-center ${currentData?.is_reallocated ? "bg-[var(--accent-crimson)]" : "bg-black/10"}`}
-                          >
-                            <div className={`w-5 h-5 rounded-full bg-white shadow-md transition-transform duration-500 ${currentData?.is_reallocated ? "translate-x-6" : "translate-x-0"}`} />
-                          </button>
-                        </div>
-                      )}
+                      <>
 
-                      {!currentData?.is_reallocated && (
-                        <>
                           {/* Theoretical Cost Breakdown */}
                           <div className="rounded-3xl border border-[var(--border)] bg-black/[0.015] overflow-hidden">
                             <div className="px-6 py-4 border-b border-[var(--border)] bg-black/[0.02] flex items-center justify-between">
@@ -342,8 +380,7 @@ export const CreateModal: React.FC<CreateModalProps> = (p) => {
                               </div>
                             );
                           })()}
-                        </>
-                      )}
+                      </>
 
                       <FormGroup label={t("labels.internalNotes")}>
                         <textarea

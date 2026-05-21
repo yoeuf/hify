@@ -368,6 +368,8 @@ type AttendeeEntry = { employee_id: number; present: boolean };
 
 function CreateModal({ programs, teachers, onClose, onSaved, STATUS_CFG }: { programs: RecurringProgram[]; teachers: Teacher[]; onClose: () => void; onSaved: () => void; STATUS_CFG: any }) {
   const { t } = useTranslation("ate");
+  const toast = useToast();
+  const { data: allSessions = [] } = useQuery({ queryKey: ["sessions"], queryFn: api.sessions.list });
   const [programId, setProgramId] = useState<string | number>("");
   const [teacherId, setTeacherId] = useState<string | number>("");
   const [date,      setDate]      = useState(new Date().toISOString().slice(0, 10));
@@ -438,8 +440,9 @@ function CreateModal({ programs, teachers, onClose, onSaved, STATUS_CFG }: { pro
 
   const employeeMap = useMemo(() => new Map(employees.map(e => [e.id!, e])), [employees]);
 
-  const save = async () => {
-    if (!programId || !date) return;
+  const [lowAttendanceConfirm, setLowAttendanceConfirm] = useState(false);
+
+  const doSave = async () => {
     setSaving(true);
     try {
       const created = await api.sessions.create({
@@ -457,6 +460,34 @@ function CreateModal({ programs, teachers, onClose, onSaved, STATUS_CFG }: { pro
       }
       onSaved();
     } finally { setSaving(false); }
+  };
+
+  const handleSave = () => {
+    if (!programId || !date) return;
+    const durationNum = Number(duration);
+    const MAX = 360;
+
+    if (durationNum > MAX) {
+      toast.error(t("errors.sessionTooLong"), { description: t("errors.sessionTooLongDesc") });
+      return;
+    }
+
+    if (teacherId) {
+      const sameDayOthers = allSessions.filter(s => s.teacher_id === Number(teacherId) && s.date === date);
+      const alreadyMinutes = sameDayOthers.reduce((sum, s) => sum + s.duration_minutes, 0);
+      if (alreadyMinutes + durationNum > MAX) {
+        const remaining = MAX - alreadyMinutes;
+        toast.error(t("errors.teacherDailyLimit"), { description: t("errors.teacherDailyLimitDesc", { remaining: Math.floor(remaining / 60) + "h" + (remaining % 60 > 0 ? String(remaining % 60).padStart(2, "0") : "") }) });
+        return;
+      }
+    }
+
+    if (attendees.length < 6) {
+      setLowAttendanceConfirm(true);
+      return;
+    }
+
+    doSave();
   };
 
   return (
@@ -583,13 +614,33 @@ function CreateModal({ programs, teachers, onClose, onSaved, STATUS_CFG }: { pro
               )}
             </div>
 
-            <Button onClick={save} disabled={saving} variant="primary" className="w-full h-14 shadow-xl shadow-[var(--accent-crimson)]/20">
+            <Button onClick={handleSave} disabled={saving} variant="primary" className="w-full h-14 shadow-xl shadow-[var(--accent-crimson)]/20">
               {saving ? t("actions.processing") : t("actions.registerSession")}
             </Button>
 
           </Stack>
         </div>
       </Card>
+
+      {lowAttendanceConfirm && (
+        <div className="fixed inset-0 z-[5000] flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setLowAttendanceConfirm(false)} />
+          <div className="relative z-10 bg-white rounded-[28px] p-8 w-full max-w-[400px] shadow-2xl animate-in zoom-in-95 duration-200">
+            <Text weight={700} className="text-[10px] uppercase tracking-[0.2em] opacity-50 mb-3">{t("errors.lowAttendanceTitle")}</Text>
+            <p className="text-[15px] font-medium leading-relaxed text-[var(--text-main)] mb-8">
+              {t("errors.lowAttendanceConfirmDesc", { count: String(attendees.length) })}
+            </p>
+            <div className="flex gap-3">
+              <Button variant="ghost" className="flex-1 h-12" onClick={() => setLowAttendanceConfirm(false)}>
+                {t("actions.cancel")}
+              </Button>
+              <Button variant="primary" className="flex-[2] h-12" onClick={() => { setLowAttendanceConfirm(false); doSave(); }}>
+                {t("actions.registerSession")}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

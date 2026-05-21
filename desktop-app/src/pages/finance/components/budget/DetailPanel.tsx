@@ -298,7 +298,7 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({
                 key={selAssign.id}
                 assignment={inst.assignments.find(a => a.id === selAssign.id) ?? selAssign}
                 dept={deptMap.get(selAssign.department_id)}
-                employees={employees.filter(e => e.department_id === selAssign.department_id && e.is_active)}
+                employees={employees.filter(e => e.department_id === selAssign.department_id)}
                 histories={histories.filter(h => h.assignment_id === selAssign.id)}
                 certifiedEmpIds={certifiedEmpIds}
                 gradeFilter={empGradeFilter}

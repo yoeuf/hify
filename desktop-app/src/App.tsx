@@ -162,11 +162,13 @@ function AppContent() {
         refetchInterval: autoRefresh ? 30_000 : false,
       },
     });
-    // setDefaultOptions only affects future queries — invalidate active ones so
-    // their observers refetch and pick up the new interval on completion.
-    if (autoRefresh) {
-      queryClient.invalidateQueries();
-    }
+    if (!autoRefresh) return;
+    // Trigger an immediate refresh, then keep a manual interval so existing
+    // observers (whose timers don't update retroactively via setDefaultOptions)
+    // are also polled reliably.
+    queryClient.invalidateQueries();
+    const id = setInterval(() => queryClient.invalidateQueries(), 30_000);
+    return () => clearInterval(id);
   }, [autoRefresh]);
 
   return (

@@ -166,7 +166,29 @@ export const ATE_EN = {
     selectEmployee: "Select an employee...",
     noAtes: "No ATE technicians found.",
     exportMatrixDesc: "Matrix exported as an Excel file.",
-    exportLedgerDesc: "Ledger exported as an Excel file."
+    exportLedgerDesc: "Ledger exported as an Excel file.",
+    deleteSessionTitle: "Delete Session",
+    deleteSessionDesc: "This will permanently delete the session and all its attendance records. This action cannot be undone.",
+  },
+
+  // Errors
+  errors: {
+    sessionTooLong: "Session too long",
+    sessionTooLongDesc: "A single session cannot exceed 6 hours (360 min).",
+    teacherDailyLimit: "Daily limit exceeded",
+    teacherDailyLimitDesc: "This teacher already has sessions scheduled today. Only {remaining} remaining.",
+    lowAttendanceTitle: "Low attendance",
+    lowAttendanceConfirmDesc: "This session only has {count} attendee(s). The minimum recommended is 6. Are you sure you want to create it anyway?",
+  },
+
+  // Errors
+  errors: {
+    sessionTooLong: "Durée de session dépassée",
+    sessionTooLongDesc: "Une session ne peut pas dépasser 6 heures (360 min).",
+    teacherDailyLimit: "Limite journalière dépassée",
+    teacherDailyLimitDesc: "Ce formateur a déjà des sessions planifiées ce jour. Il ne reste que {remaining}.",
+    lowAttendanceTitle: "Présence insuffisante",
+    lowAttendanceConfirmDesc: "Cette session n'a que {count} participant(s). Le minimum recommandé est 6. Voulez-vous quand même la créer ?",
   },
 
   // Time
@@ -344,7 +366,9 @@ export const ATE_FR = {
     selectEmployee: "Sélectionner un agent...",
     noAtes: "Aucun technicien ATE trouvé.",
     exportMatrixDesc: "Matrice exportée en fichier Excel.",
-    exportLedgerDesc: "Registre exporté en fichier Excel."
+    exportLedgerDesc: "Registre exporté en fichier Excel.",
+    deleteSessionTitle: "Supprimer la session",
+    deleteSessionDesc: "Cette session et toutes ses présences seront définitivement supprimées. Cette action est irréversible.",
   },
 
   // Time

@@ -5,7 +5,7 @@ import * as XLSX from "xlsx";
  *  - lowercase
  *  - NFD decomposition → strip combining diacritics (é→e, î→i, etc.)
  *  - œ / Œ → oe
- *  - collapse whitespace
+ *  - underscores and spaces stripped entirely (C_O2 == CO2 == "C O 2")
  */
 export function normalizeStr(s: string): string {
   return String(s)
@@ -13,8 +13,7 @@ export function normalizeStr(s: string): string {
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")  // strip combining marks
     .toLowerCase()
-    .replace(/\s+/g, " ")
-    .trim();
+    .replace(/[_\s]+/g, "");          // underscores & spaces → nothing
 }
 
 export interface ParsedRow {
@@ -41,7 +40,8 @@ export function parseExcelFile(file: File): Promise<ParsedRow[]> {
 }
 
 function stripSousDirection(s: string): string {
-  return s.replace(/^sous[\s\-]+direction[\s\-]*/i, "").trim();
+  // Match any word after "sous" so typos like "Directoin" are still stripped
+  return s.replace(/^sous[\s\-]+\S+[\s\-]*/i, "").trim();
 }
 
 // Title-case a free-form direction name, keeping short number-suffixed tokens
@@ -373,7 +373,7 @@ export function parseFormationPlan(file: File, mapping: Partial<FormationMapping
           "lieu",
           "durée",
           "durée jrs",
-        ]);
+        ].map(normalizeStr));
 
         for (let r = range.s.r; r <= range.e.r; r++) {
           const rowNum = r + 1;
@@ -405,8 +405,7 @@ export function parseFormationPlan(file: File, mapping: Partial<FormationMapping
           // Data rows follow the template layout or mapping
           const title = cellText(`${getCol("title", "B")}${rowNum}`);
           if (!title) continue;
-          const normalized = title.toLowerCase().replace(/\s+/g, " ");
-          if (skipTitles.has(normalized)) continue;
+          if (skipTitles.has(normalizeStr(title))) continue;
           if (/^direction\b/i.test(title)) continue;
           if (/^budget\b/i.test(title)) continue;
           if (/nature\s*&\s*sp[ée]cialit[ée]/i.test(title)) continue;

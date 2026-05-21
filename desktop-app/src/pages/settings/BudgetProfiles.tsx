@@ -711,15 +711,17 @@ const ProfileDrawer: React.FC<{
                 label={t("setDefaultLabel")}
                 sub={t("setDefaultSub")}
                 checked={setAsDefault}
-                onChange={setSetAsDefault}
+                onChange={v => { setSetAsDefault(v); if (v) setRules([]); }}
               />
             </Stack>
 
-            <Stack gap={16}>
-              <SectionLabel>{t("assignToAgents")} {mode === "create" ? t("optional") : ""}</SectionLabel>
-              <Text variant="muted">{t("rulesCumulative")}</Text>
-              <RuleBuilder rules={rules} setRules={setRules} employees={employees} subDepartments={subDepartments} />
-            </Stack>
+            {!setAsDefault && (
+              <Stack gap={16}>
+                <SectionLabel>{t("assignToAgents")} {mode === "create" ? t("optional") : ""}</SectionLabel>
+                <Text variant="muted">{t("rulesCumulative")}</Text>
+                <RuleBuilder rules={rules} setRules={setRules} employees={employees} subDepartments={subDepartments} />
+              </Stack>
+            )}
 
             {error && (
               <div className="px-4 py-3 rounded-[var(--radius-md)] bg-[var(--primary-soft)] border border-[var(--accent-crimson)]/20">

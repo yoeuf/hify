@@ -98,17 +98,20 @@ const DepartmentDetailPanel: React.FC<DepartmentDetailPanelProps> = ({ id, onClo
       toast.success(t("departmentRemoved"), { description: t("departmentRemovedDesc") });
       onClose();
     },
-    onError: (err: any) => {
-      toast.error(t("cannotDelete"), {
-        description: err.message.includes("FOREIGN KEY")
-          ? t("cannotDeleteDesc")
-          : t("unexpectedError")
-      });
+    onError: () => {
+      toast.error(t("cannotDelete"), { description: t("cannotDeleteDesc") });
     }
   });
 
   const handleDelete = () => {
     setDeleteDialogOpen(false);
+    const numId = Number(id);
+    const hasEmployees = employees?.some(e => e.department_id === numId);
+    const hasAssignments = assignments?.some(a => a.department_id === numId);
+    if (hasEmployees || hasAssignments) {
+      toast.error(t("cannotDelete"), { description: t("cannotDeleteDesc") });
+      return;
+    }
     performDelete();
   };
 

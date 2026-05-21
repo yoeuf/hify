@@ -384,7 +384,7 @@ const EmployeeDetailPanel: React.FC<EmployeeDetailPanelProps> = ({ id: employeeI
                   <div style={{ fontSize: 11, fontWeight: 800, color: T.muted, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 16 }}>Informations personnelles</div>
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
                     {employee.metadata?.job_title && <InfoRow label="Poste" value={employee.metadata.job_title} />}
-                    {employee.sub_department && <InfoRow label="Département" value={employee.sub_department} />}
+                    {employee.sub_department && <InfoRow label="Sous-département" value={employee.sub_department} />}
                     {employee.start_date && <InfoRow label="Date d'entrée" value={new Date(employee.start_date).toLocaleDateString("fr-DZ")} />}
                     {employee.metadata?.birth_date && <InfoRow label="Date de naissance" value={new Date(employee.metadata.birth_date).toLocaleDateString("fr-DZ")} />}
                     {employee.metadata?.diploma && <InfoRow label="Diplôme" value={employee.metadata.diploma} />}

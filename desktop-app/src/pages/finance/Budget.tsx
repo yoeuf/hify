@@ -405,6 +405,11 @@ export default function Budget() {
             savingA={savingA}
             onSaveTraining={handleCreateTraining}
             onSaveAssignment={handleCreateAssignment}
+            onAddYear={async (value) => {
+              const created = await api.years.create({ value });
+              await qc.invalidateQueries({ queryKey: ["years"] });
+              return created;
+            }}
             onClose={() => { setCreateOpen(false); setTrainingForm(emptyTrainingForm()); setAssignmentForm(emptyAssignmentForm()); }}
           />
         )}
