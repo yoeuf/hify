@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const srcDir = '/home/soggyfries/Projects/hify/desktop-app/src/components';
+const srcDir = __dirname;
 const subdirs = ['ui', 'layout', 'importers', 'features'];
 
 subdirs.forEach(subdir => {

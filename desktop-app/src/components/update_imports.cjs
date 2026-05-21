@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const srcDir = '/home/soggyfries/Projects/hify/desktop-app/src';
+const srcDir = path.resolve(__dirname, '..');
 
 const mappings = {
   'BlankPage': 'ui',

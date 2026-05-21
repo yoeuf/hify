@@ -16,7 +16,7 @@ import type { Employee, Department, Grade, AteStatus } from "@hify/shared";
 import ReturnButton from "../ui/ReturnButton";
 import CheckDrawButton from "../ui/CheckDrawButton";
 import { useToast } from "../ui/toast-tsx";
-import { parseTeachersExcel, type TeacherMapping } from "../../utils/excel";
+import { parseTeachersExcel, normalizeStr, type TeacherMapping } from "../../utils/excel";
 import { api } from "../../lib/api";
 
 type Stage = "idle" | "review" | "importing" | "done";
@@ -61,14 +61,8 @@ const T = {
   warning: "#f59e0b",
 };
 
-function normalizeForMatch(s: string): string {
-  return s
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
+// Accent/case/ligature normalisation delegated to shared utility (normalizeStr)
+const normalizeForMatch = normalizeStr;
 
 function autoMatch(
   name: string,

@@ -1,5 +1,22 @@
 import * as XLSX from "xlsx";
 
+/**
+ * Canonical normalisation for all fuzzy matching:
+ *  - lowercase
+ *  - NFD decomposition → strip combining diacritics (é→e, î→i, etc.)
+ *  - œ / Œ → oe
+ *  - collapse whitespace
+ */
+export function normalizeStr(s: string): string {
+  return String(s)
+    .replace(/[\u0152\u0153]/g, "oe") // Œ / œ → oe
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")  // strip combining marks
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 export interface ParsedRow {
   [key: string]: unknown;
 }
@@ -71,23 +88,23 @@ export interface EmployeesPlan {
 }
 
 function parseEmployeeGrade(raw: unknown): "cadre" | "maitrise" | "execution" {
-  const s = String(raw ?? "").trim().toLowerCase();
+  const s = normalizeStr(String(raw ?? ""));
   if (s === "c" || s === "cadre") return "cadre";
-  if (s === "m" || s === "maitrise" || s === "maîtrise") return "maitrise";
-  if (s === "e" || s === "execution" || s === "exécution") return "execution";
+  if (s === "m" || s === "maitrise") return "maitrise";
+  if (s === "e" || s === "execution") return "execution";
   return "execution";
 }
 
 function parseYesNo(raw: unknown): boolean | null {
   if (raw === null || raw === undefined || raw === "") return null;
-  const s = String(raw).trim().toLowerCase();
+  const s = normalizeStr(String(raw));
   if (["yes", "y", "oui", "true", "1"].includes(s)) return true;
   if (["no", "n", "non", "false", "0"].includes(s)) return false;
   return null;
 }
 
 function parseAteStatus(raw: unknown): "none" | "active" | "inactive" {
-  const s = String(raw ?? "").trim().toLowerCase();
+  const s = normalizeStr(String(raw ?? ""));
   if (s === "active" || s === "actif") return "active";
   if (s === "inactive" || s === "inactif") return "inactive";
   if (["yes", "y", "oui", "true", "1"].includes(s)) return "active";
@@ -144,6 +161,21 @@ const DEFAULT_EMPLOYEE_MAPPING: EmployeeMapping = {
   diploma_date: "Date du Diplôme",
 };
 
+// Normalised key lookup — tries exact key first, then normalized match.
+// Usage: getField(row, m.name, "Nom", "Nom Complet") instead of r[m.name] ?? r["Nom"] ?? r["Nom Complet"]
+function getField(row: Record<string, unknown>, ...keys: string[]): unknown {
+  for (const k of keys) {
+    if (k in row) return row[k];
+  }
+  const rowKeys = Object.keys(row);
+  for (const k of keys) {
+    const kn = normalizeStr(k);
+    const hit = rowKeys.find(rk => normalizeStr(rk) === kn);
+    if (hit !== undefined) return row[hit];
+  }
+  return undefined;
+}
+
 // Parses a "Personnel" workbook (e.g. personnel_360_updated.xlsx)
 export function parseEmployeesExcel(file: File, mapping: Partial<EmployeeMapping> = {}): Promise<EmployeesPlan> {
   const m = { ...DEFAULT_EMPLOYEE_MAPPING, ...mapping };
@@ -160,24 +192,24 @@ export function parseEmployeesExcel(file: File, mapping: Partial<EmployeeMapping
         const rows: EmployeeRow[] = [];
 
         raw.forEach((r, i) => {
-          const nameRaw = r[m.name] ?? r["Nom"] ?? r["Nom Complet"] ?? r["Nom et Prénom"];
+          const nameRaw = getField(r, m.name, "Nom", "Nom Complet", "Nom et Prénom", "Nom et Prenom");
           if (!nameRaw) return;
 
           const errors: string[] = [];
           const name = String(nameRaw).trim();
 
-          const idRaw = r[m.id] ?? r["ID"] ?? r["Id"] ?? r["id"];
+          const idRaw = getField(r, m.id, "ID", "Id", "id");
           const id = idRaw !== undefined && idRaw !== null && String(idRaw).trim() !== ""
             ? Number(String(idRaw).trim())
             : undefined;
 
-          const specRaw = r[m.speciality] ?? r["Spécialité"] ?? r["Specialite"];
+          const specRaw = getField(r, m.speciality, "Spécialité", "Specialite", "Specialité", "Spécialite");
           const speciality = specRaw ? String(specRaw) : undefined;
           
-          const gradeRaw = r[m.grade] ?? r["Grade"] ?? r["Rang"];
+          const gradeRaw = getField(r, m.grade, "Grade", "Rang");
           const grade = parseEmployeeGrade(gradeRaw);
 
-          const deptRaw = r[m.department_id] ?? r["Département"] ?? r["Direction ID"] ?? r["ID Direction"];
+          const deptRaw = getField(r, m.department_id, "Département", "Departement", "Direction ID", "ID Direction");
           let department_id: number | undefined;
           let direction_raw: string | undefined;
           if (deptRaw) {
@@ -189,24 +221,24 @@ export function parseEmployeesExcel(file: File, mapping: Partial<EmployeeMapping
             }
           }
 
-          const ateRaw = r[m.ate_status] ?? r["Statut ATE"] ?? r["ATE"];
+          const ateRaw = getField(r, m.ate_status, "Statut ATE", "ATE");
           const ate_status = parseAteStatus(ateRaw);
 
-          const activeRaw = r[m.is_active] ?? r["is_active"] ?? r["Actif"];
+          const activeRaw = getField(r, m.is_active, "is_active", "Actif");
           const activeBool = parseYesNo(activeRaw);
           const is_active = activeBool ?? true;
 
-          const startRaw = r[m.start_date] ?? r["Date Entrée"] ?? r["Date d'Entrée"] ?? r["Date d'entree"];
+          const startRaw = getField(r, m.start_date, "Date Entrée", "Date d'Entrée", "Date d'entree", "Date Entree");
           const start_date = parseDateFlexible(startRaw);
 
-          const subDeptRaw = r[m.sub_department] ?? r["Sous-Département"] ?? r["ID Département"] ?? r["ID Departement"];
+          const subDeptRaw = getField(r, m.sub_department, "Sous-Département", "Sous-Departement", "ID Département", "ID Departement");
           const sub_department = subDeptRaw ? String(subDeptRaw) : undefined;
 
           const metadata = {
-            job_title: r[m.job_title] ? String(r[m.job_title]) : undefined,
-            birth_date: parseDateFlexible(r[m.birth_date]),
-            diploma: r[m.diploma] ? String(r[m.diploma]) : undefined,
-            diploma_date: parseDateFlexible(r[m.diploma_date]),
+            job_title: getField(r, m.job_title) ? String(getField(r, m.job_title)) : undefined,
+            birth_date: parseDateFlexible(getField(r, m.birth_date)),
+            diploma: getField(r, m.diploma) ? String(getField(r, m.diploma)) : undefined,
+            diploma_date: parseDateFlexible(getField(r, m.diploma_date)),
           };
 
           rows.push({
@@ -508,20 +540,23 @@ const DEFAULT_RECURRING_MAPPING: RecurringMapping = {
 };
 
 // Returns the value for the first key in `row` that fuzzy-matches any candidate.
-// Matching order: exact → case-insensitive exact → candidate contains key → key contains candidate.
+// Matching order: exact → normalised exact → normalised substring.
 function fuzzyGet(row: Record<string, unknown>, candidates: string[]): unknown {
   const keys = Object.keys(row);
   for (const c of candidates) {
     if (c in row) return row[c];
   }
   for (const c of candidates) {
-    const cl = c.toLowerCase();
-    const hit = keys.find(k => k.toLowerCase() === cl);
+    const cn = normalizeStr(c);
+    const hit = keys.find(k => normalizeStr(k) === cn);
     if (hit) return row[hit];
   }
   for (const c of candidates) {
-    const cl = c.toLowerCase();
-    const hit = keys.find(k => cl.includes(k.toLowerCase()) || k.toLowerCase().includes(cl));
+    const cn = normalizeStr(c);
+    const hit = keys.find(k => {
+      const kn = normalizeStr(k);
+      return cn.includes(kn) || kn.includes(cn);
+    });
     if (hit) return row[hit];
   }
   return undefined;

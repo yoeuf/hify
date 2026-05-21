@@ -15,6 +15,7 @@ import CheckDrawButton from "../ui/CheckDrawButton";
 import { useToast } from "../ui/toast-tsx";
 import {
   parseRecurringProgramsExcel,
+  normalizeStr,
   type RecurringProgramsPlan,
   type RecurringMapping,
 } from "../../utils/excel";
@@ -100,12 +101,12 @@ const RecurringProgramsImporter: React.FC<{
 
       const existingPrograms = await api.recurringPrograms.list();
       const existingMap = new Map(
-        existingPrograms.map((p) => [p.name.toLowerCase().trim(), p])
+        existingPrograms.map((p) => [normalizeStr(p.name), p])
       );
 
       for (let i = 0; i < plan.rows.length; i++) {
         const row = plan.rows[i];
-        const key = row.name.toLowerCase().trim();
+        const key = normalizeStr(row.name);
         setProgressLabel(t("importingLabel").replace("{name}", row.name));
 
         try {

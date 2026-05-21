@@ -3,8 +3,11 @@ use bcrypt::{hash, DEFAULT_COST};
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
-    let database_url = "sqlite:/home/soggyfries/Projects/hify/desktop-app/src-tauri/hify.db";
-    let pool = SqlitePoolOptions::new().connect(database_url).await?;
+    let database_url = std::env::args().nth(1).unwrap_or_else(|| {
+        std::env::var("DATABASE_URL")
+            .unwrap_or_else(|_| "sqlite:../desktop-app/src-tauri/hify.db".to_string())
+    });
+    let pool = SqlitePoolOptions::new().connect(&database_url).await?;
 
     println!("Ensuring department 1 exists...");
     sqlx::query("INSERT OR IGNORE INTO departments (id, name) VALUES (1, 'Direction Générale')")

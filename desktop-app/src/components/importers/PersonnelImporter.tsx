@@ -13,14 +13,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import ReturnButton from "../ui/ReturnButton";
 import CheckDrawButton from "../ui/CheckDrawButton";
 import { useToast } from "../ui/toast-tsx";
-import { parseEmployeesExcel, type EmployeesPlan, type EmployeeMapping } from "../../utils/excel";
+import { parseEmployeesExcel, normalizeStr, type EmployeesPlan, type EmployeeMapping } from "../../utils/excel";
 import { api } from "../../lib/api";
 
 type Stage = "idle" | "preview" | "importing" | "done";
 
-function normalizeName(s: string): string {
-  return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
-}
 
 interface ImportResult {
   employeesCreated: number;
@@ -95,11 +92,11 @@ const PersonnelImporter: React.FC<{ onComplete?: () => void; columnMapping?: Par
 
       const existingEmployees = await api.employees.list();
       const existingById  = new Map(existingEmployees.map(e => [e.id!, e]));
-      const existingByName = new Map(existingEmployees.map(e => [e.name.toLowerCase().trim(), e]));
+      const existingByName = new Map(existingEmployees.map(e => [normalizeStr(e.name), e]));
 
       const departments = await api.departments.list();
       departments.sort((a, b) => (Number(a.id) || 0) - (Number(b.id) || 0));
-      const deptNameMap = new Map(departments.map(d => [d.name.toLowerCase().trim(), d.id]));
+      const deptNameMap = new Map(departments.map(d => [normalizeStr(d.name), d.id]));
       const deptIdSet = new Set(departments.map(d => Number(d.id)));
       const deptByIndex = new Map(departments.map((d, i) => [i + 1, Number(d.id)]));
 
@@ -110,7 +107,7 @@ const PersonnelImporter: React.FC<{ onComplete?: () => void; columnMapping?: Par
         try {
           // Match by ID first, then by name
           const existing = (row.id ? existingById.get(row.id) : undefined)
-            ?? existingByName.get(row.name.toLowerCase().trim());
+            ?? existingByName.get(normalizeStr(row.name));
 
           let resolvedDeptId: number | undefined;
           if (row.department_id !== undefined && row.department_id !== null && String(row.department_id) !== "") {
@@ -120,7 +117,7 @@ const PersonnelImporter: React.FC<{ onComplete?: () => void; columnMapping?: Par
             }
           }
           if (!resolvedDeptId) {
-            const lookup = (row.direction_raw || String(row.department_id || "")).toLowerCase().trim();
+            const lookup = normalizeStr(row.direction_raw || String(row.department_id || ""));
             if (lookup) {
               const match = deptNameMap.get(lookup);
               if (match) {

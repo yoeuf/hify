@@ -10,7 +10,7 @@ import { useTranslation } from "l_i18n";
 import { PlaneFlybyButton } from "../ui/CollectionButtons";
 import CheckDrawButton from "../ui/CheckDrawButton";
 import ReturnButton from "../ui/ReturnButton";
-import { parseFormationPlan, type PlanFormation, type FormationMapping } from "../../utils/excel";
+import { parseFormationPlan, normalizeStr, type PlanFormation, type FormationMapping } from "../../utils/excel";
 import { api } from "../../lib/api";
 
 type Stage = "idle" | "queue" | "importing" | "done";
@@ -237,7 +237,7 @@ const FormationPlanImporter: React.FC<{ onComplete?: () => void; columnMapping?:
 
     onProgress(0, t("department") + "…");
     const existingDepts = await api.departments.list();
-    let department = existingDepts.find(d => d.name.toLowerCase().trim() === plan.departmentName!.toLowerCase().trim());
+    let department = existingDepts.find(d => normalizeStr(d.name) === normalizeStr(plan.departmentName!));
     const departmentCreated = !department;
     if (!department) department = await api.departments.create({ name: plan.departmentName! });
     onProgress(10, t("budget") + "…");
@@ -249,14 +249,14 @@ const FormationPlanImporter: React.FC<{ onComplete?: () => void; columnMapping?:
     onProgress(20, t("formationPlan") + "…");
 
     const existingTrainings = await api.trainings.list();
-    const trainingIndex = new Map(existingTrainings.map(t => [t.title.toLowerCase().trim(), t]));
+    const trainingIndex = new Map(existingTrainings.map(t => [normalizeStr(t.title), t]));
     const existingAssignments = await api.trainingAssignments.list();
 
     let trainingsCreated = 0, trainingsReused = 0, assignmentsCreated = 0, assignmentsSkipped = 0;
 
     for (let i = 0; i < plan.formations.length; i++) {
       const f = plan.formations[i];
-      const key = f.title.toLowerCase().trim();
+      const key = normalizeStr(f.title);
       try {
         let training = trainingIndex.get(key);
         if (!training) {
