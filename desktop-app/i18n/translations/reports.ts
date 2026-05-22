@@ -19,6 +19,7 @@ export const REPORTS_EN = {
   },
 
   labels: {
+    type: "Type",
     stageFees: "Stage Fees",
     missionFees: "Mission Fees",
     accommodationFees: "Accommodation & Rest.",
@@ -108,6 +109,7 @@ export const REPORTS_FR = {
   },
 
   labels: {
+    type: "Type",
     stageFees: "Frais de stage",
     missionFees: "Frais de mission",
     accommodationFees: "Hébergement & rest.",

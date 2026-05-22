@@ -75,6 +75,29 @@ type DashboardTranslation = {
   gradeExecutive: string;
   gradeSupervisor: string;
   gradeWorker: string;
+
+  // PastYearSections
+  reallocationThisYear: string;
+  participantResults: string;
+  noResultsThisYear: string;
+  outcomeCompleted: string;
+  outcomeAbsent: string;
+  outcomePartial: string;
+  topTrainings: string;
+  participantSingular: string;
+  participantPlural: string;
+  deptPerformanceTitle: string;
+  deptPerformanceSubtitle: string;
+  budgetRecapTitle: string;
+  budgetRecapSubtitle: string;
+  budgetPlanned: string;
+  budgetRealized: string;
+  utilizationRate: string;
+  noRealizedBudget: string;
+  breakdown: string;
+  directTrainings: string;
+  reallocationsReceived: string;
+  circleDone: string;
 };
 
 export const DASHBOARD_EN: DashboardTranslation = {
@@ -140,6 +163,28 @@ export const DASHBOARD_EN: DashboardTranslation = {
   gradeExecutive: "Executive",
   gradeSupervisor: "Supervisor",
   gradeWorker: "Worker",
+
+  reallocationThisYear: "{count} reallocation(s) this year",
+  participantResults: "Participant results · {count} records",
+  noResultsThisYear: "No results recorded for this year",
+  outcomeCompleted: "Completed",
+  outcomeAbsent: "Absent",
+  outcomePartial: "Partial",
+  topTrainings: "Most attended trainings",
+  participantSingular: "participant",
+  participantPlural: "participants",
+  deptPerformanceTitle: "Department performance",
+  deptPerformanceSubtitle: "Departments ranked by completion rate",
+  budgetRecapTitle: "Budget summary",
+  budgetRecapSubtitle: "Allocated and realized budget for the year",
+  budgetPlanned: "Planned budget",
+  budgetRealized: "Realized budget",
+  utilizationRate: "Utilization rate",
+  noRealizedBudget: "No realized budget recorded",
+  breakdown: "Breakdown",
+  directTrainings: "Direct trainings",
+  reallocationsReceived: "Reallocations received",
+  circleDone: "done",
 };
 
 export const DASHBOARD_FR: DashboardTranslation = {
@@ -205,4 +250,26 @@ export const DASHBOARD_FR: DashboardTranslation = {
   gradeExecutive: "Cadre",
   gradeSupervisor: "Maîtrise",
   gradeWorker: "Exécution",
+
+  reallocationThisYear: "{count} réaffectation(s) cette année",
+  participantResults: "Résultats des participants · {count} enregistrements",
+  noResultsThisYear: "Aucun résultat enregistré pour cette année",
+  outcomeCompleted: "Complétés",
+  outcomeAbsent: "Absents",
+  outcomePartial: "Partiels",
+  topTrainings: "Formations les plus suivies",
+  participantSingular: "participant",
+  participantPlural: "participants",
+  deptPerformanceTitle: "Performance par direction",
+  deptPerformanceSubtitle: "Classement des directions par taux de réalisation",
+  budgetRecapTitle: "Récapitulatif budgétaire",
+  budgetRecapSubtitle: "Budget alloué et réalisé pour l'année",
+  budgetPlanned: "Budget planifié",
+  budgetRealized: "Budget réalisé",
+  utilizationRate: "Taux d'utilisation",
+  noRealizedBudget: "Aucun budget réalisé enregistré",
+  breakdown: "Répartition",
+  directTrainings: "Formations directes",
+  reallocationsReceived: "Réaffectations reçues",
+  circleDone: "done",
 };

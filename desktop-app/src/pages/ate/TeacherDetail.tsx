@@ -160,7 +160,7 @@ export default function TeacherProfile() {
                 <StatTile
                   icon={<UserCheck size={14} />}
                   label={t("stats.status")}
-                  value={teacher.is_active ? t("status.active") : t("status.inactive")}
+                  value={teacher.is_active ? t("status.active") : t("status.inactive")} 
                   accent={teacher.is_active ? "var(--success)" : undefined}
                 />
               </div>
@@ -489,7 +489,7 @@ function AddModuleForm({ programs, teacherId, assignedProgramIds, onDone, onCanc
           <Text variant="small" weight={700} className="opacity-50 tracking-[0.15em]">{t("actions.assign")}</Text>
           {selected.size > 0 && (
             <Text variant="small" weight={700} className="text-[var(--accent-crimson)]">
-              {selected.size} sélectionné{selected.size > 1 ? "s" : ""}
+              {t("labels.selectedCount", { count: selected.size })}
             </Text>
           )}
         </div>
@@ -627,11 +627,11 @@ function EditPanel({ teacher, onClose, onSaved }: {
             </FormGroup>
 
             <FormGroup label={t("labels.email")}>
-              <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="exemple@mail.com" />
+              <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t("labels.emailExample")} />
             </FormGroup>
 
             <FormGroup label={t("labels.phone")}>
-              <Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+213 …" />
+              <Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={t("labels.phoneExample")} />
             </FormGroup>
 
             <div className="grid grid-cols-2 gap-3">

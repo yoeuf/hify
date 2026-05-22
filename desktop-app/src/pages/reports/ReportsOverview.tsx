@@ -515,7 +515,7 @@ const ReportsPage: React.FC = () => {
                         />
                       </FormGroup>
 
-                      <FormGroup label="Type">
+                      <FormGroup label={t("labels.type")}>
                         <div className="flex gap-2 h-[var(--h-unit)] items-center">
                           {(["all", "specific", "common"] as CategoryFilter[]).map((c) => (
                             <button

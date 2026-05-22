@@ -249,7 +249,7 @@ export const CreateModal: React.FC<CreateModalProps> = (p) => {
                             type="number"
                             value={p.assignmentForm.duration_days}
                             onChange={e => p.setAssignmentForm(f => ({ ...f, duration_days: e.target.value }))}
-                            placeholder="e.g. 5"
+                            placeholder={t("labels.durationExample")}
                             className="pr-16 font-bold"
                           />
                           <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-black uppercase opacity-40">{t("labels.days_plural")}</span>
@@ -323,7 +323,7 @@ export const CreateModal: React.FC<CreateModalProps> = (p) => {
                               {/* Total */}
                               {theoCost && Object.keys(theoCost.byGrade).length > 0 && (
                                 <div className="pt-2 border-t border-[var(--border)] flex justify-between">
-                                  <Text variant="small" weight={800} className="uppercase tracking-wider">Total théorique</Text>
+                                  <Text variant="small" weight={800} className="uppercase tracking-wider">{t("labels.theoreticalTotal")}</Text>
                                   <Text weight={800} className="font-mono text-[var(--accent-crimson)]">{fmt(theoCost.total)} DA</Text>
                                 </div>
                               )}
@@ -353,6 +353,23 @@ export const CreateModal: React.FC<CreateModalProps> = (p) => {
                                 </div>
                               ))}
                             </div>
+                            {(() => {
+                              const notifiedTotal =
+                                (parseFloat(currentData?.realized_frais_mission || "0") || 0) +
+                                (parseFloat(currentData?.realized_frais_hebt_rest || "0") || 0) +
+                                (parseFloat(currentData?.realized_frais_formation || "0") || 0);
+                              if (notifiedTotal <= 0) return null;
+                              return (
+                                <div className="mt-4 pt-4 border-t border-[var(--border)] flex items-center justify-between">
+                                  <Text variant="small" weight={800} className="uppercase tracking-wider opacity-70">
+                                    {t("labels.totalBudget")}
+                                  </Text>
+                                  <Text weight={800} className="font-mono text-lg text-[var(--accent-crimson)]">
+                                    {fmt(notifiedTotal)} {t("labels.da")}
+                                  </Text>
+                                </div>
+                              );
+                            })()}
                           </FormGroup>
 
                           {/* Delta */}
@@ -371,7 +388,7 @@ export const CreateModal: React.FC<CreateModalProps> = (p) => {
                                 <div className="flex items-center gap-3">
                                   <Icon size={18} style={{ color }} strokeWidth={2.5} />
                                   <Text variant="small" weight={700} style={{ color }}>
-                                    {delta === 0 ? "Dans le budget" : over ? "Dépassement" : "Économie"}
+                                    {delta === 0 ? t("labels.withinBudget") : over ? t("labels.overrun") : t("labels.savings")}
                                   </Text>
                                 </div>
                                 <Text weight={800} className="font-mono" style={{ color }}>

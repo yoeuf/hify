@@ -138,7 +138,7 @@ export const AssignSection: React.FC<{
           <div className="p-10 flex flex-col h-full">
             <div className="mb-8">
               <Text variant="small" weight={700} className="mb-2 uppercase tracking-widest opacity-60">{t("labels.realizedBudget")}</Text>
-              <Heading level={2} className="leading-tight">{dept?.name ?? "Sous-direction"}</Heading>
+              <Heading level={2} className="leading-tight">{dept?.name ?? t("labels.subDepartment")}</Heading>
             </div>
 
             <Stack gap={16} className="flex-1 overflow-y-auto pr-2 custom-scrollbar">

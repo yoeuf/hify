@@ -93,7 +93,7 @@ export default function ATETeachers() {
         <header className="flex-none pt-2 flex items-end justify-between">
           <div className="flex-1">
             <Heading level={1}>
-              {t("directoryTitle").split(" ")[0]} <span className="text-[var(--accent-crimson)]">{t("directorySubtitle")}</span>
+              {t("directoryTitle")}
             </Heading>
           </div>
           
@@ -249,7 +249,7 @@ const PickEmployeeDialog: React.FC<{
             </div>
             <div>
               <Heading level={2} className="text-2xl tracking-tight">{t("actions.registerInstructor")}</Heading>
-              <Text variant="muted" className="text-xs mt-0.5">Sélectionnez un employé à promouvoir formateur</Text>
+              <Text variant="muted" className="text-xs mt-0.5">{t("labels.promoteSubtitle")}</Text>
             </div>
           </div>
           <Button variant="ghost" onClick={onClose} className="w-10 h-10">
@@ -265,7 +265,7 @@ const PickEmployeeDialog: React.FC<{
               autoFocus
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Rechercher un employé…"
+              placeholder={t("labels.searchEmployee")}
               className="pl-10 h-11 bg-black/[0.02] border-transparent focus:bg-white"
             />
             {search && (
@@ -284,13 +284,13 @@ const PickEmployeeDialog: React.FC<{
           {isLoading ? (
             <div className="py-16 flex flex-col items-center gap-3">
               <Loader2 className="animate-spin text-[var(--text-muted)]" size={24} />
-              <Text variant="muted" className="text-xs">Chargement…</Text>
+              <Text variant="muted" className="text-xs">{t("labels.loadingEmployees")}</Text>
             </div>
           ) : available.length === 0 ? (
             <div className="py-16 flex flex-col items-center gap-3 text-center px-8">
               <Users size={32} className="opacity-10" />
               <Text variant="muted" className="text-sm">
-                {search ? "Aucun employé trouvé" : "Tous les employés sont déjà formateurs"}
+                {search ? t("labels.noEmployeeFound") : t("labels.allEmployeesAreTeachers")}
               </Text>
             </div>
           ) : (
@@ -332,8 +332,8 @@ const PickEmployeeDialog: React.FC<{
         {/* Footer */}
         <div className="p-4 border-t border-[var(--border)] flex-none">
           <Text variant="muted" className="text-[11px] text-center">
-            {available.length} employé{available.length !== 1 ? "s" : ""} disponible{available.length !== 1 ? "s" : ""}
-            {linkedIds.size > 0 ? ` · ${linkedIds.size} déjà formateur${linkedIds.size !== 1 ? "s" : ""}` : ""}
+            {t("labels.availableEmployeesCount", { count: available.length })}
+            {linkedIds.size > 0 ? t("labels.alreadyTeachersCount", { count: linkedIds.size }) : ""}
           </Text>
         </div>
       </Card>

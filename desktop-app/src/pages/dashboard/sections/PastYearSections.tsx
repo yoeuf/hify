@@ -77,7 +77,7 @@ export function TrainingRecapSection({ yearId }: { yearId: number }) {
               fontFamily: sans, fontSize: 12, color: "#b45309",
             }}>
               <AlertCircle size={13} />
-              {reallocated} réaffectation{reallocated > 1 ? "s" : ""} cette année
+              {t("dashboard.reallocationThisYear", { count: String(reallocated) })}
             </div>
           )}
         </div>
@@ -91,17 +91,17 @@ export function TrainingRecapSection({ yearId }: { yearId: number }) {
           {/* Outcomes */}
           <div>
             <div style={{ fontFamily: mono, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.12em", color: T.muted, marginBottom: 12 }}>
-              Résultats des participants · {totalOutcomes} enregistrements
+              {t("dashboard.participantResults", { count: String(totalOutcomes) })}
             </div>
             {totalOutcomes === 0 ? (
               <div style={{ padding: "20px 0", color: T.muted, fontFamily: sans, fontSize: 13 }}>
-                Aucun résultat enregistré pour cette année
+                {t("dashboard.noResultsThisYear")}
               </div>
             ) : (
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                <OutcomeBar label="Complétés" value={outcomeCompleted} total={totalOutcomes} color="#22c55e" icon={<CheckCircle2 size={13} />} />
-                <OutcomeBar label="Absents"   value={outcomeAbsent}    total={totalOutcomes} color="#ef4444" icon={<XCircle size={13} />} />
-                <OutcomeBar label="Partiels"  value={outcomePartial}   total={totalOutcomes} color="#f59e0b" icon={<AlertCircle size={13} />} />
+                <OutcomeBar label={t("dashboard.outcomeCompleted")} value={outcomeCompleted} total={totalOutcomes} color="#22c55e" icon={<CheckCircle2 size={13} />} />
+                <OutcomeBar label={t("dashboard.outcomeAbsent")}   value={outcomeAbsent}    total={totalOutcomes} color="#ef4444" icon={<XCircle size={13} />} />
+                <OutcomeBar label={t("dashboard.outcomePartial")}  value={outcomePartial}   total={totalOutcomes} color="#f59e0b" icon={<AlertCircle size={13} />} />
               </div>
             )}
           </div>
@@ -110,7 +110,7 @@ export function TrainingRecapSection({ yearId }: { yearId: number }) {
           {topTrainings.length > 0 && (
             <div>
               <div style={{ fontFamily: mono, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.12em", color: T.muted, marginBottom: 10 }}>
-                Formations les plus suivies
+                {t("dashboard.topTrainings")}
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                 {topTrainings.map(({ training, count }, i) => (
@@ -126,7 +126,7 @@ export function TrainingRecapSection({ yearId }: { yearId: number }) {
                       {training!.title}
                     </span>
                     <span style={{ fontFamily: mono, fontSize: 11, color: T.muted, flexShrink: 0 }}>
-                      {count} participant{count > 1 ? "s" : ""}
+                      {count} {count > 1 ? t("dashboard.participantPlural") : t("dashboard.participantSingular")}
                     </span>
                   </div>
                 ))}
@@ -142,6 +142,7 @@ export function TrainingRecapSection({ yearId }: { yearId: number }) {
 // ─── Department Performance ───────────────────────────────────────────────────
 
 export function DeptPerformanceSection({ yearId }: { yearId: number }) {
+  const { t } = useTranslation();
   const { data: allAssignments = [] } = useQuery({ queryKey: ["training-assignments"], queryFn: api.trainingAssignments.list, staleTime: STALE });
   const { data: departments = [] }    = useQuery({ queryKey: ["departments"],            queryFn: api.departments.list,            staleTime: STALE });
 
@@ -175,7 +176,7 @@ export function DeptPerformanceSection({ yearId }: { yearId: number }) {
   const maxBudget = Math.max(...deptStats.map(d => d.budget), 1);
 
   return (
-    <Section icon={<Building2 size={18} />} title="Performance par direction" subtitle="Classement des directions par taux de réalisation">
+    <Section icon={<Building2 size={18} />} title={t("dashboard.deptPerformanceTitle")} subtitle={t("dashboard.deptPerformanceSubtitle")}>
       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
         {deptStats.map((s, i) => {
           const rateColor = s.rate >= 80 ? "#22c55e" : s.rate >= 50 ? "#f59e0b" : "#ef4444";
@@ -219,6 +220,7 @@ export function DeptPerformanceSection({ yearId }: { yearId: number }) {
 // ─── Budget Recap ─────────────────────────────────────────────────────────────
 
 export function BudgetRecapSection({ yearId }: { yearId: number }) {
+  const { t } = useTranslation();
   const { data: allAssignments = [] } = useQuery({ queryKey: ["training-assignments"], queryFn: api.trainingAssignments.list, staleTime: STALE });
 
   const assignments = allAssignments.filter(a => a.year_id === yearId);
@@ -238,19 +240,19 @@ export function BudgetRecapSection({ yearId }: { yearId: number }) {
   if (totalPlanned === 0) return null;
 
   return (
-    <Section icon={<Banknote size={18} />} title="Récapitulatif budgétaire" subtitle="Budget alloué et réalisé pour l'année">
+    <Section icon={<Banknote size={18} />} title={t("dashboard.budgetRecapTitle")} subtitle={t("dashboard.budgetRecapSubtitle")}>
       <div style={{ display: "flex", gap: 28 }}>
 
         {/* Left: totals */}
         <div style={{ flex: "0 0 260px", display: "flex", flexDirection: "column", gap: 16 }}>
-          <BudgetStat label="Budget planifié" value={fmt(totalPlanned)} accent={false} />
+          <BudgetStat label={t("dashboard.budgetPlanned")} value={fmt(totalPlanned)} accent={false} />
           {hasRealized && (
             <>
-              <BudgetStat label="Budget réalisé" value={fmt(totalRealized)} accent />
+              <BudgetStat label={t("dashboard.budgetRealized")} value={fmt(totalRealized)} accent />
               <div>
                 <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
                   <span style={{ fontFamily: mono, fontSize: 9, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.12em", color: T.muted }}>
-                    Taux d'utilisation
+                    {t("dashboard.utilizationRate")}
                   </span>
                   <span style={{ fontFamily: mono, fontSize: 12, fontWeight: 800, color: utilizationPct >= 80 ? "#22c55e" : T.primary }}>
                     {utilizationPct}%
@@ -268,7 +270,7 @@ export function BudgetRecapSection({ yearId }: { yearId: number }) {
           )}
           {!hasRealized && (
             <div style={{ fontFamily: sans, fontSize: 12, color: T.muted, fontStyle: "italic" }}>
-              Aucun budget réalisé enregistré
+              {t("dashboard.noRealizedBudget")}
             </div>
           )}
         </div>
@@ -279,11 +281,11 @@ export function BudgetRecapSection({ yearId }: { yearId: number }) {
         {/* Right: breakdown */}
         <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 12 }}>
           <div style={{ fontFamily: mono, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.12em", color: T.muted, marginBottom: 4 }}>
-            Répartition
+            {t("dashboard.breakdown")}
           </div>
-          <BudgetBreakRow label="Formations directes" value={fmt(byCategory.common)} pct={totalPlanned > 0 ? Math.round((byCategory.common / totalPlanned) * 100) : 0} color={T.primary} />
+          <BudgetBreakRow label={t("dashboard.directTrainings")} value={fmt(byCategory.common)} pct={totalPlanned > 0 ? Math.round((byCategory.common / totalPlanned) * 100) : 0} color={T.primary} />
           {byCategory.reallocated > 0 && (
-            <BudgetBreakRow label="Réaffectations reçues" value={fmt(byCategory.reallocated)} pct={totalPlanned > 0 ? Math.round((byCategory.reallocated / totalPlanned) * 100) : 0} color="#f59e0b" />
+            <BudgetBreakRow label={t("dashboard.reallocationsReceived")} value={fmt(byCategory.reallocated)} pct={totalPlanned > 0 ? Math.round((byCategory.reallocated / totalPlanned) * 100) : 0} color="#f59e0b" />
           )}
         </div>
       </div>
@@ -342,6 +344,7 @@ function BudgetBreakRow({ label, value, pct, color }: { label: string; value: st
 // ─── Shared sub-components (same as TrainingSection) ─────────────────────────
 
 function CircleProgress({ pct, label }: { pct: number; label: string }) {
+  const { t } = useTranslation();
   const r = 46, size = 120, cx = size / 2, circ = 2 * Math.PI * r;
   const offset = circ * (1 - pct / 100);
   const color  = pct >= 80 ? "var(--color-ok)" : pct >= 40 ? "var(--color-warn)" : T.primary;
@@ -358,7 +361,7 @@ function CircleProgress({ pct, label }: { pct: number; label: string }) {
         </svg>
         <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
           <span style={{ fontFamily: mono, fontSize: 22, fontWeight: 800, color, lineHeight: 1 }}>{pct}%</span>
-          <span style={{ fontFamily: sans, fontSize: 9, fontWeight: 700, color: T.muted, textTransform: "uppercase", letterSpacing: "0.12em", marginTop: 4 }}>done</span>
+          <span style={{ fontFamily: sans, fontSize: 9, fontWeight: 700, color: T.muted, textTransform: "uppercase", letterSpacing: "0.12em", marginTop: 4 }}>{t("dashboard.circleDone")}</span>
         </div>
       </div>
       <span style={{ fontFamily: sans, fontSize: 10, fontWeight: 600, color: T.muted, textTransform: "uppercase", letterSpacing: "0.1em" }}>{label}</span>

@@ -8,6 +8,7 @@ import { Stack } from "../../components/layout/Stack";
 import { Heading, Text } from "../../components/ui/Typography";
 import { mono, sans, serif } from "../../lib/tokens";
 import type { SystemLog } from "@hify/shared";
+import { useTranslation } from "l_i18n";
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -29,6 +30,7 @@ const ACTIONS = ["all", "created", "updated", "deleted"] as const;
 // ── Page ──────────────────────────────────────────────────────────────────────
 
 export default function SystemLogsPage() {
+  const { t } = useTranslation("settings");
   const navigate = useNavigate();
 
   const { data: logs = [], isLoading, error } = useQuery({
@@ -69,7 +71,7 @@ export default function SystemLogsPage() {
             <ChevronLeft size={18} />
           </button>
           <Heading level={1}>
-            System <span className="text-[var(--accent-crimson)]">Logs</span>
+            {t("systemLogsTitle")} <span className="text-[var(--accent-crimson)]">{t("systemLogsAccent")}</span>
           </Heading>
           <div className="ml-auto flex items-center gap-3">
             <Activity size={14} className="text-[var(--text-muted)]" />
@@ -84,7 +86,7 @@ export default function SystemLogsPage() {
           {/* Entity type pills */}
           <div className="flex items-center gap-2 flex-wrap">
             <FilterPill active={filterEntity === "all"} onClick={() => setFilterEntity("all")}>
-              All entities
+              {t("systemLogsAllEntities")}
             </FilterPill>
             {entityTypes.map(et => (
               <FilterPill key={et} active={filterEntity === et} onClick={() => setFilterEntity(et)}>
@@ -97,7 +99,7 @@ export default function SystemLogsPage() {
           <div className="flex items-center gap-2">
             {ACTIONS.map(a => (
               <FilterPill key={a} active={filterAction === a} onClick={() => setFilterAction(a)} small>
-                {a === "all" ? "All actions" : a}
+                {a === "all" ? t("systemLogsAllActions") : a}
               </FilterPill>
             ))}
           </div>
@@ -107,7 +109,7 @@ export default function SystemLogsPage() {
         <div className="flex-1 overflow-y-auto pr-4 custom-scrollbar">
           {error ? (
             <div className="py-16 text-center">
-              <Text variant="muted" size="sm" className="opacity-70 mb-1">Failed to load logs</Text>
+              <Text variant="muted" size="sm" className="opacity-70 mb-1">{t("systemLogsLoadError")}</Text>
               <pre className="text-[10px] text-red-500 mt-2 font-mono break-all whitespace-pre-wrap max-w-xl mx-auto">
                 {String(error)}
               </pre>
@@ -120,7 +122,7 @@ export default function SystemLogsPage() {
             </div>
           ) : filtered.length === 0 ? (
             <div className="py-32 text-center">
-              <Text variant="muted" className="opacity-50">No log entries match the current filters.</Text>
+              <Text variant="muted" className="opacity-50">{t("systemLogsEmpty")}</Text>
             </div>
           ) : (
             <div className="flex flex-col gap-1.5">

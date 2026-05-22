@@ -8,6 +8,8 @@ import { DEPARTMENTS_EN, DEPARTMENTS_FR } from "./departments";
 import { ATE_EN, ATE_FR } from "./ate";
 import { FINANCE_EN, FINANCE_FR } from "./finance";
 import { REPORTS_EN, REPORTS_FR } from "./reports";
+import { AUTH_EN, AUTH_FR } from "./auth";
+import { REALISATION_EN, REALISATION_FR } from "./realisation";
 
 type TranslationModule = typeof HOME_EN;
 type ModuleMap = Record<string, Partial<Record<string, TranslationModule>>>;
@@ -48,6 +50,14 @@ export const modules = buildModuleConfig({
   reports: {
     en: REPORTS_EN,
     fr: REPORTS_FR,
+  },
+  auth: {
+    en: AUTH_EN,
+    fr: AUTH_FR,
+  },
+  realisation: {
+    en: REALISATION_EN,
+    fr: REALISATION_FR,
   },
 }) as unknown as ModuleMap;
 

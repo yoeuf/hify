@@ -8,6 +8,7 @@ import {
 import { api } from "../../lib/api";
 import { T, serif, sans, mono } from "../../lib/tokens";
 import type { TrainingAssignment, Training, Department } from "@hify/shared";
+import { useTranslation } from "l_i18n";
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 const fmt = (n: number) =>
@@ -22,6 +23,7 @@ interface Source {
 
 // ─── component ───────────────────────────────────────────────────────────────
 export default function ReallocationModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { t } = useTranslation("finance");
   const qc = useQueryClient();
 
   const { data: departments = [] } = useQuery({ queryKey: ["departments"], queryFn: api.departments.list });
@@ -183,7 +185,7 @@ export default function ReallocationModal({ open, onClose }: { open: boolean; on
       setSuccess(true);
       setTimeout(() => { resetState(); onClose(); }, 2000);
     } catch (e: any) {
-      setError(e?.message ?? "Une erreur est survenue");
+      setError(e?.message ?? t("reallocation.errorGeneric"));
     } finally {
       setSubmitting(false);
     }
@@ -233,10 +235,10 @@ export default function ReallocationModal({ open, onClose }: { open: boolean; on
                   <CheckCircle2 size={32} style={{ color: "#10b981" }} />
                 </div>
                 <h2 style={{ fontFamily: serif, fontSize: 32, fontWeight: 400, color: T.ink, margin: 0 }}>
-                  Réaffectation effectuée
+                  {t("reallocation.successTitle")}
                 </h2>
                 <p style={{ fontFamily: sans, fontSize: 13, color: T.muted, margin: 0 }}>
-                  {fmt(totalBudget)} transférés avec succès
+                  {t("reallocation.successBody", { amount: fmt(totalBudget) })}
                 </p>
               </div>
             )}
@@ -251,7 +253,7 @@ export default function ReallocationModal({ open, onClose }: { open: boolean; on
               <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                 <Shuffle size={16} style={{ color: "var(--primary)" }} />
                 <span style={{ fontFamily: mono, fontSize: 10, fontWeight: 800, letterSpacing: "0.22em", textTransform: "uppercase", color: "var(--primary)" }}>
-                  Réaffectation budgétaire
+                  {t("reallocation.title")}
                 </span>
               </div>
               <button
@@ -290,20 +292,20 @@ export default function ReallocationModal({ open, onClose }: { open: boolean; on
                     <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
                       <div style={{ width: 5, height: 5, borderRadius: 99, background: "var(--accent-crimson, #dc2626)" }} />
                       <span style={{ fontFamily: mono, fontSize: 9, fontWeight: 800, letterSpacing: "0.25em", textTransform: "uppercase", color: "var(--accent-crimson, #dc2626)" }}>
-                        Sources
+                        {t("reallocation.sources")}
                       </span>
                     </div>
                     <h2 style={{ fontFamily: serif, fontSize: 22, fontWeight: 400, color: T.ink, margin: 0, lineHeight: 1.1 }}>
-                      Formations à réaffecter
+                      {t("reallocation.sourcesTrainings")}
                     </h2>
                     <p style={{ fontFamily: sans, fontSize: 12, color: T.muted, margin: "6px 0 0" }}>
-                      Le budget de ces formations sera entièrement transféré
+                      {t("reallocation.sourcesHint")}
                     </p>
                   </div>
 
                   {/* Direction dropdown */}
                   <div style={{ marginBottom: 16 }}>
-                    <label style={labelSty}>Direction source</label>
+                    <label style={labelSty}>{t("reallocation.sourceDept")}</label>
                     <div style={{ position: "relative" }}>
                       <select
                         value={srcDeptId}
@@ -314,7 +316,7 @@ export default function ReallocationModal({ open, onClose }: { open: boolean; on
                         }}
                         style={selSty}
                       >
-                        <option value="">Choisir une direction…</option>
+                        <option value="">{t("reallocation.chooseDept")}</option>
                         {departments.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
                       </select>
                       <ChevronDown size={14} style={chevronSty} />
@@ -324,7 +326,7 @@ export default function ReallocationModal({ open, onClose }: { open: boolean; on
                   {/* Formation picker */}
                   {srcDeptId !== "" && (
                     <div style={{ marginBottom: 4 }}>
-                      <label style={labelSty}>Ajouter une formation</label>
+                      <label style={labelSty}>{t("reallocation.addTraining")}</label>
                       <div style={{ display: "flex", gap: 8 }}>
                         <div style={{ flex: 1, position: "relative" }}>
                           <select
@@ -334,7 +336,7 @@ export default function ReallocationModal({ open, onClose }: { open: boolean; on
                             disabled={srcOptions.length === 0}
                           >
                             <option value="">
-                              {srcOptions.length === 0 ? "Aucune formation éligible" : "Choisir une formation…"}
+                              {srcOptions.length === 0 ? t("reallocation.noEligibleTraining") : t("reallocation.chooseTraining")}
                             </option>
                             {srcOptions.map(a => {
                               const tr = trainingMap.get(a.training_id);
@@ -412,7 +414,7 @@ export default function ReallocationModal({ open, onClose }: { open: boolean; on
                         display: "flex", justifyContent: "space-between", alignItems: "baseline",
                       }}>
                         <span style={{ fontFamily: mono, fontSize: 9, fontWeight: 700, letterSpacing: "0.15em", textTransform: "uppercase", color: T.muted }}>
-                          Total transféré
+                          {t("reallocation.totalTransferred")}
                         </span>
                         <span style={{ fontFamily: mono, fontSize: 20, fontWeight: 800, color: "var(--accent-crimson, #dc2626)", letterSpacing: "-0.02em" }}>
                           {fmt(totalBudget)}
@@ -424,7 +426,7 @@ export default function ReallocationModal({ open, onClose }: { open: boolean; on
                   {srcDeptId !== "" && sources.length === 0 && (
                     <div style={{ marginTop: 20, padding: "16px 0", textAlign: "center" }}>
                       <p style={{ fontFamily: sans, fontSize: 12, color: T.muted, margin: 0 }}>
-                        Aucune formation sélectionnée
+                        {t("reallocation.noTrainingSelected")}
                       </p>
                     </div>
                   )}
@@ -470,20 +472,20 @@ export default function ReallocationModal({ open, onClose }: { open: boolean; on
                     <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
                       <div style={{ width: 5, height: 5, borderRadius: 99, background: "#10b981" }} />
                       <span style={{ fontFamily: mono, fontSize: 9, fontWeight: 800, letterSpacing: "0.25em", textTransform: "uppercase", color: "#10b981" }}>
-                        Destination
+                        {t("reallocation.destination")}
                       </span>
                     </div>
                     <h2 style={{ fontFamily: serif, fontSize: 22, fontWeight: 400, color: T.ink, margin: 0, lineHeight: 1.1 }}>
-                      Formation bénéficiaire
+                      {t("reallocation.destinationTraining")}
                     </h2>
                     <p style={{ fontFamily: sans, fontSize: 12, color: T.muted, margin: "6px 0 0" }}>
-                      La formation qui reçoit l'intégralité du budget transféré
+                      {t("reallocation.destinationHint")}
                     </p>
                   </div>
 
                   {/* Direction dropdown */}
                   <div style={{ marginBottom: 16 }}>
-                    <label style={labelSty}>Direction destination</label>
+                    <label style={labelSty}>{t("reallocation.destinationDept")}</label>
                     <div style={{ position: "relative" }}>
                       <select
                         value={dstDeptId}
@@ -494,7 +496,7 @@ export default function ReallocationModal({ open, onClose }: { open: boolean; on
                         }}
                         style={selSty}
                       >
-                        <option value="">Choisir une direction…</option>
+                        <option value="">{t("reallocation.chooseDept")}</option>
                         {departments.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
                       </select>
                       <ChevronDown size={14} style={chevronSty} />
@@ -504,7 +506,7 @@ export default function ReallocationModal({ open, onClose }: { open: boolean; on
                   {/* Formation picker + create button */}
                   {dstDeptId !== "" && !creating && (
                     <div style={{ marginBottom: 16 }}>
-                      <label style={labelSty}>Formation bénéficiaire</label>
+                      <label style={labelSty}>{t("reallocation.destinationTraining")}</label>
                       <div style={{ display: "flex", gap: 8 }}>
                         <div style={{ flex: 1, position: "relative" }}>
                           <select
@@ -512,7 +514,7 @@ export default function ReallocationModal({ open, onClose }: { open: boolean; on
                             onChange={e => setDstAssignId(e.target.value ? Number(e.target.value) : "")}
                             style={{ ...selSty, color: dstAssignId === "" ? T.muted : T.ink }}
                           >
-                            <option value="">Choisir une formation…</option>
+                            <option value="">{t("reallocation.chooseTraining")}</option>
                             {dstOptions.map(a => {
                               const tr = trainingMap.get(a.training_id);
                               return <option key={a.id} value={a.id}>{tr?.title ?? "?"}</option>;
@@ -522,7 +524,7 @@ export default function ReallocationModal({ open, onClose }: { open: boolean; on
                         </div>
                         <button
                           onClick={() => { setCreating(true); setDstAssignId(""); }}
-                          title="Créer une nouvelle formation"
+                          title={t("reallocation.createNewTraining")}
                           style={{
                             width: 42, height: 42, borderRadius: 11,
                             border: `1.5px dashed ${T.border}`,
@@ -551,7 +553,7 @@ export default function ReallocationModal({ open, onClose }: { open: boolean; on
                   {creating && dstDeptId !== "" && (
                     <div style={{ marginBottom: 16 }}>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-                        <label style={{ ...labelSty, margin: 0 }}>Nouvelle formation</label>
+                        <label style={{ ...labelSty, margin: 0 }}>{t("reallocation.newTraining")}</label>
                         <button
                           onClick={() => setCreating(false)}
                           style={{ background: "none", border: "none", cursor: "pointer", color: T.muted, padding: 4, borderRadius: 6 }}
@@ -564,22 +566,22 @@ export default function ReallocationModal({ open, onClose }: { open: boolean; on
                         background: "#10b98108", border: "1.5px dashed #10b98135",
                         borderRadius: 14, padding: 16,
                       }}>
-                        <input placeholder="Intitulé de la formation *" value={newTitle} onChange={e => setNewTitle(e.target.value)} style={inpSty} />
-                        <input placeholder="Lieu (ex : Alger, Toulouse…)" value={newLocation} onChange={e => setNewLocation(e.target.value)} style={inpSty} />
+                        <input placeholder={t("reallocation.trainingTitlePlaceholder")} value={newTitle} onChange={e => setNewTitle(e.target.value)} style={inpSty} />
+                        <input placeholder={t("reallocation.locationPlaceholder")} value={newLocation} onChange={e => setNewLocation(e.target.value)} style={inpSty} />
                         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
                           <div style={{ position: "relative" }}>
                             <select value={newCategory} onChange={e => setNewCategory(e.target.value as "common" | "specific")} style={selSty}>
-                              <option value="specific">Spécifique</option>
-                              <option value="common">Commune</option>
+                              <option value="specific">{t("categories.specific")}</option>
+                              <option value="common">{t("categories.common")}</option>
                             </select>
                             <ChevronDown size={14} style={chevronSty} />
                           </div>
                           <label style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: sans, fontSize: 12, color: T.ink, cursor: "pointer", paddingLeft: 4 }}>
                             <input type="checkbox" checked={newInternal} onChange={e => setNewInternal(e.target.checked)} style={{ accentColor: "#10b981", width: 14, height: 14 }} />
-                            Interne
+                            {t("categories.internal")}
                           </label>
                         </div>
-                        <input placeholder="Durée en jours" type="number" min={1} value={newDuration} onChange={e => setNewDuration(e.target.value)} style={inpSty} />
+                        <input placeholder={t("reallocation.durationDaysPlaceholder")} type="number" min={1} value={newDuration} onChange={e => setNewDuration(e.target.value)} style={inpSty} />
                       </div>
                     </div>
                   )}
@@ -591,14 +593,14 @@ export default function ReallocationModal({ open, onClose }: { open: boolean; on
                       background: "#10b98108", border: "1px solid #10b98130", borderRadius: 14,
                     }}>
                       <div style={{ fontFamily: mono, fontSize: 9, fontWeight: 800, letterSpacing: "0.22em", textTransform: "uppercase", color: "#10b981", marginBottom: 8 }}>
-                        Budget reçu
+                        {t("reallocation.budgetReceived")}
                       </div>
                       <div style={{ fontFamily: mono, fontSize: 26, fontWeight: 800, color: "#10b981", letterSpacing: "-0.02em" }}>
                         {fmt(totalBudget)}
                       </div>
                       {selectedDst && (selectedDst.budget_override ?? 0) > 0 && (
                         <div style={{ fontFamily: sans, fontSize: 11, color: T.muted, marginTop: 6 }}>
-                          Actuel : <span style={{ fontWeight: 600, color: T.ink2 }}>{fmt(selectedDst.budget_override ?? 0)}</span>
+                          {t("reallocation.current")} <span style={{ fontWeight: 600, color: T.ink2 }}>{fmt(selectedDst.budget_override ?? 0)}</span>
                           {" "}→ <span style={{ fontWeight: 700, color: "#10b981" }}>{fmt((selectedDst.budget_override ?? 0) + totalBudget)}</span>
                         </div>
                       )}
@@ -641,13 +643,13 @@ export default function ReallocationModal({ open, onClose }: { open: boolean; on
                     ? <Loader2 size={15} style={{ animation: "spin 1s linear infinite" }} />
                     : <Shuffle size={15} />
                   }
-                  {submitting ? "Réaffectation en cours…" : "Confirmer la réaffectation"}
+                  {submitting ? t("reallocation.confirming") : t("reallocation.confirm")}
                 </button>
 
                 <p style={{ fontFamily: sans, fontSize: 11, color: T.muted, margin: 0, textAlign: "center" }}>
                   {sources.length > 0
-                    ? `${sources.length} formation(s) · ${fmt(totalBudget)} transférés`
-                    : "Sélectionnez au moins une formation source pour continuer"
+                    ? t("reallocation.footerSummary", { count: String(sources.length), amount: fmt(totalBudget) })
+                    : t("reallocation.footerSelectSource")
                   }
                 </p>
               </div>

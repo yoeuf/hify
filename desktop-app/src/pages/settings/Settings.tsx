@@ -190,8 +190,8 @@ export default function SettingsPage() {
                       value={landingPage}
                       onChange={v => setLandingPage(v as "hub" | "dashboard")}
                       options={[
-                        { val: "hub",       label: "Hub",       icon: <Clapperboard size={11} /> },
-                        { val: "dashboard", label: "Dashboard", icon: <LayoutDashboard size={11} /> },
+                        { val: "hub",       label: t("landingHub"),       icon: <Clapperboard size={11} /> },
+                        { val: "dashboard", label: t("landingDashboard"), icon: <LayoutDashboard size={11} /> },
                       ]}
                     />
                   }
@@ -222,8 +222,8 @@ export default function SettingsPage() {
                         changeLanguage(l);
                       }}
                       options={[
-                        { val: "fr", label: "Français" },
-                        { val: "en", label: "English"  },
+                        { val: "fr", label: t("languageFrench") },
+                        { val: "en", label: t("languageEnglish")  },
                       ]}
                     />
                   }
@@ -284,8 +284,8 @@ export default function SettingsPage() {
                 <SettingRow
                   noBorder
                   icon={<ScrollText size={16} />}
-                  label="System Logs"
-                  description="Audit trail of all create, update and delete operations across every entity."
+                  label={t("systemLogsNav")}
+                  description={t("systemLogsNavDesc")}
                   action={
                     <Button
                       variant="secondary"

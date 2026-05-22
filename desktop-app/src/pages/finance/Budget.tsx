@@ -170,6 +170,15 @@ export default function Budget() {
         };
         const noteText = data?.notes?.trim();
         const notesPayload = JSON.stringify(noteText ? { quota, note: noteText } : { quota });
+        const notifiedTotal =
+          (parseFloat(data?.realized_frais_mission ?? "") || 0) +
+          (parseFloat(data?.realized_frais_hebt_rest ?? "") || 0) +
+          (parseFloat(data?.realized_frais_formation ?? "") || 0);
+        const budgetOverride = data?.is_reallocated
+          ? 0
+          : notifiedTotal > 0
+            ? notifiedTotal
+            : (parseFloat(data?.budget_override ?? "") || undefined);
         await api.trainingAssignments.create({
           training_id: parseInt(assignmentForm.training_id),
           department_id: deptId,
@@ -177,7 +186,7 @@ export default function Budget() {
           duration_days: parseInt(assignmentForm.duration_days) || 1,
           status: "planned",
           is_reallocated: data?.is_reallocated ?? false,
-          budget_override: data?.is_reallocated ? 0 : (parseFloat(data?.budget_override ?? "") || undefined),
+          budget_override: budgetOverride,
           notes: notesPayload,
           realized_cout_stage: parseFloat(data?.realized_cout_stage ?? "") || undefined,
           realized_frais_mission: parseFloat(data?.realized_frais_mission ?? "") || undefined,

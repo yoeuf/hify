@@ -166,6 +166,21 @@ type settingsTranslation = {
   passwordChangedDesc: string;
   currentPasswordWrong: string;
   saving: string;
+  landingHub: string;
+  landingDashboard: string;
+  languageFrench: string;
+  languageEnglish: string;
+  systemLogsNav: string;
+  systemLogsNavDesc: string;
+  systemLogsTitle: string;
+  systemLogsAccent: string;
+  systemLogsAllEntities: string;
+  systemLogsAllActions: string;
+  systemLogsLoadError: string;
+  systemLogsEmpty: string;
+  networkError: string;
+  httpError: string;
+  exampleUsername: string;
 };
 
 export const SETTINGS_EN: settingsTranslation = {
@@ -336,6 +351,21 @@ export const SETTINGS_EN: settingsTranslation = {
   passwordChangedDesc: "The administrator password has been updated.",
   currentPasswordWrong: "Current password is incorrect",
   saving: "Saving…",
+  landingHub: "Hub",
+  landingDashboard: "Dashboard",
+  languageFrench: "Français",
+  languageEnglish: "English",
+  systemLogsNav: "System Logs",
+  systemLogsNavDesc: "Audit trail of all create, update and delete operations across every entity.",
+  systemLogsTitle: "System",
+  systemLogsAccent: "Logs",
+  systemLogsAllEntities: "All entities",
+  systemLogsAllActions: "All actions",
+  systemLogsLoadError: "Failed to load logs",
+  systemLogsEmpty: "No log entries match the current filters.",
+  networkError: "Network error",
+  httpError: "Error {status}",
+  exampleUsername: "e.g. dir_finance",
 };
 
 export const SETTINGS_FR: settingsTranslation = {
@@ -506,4 +536,19 @@ export const SETTINGS_FR: settingsTranslation = {
   passwordChangedDesc: "Le mot de passe administrateur a été mis à jour.",
   currentPasswordWrong: "Le mot de passe actuel est incorrect",
   saving: "Enregistrement…",
+  landingHub: "Hub",
+  landingDashboard: "Tableau de bord",
+  languageFrench: "Français",
+  languageEnglish: "English",
+  systemLogsNav: "Journaux système",
+  systemLogsNavDesc: "Piste d'audit de toutes les opérations de création, mise à jour et suppression sur chaque entité.",
+  systemLogsTitle: "Journaux",
+  systemLogsAccent: "Système",
+  systemLogsAllEntities: "Toutes les entités",
+  systemLogsAllActions: "Toutes les actions",
+  systemLogsLoadError: "Échec du chargement des journaux",
+  systemLogsEmpty: "Aucune entrée ne correspond aux filtres actuels.",
+  networkError: "Erreur réseau",
+  httpError: "Erreur {status}",
+  exampleUsername: "ex. dir_finance",
 };

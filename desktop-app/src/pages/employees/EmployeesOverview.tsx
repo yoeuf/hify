@@ -452,7 +452,7 @@ const CreateEmployeeDialog: React.FC<{
                     autoFocus
                     value={form.id} 
                     onChange={e => setForm({...form, id: e.target.value})} 
-                    placeholder="0000"
+                    placeholder={t("employees.idPlaceholder")}
                     className="h-20 text-2xl font-black text-center tracking-widest rounded-3xl bg-black/[0.02] border-transparent focus:bg-white transition-all duration-500"
                   />
                 </FormGroup>

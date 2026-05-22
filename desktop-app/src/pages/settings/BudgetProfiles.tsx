@@ -103,18 +103,10 @@ function evaluateRules(rules: Rule[], employees: Employee[]): Employee[] {
 // ─── constants ────────────────────────────────────────────────────────────────
 
 const GRADE_CFG = {
-  cadre:     { label: "Cadre",     color: "#3b82f6", bg: "rgba(59,130,246,0.08)",  border: "rgba(59,130,246,0.25)" },
-  maitrise:  { label: "Maîtrise",  color: "#10b981", bg: "rgba(16,185,129,0.08)",  border: "rgba(16,185,129,0.25)" },
-  execution: { label: "Exécution", color: "#f59e0b", bg: "rgba(245,158,11,0.08)",  border: "rgba(245,158,11,0.25)" },
+  cadre:     { color: "#3b82f6", bg: "rgba(59,130,246,0.08)",  border: "rgba(59,130,246,0.25)" },
+  maitrise:  { color: "#10b981", bg: "rgba(16,185,129,0.08)",  border: "rgba(16,185,129,0.25)" },
+  execution: { color: "#f59e0b", bg: "rgba(245,158,11,0.08)",  border: "rgba(245,158,11,0.25)" },
 } as const;
-
-const RULE_LABELS: Record<RuleType, string> = {
-  all: "Tous les agents",
-  sub_department: "Sous-direction entière",
-  grade: "Grade (toutes directions)",
-  sub_department_grade: "Sous-direction + grade",
-  employee: "Agent spécifique",
-};
 
 // ─── local primitives ─────────────────────────────────────────────────────────
 
@@ -169,7 +161,8 @@ const CompactSelect: React.FC<{
   onChange: (v: string) => void;
   options: { value: string; label: string }[];
   placeholder?: string;
-}> = ({ value, onChange, options, placeholder }) => {
+  emptyLabel?: string;
+}> = ({ value, onChange, options, placeholder, emptyLabel }) => {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const selected = options.find(o => o.value === value);
@@ -218,8 +211,8 @@ const CompactSelect: React.FC<{
               {opt.value === value && <Check size={11} className="text-[var(--accent-crimson)] ml-2 flex-shrink-0" />}
             </button>
           ))}
-          {options.length === 0 && (
-            <div className="px-3 py-2 text-[12px] text-[var(--text-muted)]">Aucune option</div>
+          {options.length === 0 && emptyLabel && (
+            <div className="px-3 py-2 text-[12px] text-[var(--text-muted)]">{emptyLabel}</div>
           )}
         </div>
       )}
@@ -993,6 +986,7 @@ const RuleRow: React.FC<{
             value={rule.subDepartment}
             onChange={v => onChange({ subDepartment: v })}
             placeholder={t("subDeptPlaceholder")}
+            emptyLabel={t("noOption")}
             options={subDepartments.map(s => ({ value: s, label: s }))}
           />
         )}

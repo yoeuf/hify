@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -15,12 +15,6 @@ import { useTranslation } from "l_i18n";
 
 type Section = "departments" | "ate" | "realisations" | "formation";
 
-const SECTIONS: { id: Section; label: string; sublabel: string }[] = [
-  { id: "departments", label: "Departments", sublabel: "Organizational Units" },
-  { id: "ate", label: "ATE", sublabel: "Analysis & Tools" },
-  { id: "realisations", label: "Réalisations", sublabel: "Performance Tracking" },
-  { id: "formation", label: "Formation", sublabel: "Training Programs" },
-];
 
 // Noise texture overlay via SVG filter
 const NoiseTexture = () => (
@@ -125,6 +119,13 @@ export default function NavigationHub() {
   const { t } = useTranslation();
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
+
+  const SECTIONS = useMemo(() => [
+    { id: "departments" as const, label: t("home.units"), sublabel: t("home.organizationalUnits") },
+    { id: "ate" as const, label: t("home.ate"), sublabel: t("home.analysisTools") },
+    { id: "realisations" as const, label: t("home.realisations"), sublabel: t("home.performanceTracking") },
+    { id: "formation" as const, label: t("home.formation"), sublabel: t("home.trainingPrograms") },
+  ], [t]);
 
   const currentIndex = SECTIONS.findIndex((s) => s.id === activeTab);
   const prevIndex = useRef(currentIndex);

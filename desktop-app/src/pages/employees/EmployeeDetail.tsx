@@ -270,16 +270,16 @@ const EmployeeDetailPanel: React.FC<EmployeeDetailPanelProps> = ({ id: employeeI
 
                     {/* Extra identity fields */}
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-                      {[
-                        { label: "Poste de travail", val: form.metadata?.job_title ?? "", key: "job_title" },
-                        { label: "Sous-département",  val: form.sub_department ?? "",       key: "sub_department" },
-                        { label: "Date d'entrée",     val: form.start_date ?? "",           key: "start_date", type: "date" },
-                        { label: "Date de naissance", val: form.metadata?.birth_date ?? "", key: "birth_date",  type: "date" },
-                        { label: "Diplôme",           val: form.metadata?.diploma ?? "",    key: "diploma" },
-                        { label: "Date du diplôme",   val: form.metadata?.diploma_date ?? "", key: "diploma_date", type: "date" },
-                      ].map(({ label, val, key, type }) => (
+                      {([
+                        { labelKey: "jobTitle", val: form.metadata?.job_title ?? "", key: "job_title" },
+                        { labelKey: "subDepartment", val: form.sub_department ?? "", key: "sub_department" },
+                        { labelKey: "entryDate", val: form.start_date ?? "", key: "start_date", type: "date" },
+                        { labelKey: "birthDate", val: form.metadata?.birth_date ?? "", key: "birth_date", type: "date" },
+                        { labelKey: "diploma", val: form.metadata?.diploma ?? "", key: "diploma" },
+                        { labelKey: "diplomaDate", val: form.metadata?.diploma_date ?? "", key: "diploma_date", type: "date" },
+                      ] as const).map(({ labelKey, val, key, type }) => (
                         <div key={key}>
-                          <label style={{ display: "block", fontFamily: mono, fontSize: 9, fontWeight: 800, textTransform: "uppercase", color: T.muted, marginBottom: 6 }}>{label}</label>
+                          <label style={{ display: "block", fontFamily: mono, fontSize: 9, fontWeight: 800, textTransform: "uppercase", color: T.muted, marginBottom: 6 }}>{t(`employees.${labelKey}`)}</label>
                           <input
                             type={type ?? "text"}
                             value={val}
@@ -381,14 +381,14 @@ const EmployeeDetailPanel: React.FC<EmployeeDetailPanelProps> = ({ id: employeeI
               {/* Personal details */}
               {(employee.sub_department || employee.metadata?.job_title || employee.metadata?.birth_date || employee.metadata?.diploma || employee.start_date) && (
                 <div className="hify-glass" style={{ padding: 24, borderRadius: 24, border: "1px solid rgba(0,0,0,0.04)" }}>
-                  <div style={{ fontSize: 11, fontWeight: 800, color: T.muted, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 16 }}>Informations personnelles</div>
+                  <div style={{ fontSize: 11, fontWeight: 800, color: T.muted, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 16 }}>{t("employees.personalInfo")}</div>
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-                    {employee.metadata?.job_title && <InfoRow label="Poste" value={employee.metadata.job_title} />}
-                    {employee.sub_department && <InfoRow label="Sous-département" value={employee.sub_department} />}
-                    {employee.start_date && <InfoRow label="Date d'entrée" value={new Date(employee.start_date).toLocaleDateString("fr-DZ")} />}
-                    {employee.metadata?.birth_date && <InfoRow label="Date de naissance" value={new Date(employee.metadata.birth_date).toLocaleDateString("fr-DZ")} />}
-                    {employee.metadata?.diploma && <InfoRow label="Diplôme" value={employee.metadata.diploma} />}
-                    {employee.metadata?.diploma_date && <InfoRow label="Date du diplôme" value={new Date(employee.metadata.diploma_date).toLocaleDateString("fr-DZ")} />}
+                    {employee.metadata?.job_title && <InfoRow label={t("employees.position")} value={employee.metadata.job_title} />}
+                    {employee.sub_department && <InfoRow label={t("employees.subDepartment")} value={employee.sub_department} />}
+                    {employee.start_date && <InfoRow label={t("employees.entryDate")} value={new Date(employee.start_date).toLocaleDateString("fr-DZ")} />}
+                    {employee.metadata?.birth_date && <InfoRow label={t("employees.birthDate")} value={new Date(employee.metadata.birth_date).toLocaleDateString("fr-DZ")} />}
+                    {employee.metadata?.diploma && <InfoRow label={t("employees.diploma")} value={employee.metadata.diploma} />}
+                    {employee.metadata?.diploma_date && <InfoRow label={t("employees.diplomaDate")} value={new Date(employee.metadata.diploma_date).toLocaleDateString("fr-DZ")} />}
                   </div>
                 </div>
               )}

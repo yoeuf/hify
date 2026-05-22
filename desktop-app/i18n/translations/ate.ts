@@ -10,7 +10,7 @@ export const ATE_EN = {
   
   // Stats
   stats: {
-    technicians: "Technicians",
+    technicians: "ATEs",
     compliance: "Compliance",
     overdue: "Overdue",
     missing: "Missing",
@@ -32,6 +32,8 @@ export const ATE_EN = {
 
   // Statuses
   status: {
+    active: "Active",
+    inactive: "Inactive",
     certified: "Certified",
     expiring: "Expiring",
     overdue: "Overdue",
@@ -78,6 +80,10 @@ export const ATE_EN = {
     loading: "Loading...",
     removeTeacherStatus: "Remove Instructor Status",
     registerInstructor: "Register Instructor",
+    upload: "Upload",
+    markAsDone: "Mark as Done",
+    download: "Download",
+    downloadFile: "Download file",
   },
 
   // Filters & Search
@@ -88,10 +94,10 @@ export const ATE_EN = {
     allGroups: "All Groups",
     activeOnly: "Active Only",
     targetGroup: "Target Group",
-    searchTechnician: "Search for a technician or module...",
+    searchTechnician: "Search for a technician ...",
     searchLedger: "Search ledger by module or instructor...",
     searchInstructors: "Search instructors by name or email...",
-    searchPrograms: "Search training programs or budget codes..."
+    searchPrograms: "Search training programs..."
   },
 
   // Labels
@@ -128,7 +134,7 @@ export const ATE_EN = {
     contactInfoNone: "No contact info",
     moduleAnalysisDetail: "Module Analysis",
     analysisDetailTitle: "Analysis Detail",
-    budgetAnalysis: "Budget Analysis",
+    budgetAnalysis: "Module",
     activeInstructors: "Active Instructors",
     sessionHistory: "Session History",
     session: "Session",
@@ -142,6 +148,48 @@ export const ATE_EN = {
     selectAll: "Select All",
     deselectAll: "Deselect All",
     addAttendee: "Add Attendee",
+    teacherMonthlyHours: "{current} / {max} this month",
+    unknownModule: "Unknown Module",
+    ates: "ATEs",
+    proofsDocuments: "Proofs & Documents",
+    proofCount: "{count} file(s)",
+    noProofs: "No proofs uploaded yet.",
+    previewUnavailable: "Preview not available for this file type.",
+    hoursPositive: "Hours must be a positive number.",
+    moduleNameExample: "e.g. First Aid Training",
+    hoursExample: "e.g. 16",
+    emailExample: "example@mail.com",
+    phoneExample: "+213 …",
+    selectedCount: "{count} selected",
+    promoteSubtitle: "Select an employee to promote as instructor",
+    searchEmployee: "Search for an employee…",
+    loadingEmployees: "Loading…",
+    noEmployeeFound: "No employee found",
+    allEmployeesAreTeachers: "All employees are already instructors",
+    alreadyTeachersCount: " · {count} already instructor(s)",
+    availableEmployeesCount: "{count} available",
+  },
+
+  export: {
+    matrixSheet: "ATE Matrix",
+    legendSheet: "Legend",
+    legendFormat: "Format",
+    legendMeaning: "Meaning",
+    legendCertified: "Certified — expiration date",
+    legendExpiring: "Expiring soon (< 6 months)",
+    legendOverdue: "Overdue (MM/YYYY)",
+    legendMissing: "Missing",
+    legendOk: "OK",
+    technician: "Technician",
+    ledgerSheet: "ATE Ledger",
+    ledgerHeaders: {
+      order: "#",
+      program: "Program",
+      instructor: "Instructor",
+      date: "Date",
+      duration: "Duration (min)",
+      status: "Status",
+    },
   },
 
   // Messages & Dialogs
@@ -179,16 +227,13 @@ export const ATE_EN = {
     teacherDailyLimitDesc: "This teacher already has sessions scheduled today. Only {remaining} remaining.",
     lowAttendanceTitle: "Low attendance",
     lowAttendanceConfirmDesc: "This session only has {count} attendee(s). The minimum recommended is 6. Are you sure you want to create it anyway?",
-  },
-
-  // Errors
-  errors: {
-    sessionTooLong: "Durée de session dépassée",
-    sessionTooLongDesc: "Une session ne peut pas dépasser 6 heures (360 min).",
-    teacherDailyLimit: "Limite journalière dépassée",
-    teacherDailyLimitDesc: "Ce formateur a déjà des sessions planifiées ce jour. Il ne reste que {remaining}.",
-    lowAttendanceTitle: "Présence insuffisante",
-    lowAttendanceConfirmDesc: "Cette session n'a que {count} participant(s). Le minimum recommandé est 6. Voulez-vous quand même la créer ?",
+    teacherMonthlyLimitTitle: "Monthly teaching limit",
+    teacherMonthlyLimitDesc: "This instructor has {total} scheduled this month (limit: 40h). This session would bring the total to {after}.",
+    teacherMonthlyLimitConfirm: "Continue anyway",
+    teacherMonthlyLimitFinalTitle: "Final confirmation",
+    teacherMonthlyLimitFinalDesc: "You are registering a session that exceeds the 40h/month teaching limit. Confirm one more time to proceed.",
+    sessionMonthOnly: "Current month only",
+    sessionMonthOnlyDesc: "Sessions can only be planned within the current calendar month.",
   },
 
   // Time
@@ -210,7 +255,7 @@ export const ATE_FR = {
 
   // Stats
   stats: {
-    technicians: "Techniciens",
+    technicians: "ATEs",
     compliance: "Conformité",
     overdue: "Échus",
     missing: "Manquants",
@@ -232,6 +277,8 @@ export const ATE_FR = {
 
   // Statuses
   status: {
+    active: "Active",
+    inactive: "Inactive",
     certified: "Certifié",
     expiring: "Expiring",
     overdue: "Échu",
@@ -278,6 +325,10 @@ export const ATE_FR = {
     loading: "Chargement...",
     removeTeacherStatus: "Retirer le statut formateur",
     registerInstructor: "Enregistrer un formateur",
+    upload: "Téléverser",
+    markAsDone: "Marquer comme terminé",
+    download: "Télécharger",
+    downloadFile: "Télécharger le fichier",
   },
 
   // Filters & Search
@@ -288,10 +339,10 @@ export const ATE_FR = {
     allGroups: "Tous les Groupes",
     activeOnly: "Actifs uniquement",
     targetGroup: "Groupe Cible",
-    searchTechnician: "Rechercher un technicien ou module...",
+    searchTechnician: "Rechercher un technicien...",
     searchLedger: "Rechercher par module ou formateur...",
     searchInstructors: "Rechercher par nom ou email...",
-    searchPrograms: "Rechercher programmes ou codes budget..."
+    searchPrograms: "Rechercher programmes ..."
   },
 
   // Labels
@@ -328,7 +379,7 @@ export const ATE_FR = {
     contactInfoNone: "Aucune info de contact",
     moduleAnalysisDetail: "Analyse Module",
     analysisDetailTitle: "Détail Analyse",
-    budgetAnalysis: "Analyse Budget",
+    budgetAnalysis: "Module",
     activeInstructors: "Formateurs Actifs",
     sessionHistory: "Historique des Sessions",
     session: "Session",
@@ -342,6 +393,48 @@ export const ATE_FR = {
     selectAll: "Tout sélectionner",
     deselectAll: "Tout déselectionner",
     addAttendee: "Ajouter un Agent",
+    teacherMonthlyHours: "{current} / {max} ce mois",
+    unknownModule: "Module inconnu",
+    ates: "ATE",
+    proofsDocuments: "Preuves & Documents",
+    proofCount: "{count} fichier(s)",
+    noProofs: "Aucune preuve téléversée.",
+    previewUnavailable: "Aperçu non disponible pour ce type de fichier.",
+    hoursPositive: "Les heures doivent être un nombre positif.",
+    moduleNameExample: "ex. Formation premiers secours",
+    hoursExample: "ex. 16",
+    emailExample: "exemple@mail.com",
+    phoneExample: "+213 …",
+    selectedCount: "{count} sélectionné(s)",
+    promoteSubtitle: "Sélectionnez un employé à promouvoir formateur",
+    searchEmployee: "Rechercher un employé…",
+    loadingEmployees: "Chargement…",
+    noEmployeeFound: "Aucun employé trouvé",
+    allEmployeesAreTeachers: "Tous les employés sont déjà formateurs",
+    alreadyTeachersCount: " · {count} déjà formateur(s)",
+    availableEmployeesCount: "{count} disponible(s)",
+  },
+
+  export: {
+    matrixSheet: "Matrice ATE",
+    legendSheet: "Légende",
+    legendFormat: "Format",
+    legendMeaning: "Signification",
+    legendCertified: "Certifié — date d'expiration",
+    legendExpiring: "Expire bientôt (< 6 mois)",
+    legendOverdue: "Échu (MM/AAAA)",
+    legendMissing: "Manquant",
+    legendOk: "OK",
+    technician: "Technicien",
+    ledgerSheet: "Grand Livre ATE",
+    ledgerHeaders: {
+      order: "#",
+      program: "Programme",
+      instructor: "Formateur",
+      date: "Date",
+      duration: "Durée (min)",
+      status: "Statut",
+    },
   },
 
   // Messages & Dialogs
@@ -369,6 +462,23 @@ export const ATE_FR = {
     exportLedgerDesc: "Registre exporté en fichier Excel.",
     deleteSessionTitle: "Supprimer la session",
     deleteSessionDesc: "Cette session et toutes ses présences seront définitivement supprimées. Cette action est irréversible.",
+  },
+
+  // Errors
+  errors: {
+    sessionTooLong: "Durée de session dépassée",
+    sessionTooLongDesc: "Une session ne peut pas dépasser 6 heures (360 min).",
+    teacherDailyLimit: "Limite journalière dépassée",
+    teacherDailyLimitDesc: "Ce formateur a déjà des sessions planifiées ce jour. Il ne reste que {remaining}.",
+    lowAttendanceTitle: "Présence insuffisante",
+    lowAttendanceConfirmDesc: "Cette session n'a que {count} participant(s). Le minimum recommandé est 6. Voulez-vous quand même la créer ?",
+    teacherMonthlyLimitTitle: "Limite mensuelle d'enseignement",
+    teacherMonthlyLimitDesc: "Ce formateur a {total} planifiées ce mois (limite : 40h). Cette session porterait le total à {after}.",
+    teacherMonthlyLimitConfirm: "Continuer quand même",
+    teacherMonthlyLimitFinalTitle: "Confirmation finale",
+    teacherMonthlyLimitFinalDesc: "Vous enregistrez une session qui dépasse la limite de 40h/mois. Confirmez une dernière fois pour continuer.",
+    sessionMonthOnly: "Mois en cours uniquement",
+    sessionMonthOnlyDesc: "Les sessions ne peuvent être planifiées que dans le mois calendaire en cours.",
   },
 
   // Time

@@ -87,14 +87,14 @@ export default function ATEBudget() {
     );
   }
 
-  return (
+  return ( 
     <PageWrapper locked={true}>
       <Stack gap={40} className="flex-1 overflow-hidden">
         {/* Header */}
         <header className="flex-none pt-2 flex items-end justify-between">
           <div className="flex-1">
             <Heading level={1}>
-              {t("budgetTitle").split(" ")[0]} <span className="text-[var(--accent-crimson)]">{t("budgetSubtitle")}</span>
+              {t("budgetTitle")}
             </Heading>
           </div>
           <div className="flex gap-12 flex-shrink-0 mb-4 pr-6">
@@ -219,7 +219,7 @@ function CreateModuleModal({ onClose, onCreated }: { onClose: () => void; onCrea
     e.preventDefault();
     if (!form.name.trim()) { setError(t("messages.nameRequired")); return; }
     const hours = parseFloat(form.hours);
-    if (!hours || hours <= 0) { setError("Hours must be a positive number."); return; }
+    if (!hours || hours <= 0) { setError(t("labels.hoursPositive")); return; }
     setSaving(true);
     setError("");
     try {
@@ -248,10 +248,10 @@ function CreateModuleModal({ onClose, onCreated }: { onClose: () => void; onCrea
 
           <Stack gap={16}>
             <Field label={t("labels.moduleName")} required>
-              <Input value={form.name} onChange={set("name")} placeholder="e.g. First Aid Training" className="h-12" />
+              <Input value={form.name} onChange={set("name")} placeholder={t("labels.moduleNameExample")} className="h-12" />
             </Field>
             <Field label={t("labels.hours")} required>
-              <Input type="number" min="1" step="0.5" value={form.hours} onChange={set("hours")} placeholder="e.g. 16" className="h-12" />
+              <Input type="number" min="1" step="0.5" value={form.hours} onChange={set("hours")} placeholder={t("labels.hoursExample")} className="h-12" />
             </Field>
 
             {error && <Text variant="small" className="text-[var(--danger)]">{error}</Text>}

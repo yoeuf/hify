@@ -153,7 +153,7 @@ export default function ATE() {
       return expiry ? fmtExpiry(expiry) : "OK";
     };
 
-    const headers = ["Technicien", ...programs.map(p => p.name)];
+    const headers = [t("export.technician"), ...programs.map(p => p.name)];
     const dataRows = ateEmployees.map(emp => {
       const row: string[] = [emp.name];
       programs.forEach(prog => {
@@ -166,18 +166,18 @@ export default function ATE() {
     const ws = XLSX.utils.aoa_to_sheet([headers, ...dataRows]);
     ws["!cols"] = [{ wch: 30 }, ...programs.map(() => ({ wch: 14 }))];
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Matrice ATE");
+    XLSX.utils.book_append_sheet(wb, ws, t("export.matrixSheet"));
 
     // Legend sheet
     const legend = XLSX.utils.aoa_to_sheet([
-      ["Format", "Signification"],
-      ["MM/YYYY",        "Certifié — date d'expiration"],
-      ["! MM/YYYY",      "Expiration proche (< 6 mois)"],
-      ["ÉCHU (MM/YYYY)", "Échu — date d'expiration dépassée"],
-      ["(vide)",         "Aucun enregistrement"],
+      [t("export.legendFormat"), t("export.legendMeaning")],
+      ["MM/YYYY",        t("export.legendCertified")],
+      ["! MM/YYYY",      t("export.legendExpiring")],
+      ["ÉCHU (MM/YYYY)", t("export.legendOverdue")],
+      ["(vide)",         t("export.legendMissing")],
     ]);
     legend["!cols"] = [{ wch: 22 }, { wch: 38 }];
-    XLSX.utils.book_append_sheet(wb, legend, "Légende");
+    XLSX.utils.book_append_sheet(wb, legend, t("export.legendSheet"));
 
     XLSX.writeFile(wb, `matrice_ate_${new Date().toISOString().slice(0, 10)}.xlsx`);
     toast.success(t("actions.exportMatrix"), { description: t("messages.exportMatrixDesc") });
@@ -211,7 +211,7 @@ export default function ATE() {
         {/* === Pinned Header === */}
           <div className="flex-none pt-2 flex items-end justify-between">
             <Heading level={1}>
-              {t("title").split(" ")[0]} <span className="text-[var(--accent-crimson)]">{t("matrixSubtitle")}</span>
+              {t("title")}
             </Heading>
 
             <div className="flex items-center gap-10 mb-4 pr-6">
@@ -252,7 +252,7 @@ export default function ATE() {
               ))}
             </div>
 
-            <div className="w-px h-8 bg-black/5 mx-1" />
+            {/*<div className="w-px h-8 bg-black/5 mx-1" />
 
             <Button
               variant="secondary"
@@ -260,7 +260,7 @@ export default function ATE() {
               onClick={exportMatrix}
             >
               {t("actions.exportMatrix")}
-            </Button>
+            </Button>*/}
           </div>
 
           {/* Cinematic Matrix Grid */}
@@ -269,7 +269,7 @@ export default function ATE() {
               <table className="w-full border-separate border-spacing-0 table-fixed">
                 <thead className="sticky top-0 z-[40]">
                   <tr className="h-[60px]">
-                    <th className="sticky left-0 top-0 z-[50] bg-white/95 backdrop-blur-xl px-4 py-2 text-left border-b border-r border-black/5 w-[140px] align-bottom">
+                    <th className="sticky left-0 top-0 z-[50] bg-white/95 backdrop-blur-xl px-4 py-2 text-left border-b border-r border-black/5 w-[220px] min-w-[220px] align-bottom">
                       <Text variant="small" weight={700} className="text-[9px] tracking-[0.2em] opacity-60 uppercase">{t("labels.technician")}</Text>
                     </th>
                     {(programs || []).map(mod => (
@@ -284,13 +284,13 @@ export default function ATE() {
                 <tbody className="divide-y divide-black/5">
                   {filteredRows.map((emp) => (
                     <tr key={emp.id} className="group hover:bg-[rgba(228,36,28,0.01)] transition-colors">
-                      <td className="sticky left-0 z-[30] bg-white group-hover:bg-[#fff9f9] px-4 py-2 border-r border-black/5 transition-colors">
+                      <td className="sticky left-0 z-[30] bg-white group-hover:bg-[#fff9f9] px-4 py-2 border-r border-black/5 transition-colors w-[220px] min-w-[220px]">
                         <div className="flex items-center gap-2">
                           <div className="w-6 h-6 rounded-md bg-black/5 text-[var(--accent-crimson)] flex items-center justify-center font-serif text-[10px] border border-black/5 shrink-0">
                             {emp.name.charAt(0)}
                           </div>
-                          <div className="min-w-0">
-                            <Heading level={4} className="text-[10px] truncate mb-0">{emp.name}</Heading>
+                          <div>
+                            <Heading level={4} className="text-[10px] whitespace-normal break-words leading-snug mb-0">{emp.name}</Heading>
                             <Text variant="small" weight={700} className="text-[7px] opacity-40 tracking-widest uppercase leading-none">ID-{emp.id}</Text>
                           </div>
                         </div>

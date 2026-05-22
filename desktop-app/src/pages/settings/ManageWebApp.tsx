@@ -585,10 +585,10 @@ function ChangeAdminPasswordModal({ adminUsername, onClose }: {
         body: JSON.stringify({ current_password: currentPwd, new_password: newPwd }),
       });
       if (res.status === 401) { setWrongCurrent(true); setCurrentPwd(""); }
-      else if (!res.ok) { setError(`Error ${res.status}`); }
+      else if (!res.ok) { setError(t("httpError", { status: res.status })); }
       else { setSuccess(true); }
     } catch (err: any) {
-      setError(err.message || "Network error");
+      setError(err.message || t("networkError"));
     } finally {
       setLoading(false);
     }
@@ -766,7 +766,7 @@ function CreateAccountModal({ departments, existingDeptIds, onClose, onCreate }:
               <Input
                 value={username}
                 onChange={e => setUsername(e.target.value)}
-                placeholder="ex. dir_finance"
+                placeholder={t("exampleUsername")}
                 autoFocus
                 required
               />

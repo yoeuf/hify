@@ -71,6 +71,15 @@ type employeesTranslation = {
   aviationSpecialist: string;
   ateCertified: string;
   years: string;
+  idPlaceholder: string;
+  jobTitle: string;
+  subDepartment: string;
+  entryDate: string;
+  birthDate: string;
+  diploma: string;
+  diplomaDate: string;
+  personalInfo: string;
+  position: string;
 };
 
 export const EMPLOYEES_EN: employeesTranslation = {
@@ -146,6 +155,15 @@ export const EMPLOYEES_EN: employeesTranslation = {
   aviationSpecialist: "Aviation Specialist",
   ateCertified: "ATE Certified",
   years: "y",
+  idPlaceholder: "0000",
+  jobTitle: "Job title",
+  subDepartment: "Sub-department",
+  entryDate: "Start date",
+  birthDate: "Date of birth",
+  diploma: "Diploma",
+  diplomaDate: "Diploma date",
+  personalInfo: "Personal information",
+  position: "Position",
 };
 
 export const EMPLOYEES_FR: employeesTranslation = {
@@ -221,4 +239,13 @@ export const EMPLOYEES_FR: employeesTranslation = {
   aviationSpecialist: "Spécialiste de l'Aviation",
   ateCertified: "Certifié ATE",
   years: " ans",
+  idPlaceholder: "0000",
+  jobTitle: "Poste de travail",
+  subDepartment: "Sous-département",
+  entryDate: "Date d'entrée",
+  birthDate: "Date de naissance",
+  diploma: "Diplôme",
+  diplomaDate: "Date du diplôme",
+  personalInfo: "Informations personnelles",
+  position: "Poste",
 };

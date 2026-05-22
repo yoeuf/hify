@@ -283,7 +283,7 @@ export default function SessionDetail() {
                 <StatTile icon={<Clock size={14} />}  label={t("labels.duration")}  value={fmtDuration(session.duration_minutes)} />
                 <StatTile icon={<Users size={14} />}  label={t("labels.present")}   value={String(atePresent.length)}   accent="var(--success)" />
                 <StatTile icon={<Users size={14} />}  label={t("labels.absent")}    value={String(ateAbsent.length)}    accent="var(--danger)" />
-                <StatTile icon={<Users size={14} />}  label="ATEs"                  value={String(ateEmployees.length)} accent="var(--accent-crimson)" />
+                <StatTile icon={<Users size={14} />}  label={t("labels.ates")}    value={String(ateEmployees.length)} accent="var(--accent-crimson)" />
               </div>
 
               {/* ATE Roster */}
@@ -380,10 +380,10 @@ export default function SessionDetail() {
               {/* ── Proofs ──────────────────────────────────────────────── */}
               <Card theme="white" interactive={false} width="100%" height="fit-content">
                 <div className="p-5 border-b border-[var(--border)] flex items-center justify-between gap-4">
-                  <Heading level={3}>Proofs & Documents</Heading>
+                  <Heading level={3}>{t("labels.proofsDocuments")}</Heading>
                   <div className="flex items-center gap-3">
                     {sessionProofs.length > 0 && (
-                      <Text variant="muted" className="font-mono text-[11px]">{sessionProofs.length} file{sessionProofs.length !== 1 ? "s" : ""}</Text>
+                      <Text variant="muted" className="font-mono text-[11px]">{t("labels.proofCount", { count: sessionProofs.length })}</Text>
                     )}
                     <input
                       type="file"
@@ -399,7 +399,7 @@ export default function SessionDetail() {
                       disabled={isUploading}
                       onClick={() => fileInputRef.current?.click()}
                     >
-                      {isUploading ? t("actions.processing") : "Upload"}
+                      {isUploading ? t("actions.processing") : t("actions.upload")}
                     </Button>
                   </div>
                 </div>
@@ -407,7 +407,7 @@ export default function SessionDetail() {
                 {sessionProofs.length === 0 ? (
                   <div className="p-8 flex flex-col items-center gap-3 text-center">
                     <FileText size={28} className="opacity-10" />
-                    <Text variant="muted" className="text-sm">No proofs uploaded yet.</Text>
+                    <Text variant="muted" className="text-sm">{t("labels.noProofs")}</Text>
                   </div>
                 ) : (
                   <div className="p-3 flex flex-col gap-2">
@@ -503,7 +503,7 @@ export default function SessionDetail() {
                     <div className="w-5 shrink-0 flex items-center justify-center">
                       <CheckCircle2 size={14} />
                     </div>
-                    <span className="font-bold text-[12px] flex-1 text-left leading-tight">Mark as Done</span>
+                    <span className="font-bold text-[12px] flex-1 text-left leading-tight">{t("actions.markAsDone")}</span>
                   </button>
                 )}
 
@@ -591,6 +591,7 @@ function ProofViewer({ proof, onClose }: {
   proof: { url: string; mime: string; name: string };
   onClose: () => void;
 }) {
+  const { t } = useTranslation("ate");
   const ext     = proof.name.split(".").pop()?.toLowerCase() ?? "";
   const isImage = proof.mime.startsWith("image/") || ["png","jpg","jpeg","gif","webp","bmp"].includes(ext);
   const isPdf   = proof.mime === "application/pdf" || ext === "pdf";
@@ -615,7 +616,7 @@ function ProofViewer({ proof, onClose }: {
               download={proof.name}
               className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-[12px] font-bold bg-[var(--bg-elevated)] border border-[var(--border)] hover:bg-[var(--bg-hover)] transition-colors"
             >
-              <Upload size={12} className="rotate-180" /> Download
+              <Upload size={12} className="rotate-180" /> {t("actions.download")}
             </a>
             <Button variant="ghost" size="sm" onClick={onClose}><X size={16} /></Button>
           </div>
@@ -640,13 +641,13 @@ function ProofViewer({ proof, onClose }: {
           {!isImage && !isPdf && (
             <div className="flex flex-col items-center gap-4 text-center p-10">
               <FileText size={48} className="opacity-40" />
-              <Text variant="muted">Preview not available for this file type.</Text>
+              <Text variant="muted">{t("labels.previewUnavailable")}</Text>
               <a
                 href={proof.url}
                 download={proof.name}
                 className="flex items-center gap-2 px-4 py-2 rounded-lg text-[13px] font-bold bg-[var(--accent-crimson)] text-white hover:opacity-90 transition-opacity"
               >
-                <Upload size={14} className="rotate-180" /> Download file
+                <Upload size={14} className="rotate-180" /> {t("actions.downloadFile")}
               </a>
             </div>
           )}

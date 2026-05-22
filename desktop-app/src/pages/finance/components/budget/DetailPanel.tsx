@@ -147,7 +147,7 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({
                 <Text weight={700} className="font-mono text-4xl leading-none">{inst.year.value}</Text>
               </div>
               <div className="flex flex-col p-5 rounded-2xl bg-black/[0.04] border border-white/[0.12]">
-                <Text variant="small" weight={700} className="mb-3 uppercase tracking-widest opacity-50 text-[10px]">Directions</Text>
+                <Text variant="small" weight={700} className="mb-3 uppercase tracking-widest opacity-50 text-[10px]">{trans("labels.directions_plural")}</Text>
                 <Text weight={700} className="font-mono text-4xl leading-none">{inst.assignments.length}</Text>
               </div>
               {inst.totalBudget > 0 ? (
