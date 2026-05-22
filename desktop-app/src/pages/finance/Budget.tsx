@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useRef, useEffect } from "react";
+import { normalize } from "../../utils/normalize";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   GraduationCap, Search, Loader2, X, Globe,
@@ -77,6 +78,11 @@ export default function Budget() {
   const { data: departments = [], isLoading: lD } = useQuery({ queryKey: ["departments"], queryFn: api.departments.list });
   const { data: years = [], isLoading: lY } = useQuery({ queryKey: ["years"], queryFn: api.years.list });
   const { data: budgetProfiles = [] } = useQuery({ queryKey: ["budget-profiles"], queryFn: api.budgetProfiles.list });
+  const { data: configurations = [] } = useQuery({ queryKey: ["configurations"], queryFn: api.configurations.list });
+  const defaultBudgetProfileId = useMemo(() => {
+    const cfg = configurations.find(c => c.key === "default_budget_profile_id");
+    return cfg ? Number(cfg.value) : null;
+  }, [configurations]);
 
   const trainingMap = useMemo(() => new Map(trainings.map(t => [t.id!, t])), [trainings]);
   const yearMap     = useMemo(() => new Map(years.map(y => [y.id!, y])), [years]);
@@ -112,7 +118,7 @@ export default function Budget() {
   );
 
   const filtered = useMemo(() => instances.filter(inst => {
-    if (search && !inst.training.title.toLowerCase().includes(search.toLowerCase())) return false;
+    if (search && !normalize(inst.training.title).includes(normalize(search))) return false;
     if (filterCategory !== "all" && inst.training.category !== filterCategory) return false;
     if (filterType === "internal" && !inst.training.is_internal) return false;
     if (filterType === "external" && inst.training.is_internal) return false;
@@ -120,8 +126,18 @@ export default function Budget() {
     return true;
   }), [instances, search, filterCategory, filterType, filterDepts]);
 
+  // Bar uses category + type + dept filters but NOT the text search, so the stats
+  // represent the selected scope rather than a transient keyword search result.
+  const barInstances = useMemo(() => instances.filter(inst => {
+    if (filterCategory !== "all" && inst.training.category !== filterCategory) return false;
+    if (filterType === "internal" && !inst.training.is_internal) return false;
+    if (filterType === "external" && inst.training.is_internal) return false;
+    if (filterDepts.length > 0 && !inst.assignments.some(a => filterDepts.includes(a.department_id as number))) return false;
+    return true;
+  }), [instances, filterCategory, filterType, filterDepts]);
+
   const barSegments = useMemo(() => {
-    const raw = computeBarSegments(instances, filterCategory, filterType);
+    const raw = computeBarSegments(barInstances, filterCategory, filterType);
     return raw.map(s => {
       let label = s.label;
       if (s.key === "all") label = t("actions.all");
@@ -135,10 +151,10 @@ export default function Budget() {
       else if (s.key === "se") label = `${t("actions.specific")}·${t("actions.external")}`;
       return { ...s, label };
     });
-  }, [instances, filterCategory, filterType, t]);
-  const totalBudgetAll = useMemo(() => instances.reduce((s, i) => s + i.totalBudget, 0), [instances]);
-  const totalAssignedAll = useMemo(() => instances.reduce((s, i) => s + i.totalAssigned, 0), [instances]);
-  const totalQuotaAll = useMemo(() => instances.reduce((s, i) => s + i.totalQuota, 0), [instances]);
+  }, [barInstances, filterCategory, filterType, t]);
+  const totalBudgetAll = useMemo(() => barInstances.reduce((s, i) => s + i.totalBudget, 0), [barInstances]);
+  const totalAssignedAll = useMemo(() => barInstances.reduce((s, i) => s + i.totalAssigned, 0), [barInstances]);
+  const totalQuotaAll = useMemo(() => barInstances.reduce((s, i) => s + i.totalQuota, 0), [barInstances]);
 
   const handleCreateTraining = async () => {
     if (!trainingFormValid(trainingForm)) return;
@@ -410,6 +426,7 @@ export default function Budget() {
             years={years}
             employees={employees}
             budgetProfiles={budgetProfiles}
+            defaultBudgetProfileId={defaultBudgetProfileId}
             savingT={savingT}
             savingA={savingA}
             onSaveTraining={handleCreateTraining}

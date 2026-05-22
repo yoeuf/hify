@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from "react";
+import { normalize } from "../../utils/normalize";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -63,8 +64,8 @@ export default function ATETeachers() {
   const filtered = useMemo(() => {
     return teachers.filter(t => {
       const matchesSearch =
-        t.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (t.email?.toLowerCase().includes(searchTerm.toLowerCase()) ?? false);
+        normalize(t.name).includes(normalize(searchTerm)) ||
+        (t.email ? normalize(t.email).includes(normalize(searchTerm)) : false);
       const matchesType =
         typeFilter === "ALL" ||
         (typeFilter === "EXTERNAL" && t.is_external) ||
@@ -223,10 +224,10 @@ const PickEmployeeDialog: React.FC<{
   );
 
   const available = useMemo(() => {
-    const q = search.toLowerCase();
+    const q = normalize(search);
     return employees
       .filter((e) => e.ate_status !== "none" && !linkedIds.has(e.id))
-      .filter((e) => !q || e.name.toLowerCase().includes(q));
+      .filter((e) => !q || normalize(e.name).includes(q));
   }, [employees, linkedIds, search]);
 
   return (

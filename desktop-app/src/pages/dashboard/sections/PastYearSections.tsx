@@ -8,6 +8,7 @@ import { api } from "../../../lib/api";
 import { T, serif, sans, mono } from "../../../lib/tokens";
 import { Section } from "./TrainingSection";
 import { useTranslation } from "l_i18n";
+import { Money } from "../../../components/ui/Money";
 
 const STALE = 5 * 60 * 1000;
 
@@ -321,7 +322,7 @@ function BudgetStat({ label, value, accent }: { label: string; value: string; ac
         {label}
       </div>
       <div style={{ fontFamily: serif, fontSize: 22, fontWeight: 400, color: accent ? T.primary : T.ink, lineHeight: 1 }}>
-        {value}
+        <Money>{value}</Money>
       </div>
     </div>
   );
@@ -332,7 +333,7 @@ function BudgetBreakRow({ label, value, pct, color }: { label: string; value: st
     <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
       <div style={{ display: "flex", justifyContent: "space-between" }}>
         <span style={{ fontFamily: sans, fontSize: 12, color: T.ink2 }}>{label}</span>
-        <span style={{ fontFamily: mono, fontSize: 12, fontWeight: 700, color }}>{value}</span>
+        <span style={{ fontFamily: mono, fontSize: 12, fontWeight: 700, color }}><Money>{value}</Money></span>
       </div>
       <div style={{ height: 4, background: T.border, borderRadius: 2, overflow: "hidden" }}>
         <div style={{ width: `${pct}%`, height: "100%", background: color, borderRadius: 2 }} />

@@ -181,6 +181,8 @@ type settingsTranslation = {
   networkError: string;
   httpError: string;
   exampleUsername: string;
+  blurMoney: string;
+  blurMoneyDesc: string;
 };
 
 export const SETTINGS_EN: settingsTranslation = {
@@ -366,6 +368,8 @@ export const SETTINGS_EN: settingsTranslation = {
   networkError: "Network error",
   httpError: "Error {status}",
   exampleUsername: "e.g. dir_finance",
+  blurMoney: "Blur Financial Data",
+  blurMoneyDesc: "Hide monetary values across all finance screens.",
 };
 
 export const SETTINGS_FR: settingsTranslation = {
@@ -551,4 +555,6 @@ export const SETTINGS_FR: settingsTranslation = {
   networkError: "Erreur réseau",
   httpError: "Erreur {status}",
   exampleUsername: "ex. dir_finance",
+  blurMoney: "Masquer les montants",
+  blurMoneyDesc: "Applique un flou sur les valeurs monétaires dans toutes les pages financières.",
 };

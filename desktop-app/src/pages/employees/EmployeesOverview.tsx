@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from "react";
+import { normalize } from "../../utils/normalize";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import {
@@ -27,10 +28,8 @@ import { EmptyState } from "../../components/ui/EmptyState";
 import { Input } from "../../components/ui/Input";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
-import { Select } from "../../components/ui/Select";
-import { DateInput } from "../../components/ui/DateInput";
-import { FormGroup } from "../../components/layout/FormGroup";
 import EmployeeDetailPanel from "./EmployeeDetail";
+import { EmployeeFormDialog } from "./EmployeeFormDialog";
 import { useToast } from "../../components/ui/toast-tsx";
 import type { Department, Grade } from "@hify/shared";
 
@@ -75,13 +74,14 @@ const EmployeesPage: React.FC = () => {
     queryFn: api.departments.list,
   });
 
+
   const filteredEmployees = useMemo(() => {
     return employees.filter(e => {
-      const matchesSearch = e.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                           (e.speciality?.toLowerCase().includes(searchTerm.toLowerCase()) ?? false);
+      const matchesSearch = normalize(e.name).includes(normalize(searchTerm)) ||
+                           (e.speciality ? normalize(e.speciality).includes(normalize(searchTerm)) : false);
       const matchesGrade = gradeFilter === "ALL" || e.grade?.toLowerCase() === gradeFilter.toLowerCase();
       const matchesDept = deptFilter.length === 0 || deptFilter.includes(Number(e.department_id));
-      const matchesAte = !ateFilter || e.ate_status === "active";
+      const matchesAte = !ateFilter || e.ate_status !== "none";
       return matchesSearch && matchesGrade && matchesDept && matchesAte;
     });
   }, [employees, searchTerm, gradeFilter, ateFilter, deptFilter]);
@@ -227,12 +227,14 @@ const EmployeesPage: React.FC = () => {
         )}
 
         {createOpen && (
-          <CreateEmployeeDialog
+          <EmployeeFormDialog
+            mode="create"
             departments={departments}
             onClose={() => setCreateOpen(false)}
             onSaved={async (data) => {
               await api.employees.create({ ...data, id: parseInt(data.id, 10) });
               qc.invalidateQueries({ queryKey: ["employees"] });
+              qc.invalidateQueries({ queryKey: ["program-progress"] });
               toast.success(t("employees.personnelCreated"), { description: t("employees.personnelCreatedDesc", { name: data.name }) });
               setCreateOpen(false);
             }}
@@ -267,6 +269,7 @@ const EmpRow: React.FC<{ employee: any; deptName?: string; onClick: () => void }
           <div className="flex items-center gap-3 mb-1">
             <Text variant="small" weight={700} className="opacity-60">{t("employees.id")}-{String(e.id).padStart(4,'0')}</Text>
             {e.ate_status === "active" && <Badge variant="success" className="h-5 px-3 text-[7px] font-black uppercase">{t("employees.ateFilter")}</Badge>}
+            {e.ate_status === "inactive" && <Badge variant="default" className="h-5 px-3 text-[7px] font-black uppercase" style={{ background: "#fef3c7", color: "#f59e0b", borderColor: "#fcd34d" }}>{t("employees.inactive")} ATE</Badge>}
           </div>
           <Heading level={3} className="truncate">{e.name}</Heading>
         </div>
@@ -316,6 +319,12 @@ const EmpCard: React.FC<{ employee: any; deptName?: string; onClick: () => void 
             <div className="px-3 py-1.5 bg-[var(--color-ok)]/10 text-[var(--color-ok)] rounded-xl flex items-center gap-2 shadow-[0_0_15px_rgba(34,197,94,0.1)]">
               <ShieldCheck size={14} />
               <Text weight={700} className="text-[10px] tracking-widest uppercase">{t("employees.ateFilter")}</Text>
+            </div>
+          )}
+          {e.ate_status === "inactive" && (
+            <div className="px-3 py-1.5 rounded-xl flex items-center gap-2" style={{ background: "#fef3c7", color: "#f59e0b" }}>
+              <ShieldCheck size={14} />
+              <Text weight={700} className="text-[10px] tracking-widest uppercase">{t("employees.inactive")} ATE</Text>
             </div>
           )}
         </div>
@@ -393,164 +402,5 @@ const DeptMultiSelect: React.FC<{ departments: Department[]; value: number[]; on
   );
 };
 
-const CreateEmployeeDialog: React.FC<{
-  departments: Department[];
-  onClose: () => void;
-  onSaved: (data: any) => Promise<void>;
-}> = ({ departments, onClose, onSaved }) => {
-  const { t } = useTranslation();
-  const [form, setForm] = useState({
-    id: "",
-    name: "", grade: "execution", department_id: undefined as number | undefined,
-    speciality: "", ate_status: "none", start_date: "", is_active: true,
-  });
-  const [saving, setSaving] = useState(false);
-
-  const isValid = !isNaN(parseInt(form.id, 10)) && form.name.trim().length > 0 && form.department_id !== undefined;
-
-  return (
-    <div className="fixed inset-0 z-[9000] flex items-center justify-center p-8">
-      <div onClick={onClose} className="absolute inset-0 bg-black/40 backdrop-blur-xl" />
-      <Card 
-        width="100%" 
-        height="100%" 
-        theme="white"
-        interactive={false}
-        config={{ radius: 40 }}
-        className="relative max-w-[880px] max-h-[85vh] shadow-[0_60px_120px_-20px_rgba(0,0,0,0.6)] flex flex-col overflow-hidden animate-in slide-in-from-bottom-8 duration-500"
-      >
-        {/* Header Section */}
-        <div className="flex items-center justify-between p-10 border-b border-[var(--border)] bg-black/[0.01]">
-          <div className="flex items-center gap-12">
-            <div className="flex items-center gap-6">
-              <div className="w-14 h-14 rounded-3xl bg-[var(--accent-crimson)] flex items-center justify-center text-white shadow-xl shadow-[var(--accent-crimson)]/20">
-                <Users size={32} strokeWidth={1.5} />
-              </div>
-              <Heading level={2} className="text-3xl tracking-tight">{t("employees.workforceRegistry")}</Heading>
-            </div>
-
-            <div className="w-px h-10 bg-black/10" />
-
-            <div className="flex items-center gap-3 px-5 py-2 rounded-2xl bg-black/5 border border-black/5">
-              <Text variant="small" weight={900} className="uppercase tracking-[0.15em] opacity-60">
-                {t("employees.onboardingPortal")}
-              </Text>
-            </div>
-          </div>
-          <Button variant="ghost" onClick={onClose} className="w-12 h-12">
-            <X size={20} className="opacity-55" />
-          </Button>
-        </div>
-
-        {/* Content Section */}
-        <div className="p-12 flex-1 min-h-0 overflow-y-auto custom-scrollbar">
-          <div className="max-w-2xl mx-auto py-6">
-            <Stack gap={40}>
-              <div className="grid grid-cols-[140px_1fr] gap-8">
-                <FormGroup label={t("employees.id")}>
-                  <Input 
-                    autoFocus
-                    value={form.id} 
-                    onChange={e => setForm({...form, id: e.target.value})} 
-                    placeholder={t("employees.idPlaceholder")}
-                    className="h-20 text-2xl font-black text-center tracking-widest rounded-3xl bg-black/[0.02] border-transparent focus:bg-white transition-all duration-500"
-                  />
-                </FormGroup>
-                <FormGroup label={t("employees.agentIdentity")}>
-                  <Input 
-                    value={form.name} 
-                    onChange={e => setForm({...form, name: e.target.value})} 
-                    placeholder={t("employees.namePlaceholder")}
-                    className="text-3xl font-serif h-20 rounded-3xl bg-black/[0.02] border-transparent focus:bg-white shadow-inner focus:shadow-2xl transition-all duration-500 px-8"
-                  />
-                </FormGroup>
-              </div>
-
-              <div className="grid grid-cols-2 gap-12">
-                <FormGroup label={t("employees.hierarchicalGrade")}>
-                  <div className="flex p-1.5 bg-black/[0.04] rounded-2xl gap-1">
-                    {(["cadre", "maitrise", "execution"] as const).map(g => (
-                      <button 
-                        key={g} 
-                        onClick={() => setForm({...form, grade: g})}
-                        className={`flex-1 py-3.5 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] transition-all duration-300 ${form.grade === g ? "bg-white text-[var(--accent-crimson)] shadow-lg shadow-black/5 scale-[1.01]" : "text-[var(--text-muted)] hover:text-[var(--text-main)]"}`}
-                      >
-                        {t(`employees.${g as any}`)}
-                      </button>
-                    ))}
-                  </div>
-                </FormGroup>
-                <FormGroup label={t("employees.ateQualification")}>
-                  <Select 
-                    value={form.ate_status} 
-                    onChange={v => setForm({...form, ate_status: v})} 
-                    options={[
-                      { value: "none", label: t("employees.none") },
-                      { value: "active", label: t("employees.activeAte") },
-                      { value: "inactive", label: t("employees.inactive") }
-                    ]}
-                  />
-                </FormGroup>
-              </div>
-
-              <FormGroup label={t("employees.primaryAssignment")}>
-                <Select 
-                  value={form.department_id ?? ""} 
-                  onChange={v => setForm({...form, department_id: v as number})} 
-                  placeholder={t("employees.deptPlaceholder")}
-                  options={departments.map(d => ({ value: d.id!, label: d.name }))}
-                />
-              </FormGroup>
-
-              <div className="grid grid-cols-2 gap-12">
-                <FormGroup label={t("employees.role")}>
-                  <Input 
-                    value={form.speciality} 
-                    onChange={e => setForm({...form, speciality: e.target.value})} 
-                    placeholder={t("employees.rolePlaceholder")}
-                    className="h-14 font-bold"
-                  />
-                </FormGroup>
-                <FormGroup label={t("employees.startDate")}>
-                  <DateInput 
-                    value={form.start_date} 
-                    onChange={v => setForm({...form, start_date: v})} 
-                    className="h-14"
-                  />
-                </FormGroup>
-              </div>
-
-              <div className="flex items-center justify-between p-6 rounded-3xl bg-black/[0.02] border border-[var(--border)] mt-4">
-                <Stack gap={4}>
-                  <Text variant="small" weight={800} className="uppercase tracking-widest">{t("employees.activeStatus")}</Text>
-                  <Text variant="muted" size="xs">{t("employees.activeStatusDesc")}</Text>
-                </Stack>
-                <button 
-                  onClick={() => setForm({...form, is_active: !form.is_active})}
-                  className={`w-14 h-8 rounded-full p-1.5 transition-all duration-500 flex items-center ${form.is_active ? 'bg-[var(--color-ok)]' : 'bg-black/10'}`}
-                >
-                  <div className={`w-5 h-5 rounded-full bg-white shadow-md transition-transform duration-500 ${form.is_active ? 'translate-x-6' : 'translate-x-0'}`} />
-                </button>
-              </div>
-
-              <div className="flex gap-6 mt-6 pt-10 border-t border-[var(--border)]">
-                <Button variant="ghost" className="flex-1 h-14 uppercase font-black text-[10px] tracking-widest" onClick={onClose}>{t("employees.discard")}</Button>
-                <Button 
-                  variant="primary" 
-                  className="flex-[2.5] h-14 shadow-xl shadow-[var(--accent-crimson)]/20 text-sm font-black tracking-widest" 
-                  onClick={async () => { setSaving(true); await onSaved(form); }} 
-                  disabled={saving || !isValid} 
-                  isLoading={saving}
-                >
-                  {t("employees.commit")}
-                </Button>
-              </div>
-            </Stack>
-          </div>
-        </div>
-      </Card>
-    </div>
-  );
-};
 
 export default EmployeesPage;

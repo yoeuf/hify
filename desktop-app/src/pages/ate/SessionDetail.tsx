@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { normalize } from "../../utils/normalize";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -16,6 +17,7 @@ import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { Input } from "../../components/ui/Input";
 import { Select } from "../../components/ui/Select";
+import { SearchableSelect } from "../../components/ui/SearchableSelect";
 import { DateInput } from "../../components/ui/DateInput";
 import ReturnButton from "../../components/ui/ReturnButton";
 import DeleteConfirmDialog from "../../components/ui/DeleteConfirmDialog";
@@ -70,12 +72,6 @@ export default function SessionDetail() {
   const program = useMemo(() => programs.find((p) => p.id === session?.program_id), [programs, session]);
   const teacher = useMemo(() => teachers.find((tc) => tc.id === session?.teacher_id), [teachers, session]);
 
-  // Only ATE employees
-  const ateEmployees = useMemo(
-    () => employees.filter((e) => e.ate_status !== "none" && e.is_active),
-    [employees]
-  );
-
   const sessionAttendances = useMemo(
     () => attendances.filter((a) => a.session_id === sessionId),
     [attendances, sessionId]
@@ -87,14 +83,20 @@ export default function SessionDetail() {
     [sessionAttendances]
   );
 
+  // Only ATEs enrolled in this session
+  const ateEmployees = useMemo(
+    () => employees.filter((e) => e.ate_status !== "none" && e.is_active && attendanceMap.has(e.id!)),
+    [employees, attendanceMap]
+  );
+
   const atePresent = ateEmployees.filter((e) => attendanceMap.get(e.id!)?.present === true);
   const ateAbsent  = ateEmployees.filter((e) => attendanceMap.get(e.id!)?.present === false);
 
   // Filter ATEs by search
   const filteredAtes = useMemo(() => {
-    const q = searchAte.toLowerCase();
+    const q = normalize(searchAte);
     return ateEmployees.filter((e) =>
-      !q || e.name.toLowerCase().includes(q) || String(e.id).includes(q)
+      !q || normalize(e.name).includes(q) || String(e.id).includes(q)
     );
   }, [ateEmployees, searchAte]);
 
@@ -759,7 +761,7 @@ function EditPanel({ session, programs, teachers, onClose, onSaved }: {
         <div className="flex-1 p-8">
           <Stack gap={20}>
             <FormGroup label={`${t("labels.trainingModule")} *`}>
-              <Select
+              <SearchableSelect
                 value={programId}
                 onChange={setProgramId}
                 options={programs.map((p) => ({ value: p.id!, label: p.name }))}
@@ -767,7 +769,7 @@ function EditPanel({ session, programs, teachers, onClose, onSaved }: {
             </FormGroup>
 
             <FormGroup label={t("labels.instructor")}>
-              <Select
+              <SearchableSelect
                 value={teacherId}
                 onChange={setTeacherId}
                 placeholder={`— ${t("labels.none")} —`}

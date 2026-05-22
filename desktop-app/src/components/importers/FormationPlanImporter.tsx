@@ -10,7 +10,7 @@ import { useTranslation } from "l_i18n";
 import { PlaneFlybyButton } from "../ui/CollectionButtons";
 import CheckDrawButton from "../ui/CheckDrawButton";
 import ReturnButton from "../ui/ReturnButton";
-import { parseFormationPlan, normalizeStr, type PlanFormation, type FormationMapping } from "../../utils/excel";
+import { parseFormationPlan, normalizeStr, isAlgerianLocation, type PlanFormation, type FormationMapping } from "../../utils/excel";
 import { api } from "../../lib/api";
 
 type Stage = "idle" | "queue" | "importing" | "done";
@@ -260,7 +260,7 @@ const FormationPlanImporter: React.FC<{ onComplete?: () => void; columnMapping?:
       try {
         let training = trainingIndex.get(key);
         if (!training) {
-          training = await api.trainings.create({ title: f.title, category: f.category, is_internal: false, location: f.location });
+          training = await api.trainings.create({ title: f.title, category: f.category, is_internal: isAlgerianLocation(f.location), location: f.location });
           trainingIndex.set(key, training);
           trainingsCreated++;
         } else {

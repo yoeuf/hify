@@ -5,8 +5,10 @@ import {
   ArrowRight, X, Plus, ChevronDown,
   CheckCircle2, Loader2, AlertCircle, Shuffle,
 } from "lucide-react";
+import { SearchableSelect } from "../../components/ui/SearchableSelect";
 import { api } from "../../lib/api";
 import { T, serif, sans, mono } from "../../lib/tokens";
+import { Money } from "../../components/ui/Money";
 import type { TrainingAssignment, Training, Department } from "@hify/shared";
 import { useTranslation } from "l_i18n";
 
@@ -306,21 +308,16 @@ export default function ReallocationModal({ open, onClose }: { open: boolean; on
                   {/* Direction dropdown */}
                   <div style={{ marginBottom: 16 }}>
                     <label style={labelSty}>{t("reallocation.sourceDept")}</label>
-                    <div style={{ position: "relative" }}>
-                      <select
-                        value={srcDeptId}
-                        onChange={e => {
-                          setSrcDeptId(e.target.value ? Number(e.target.value) : "");
-                          setPendingId("");
-                          setSources([]);
-                        }}
-                        style={selSty}
-                      >
-                        <option value="">{t("reallocation.chooseDept")}</option>
-                        {departments.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
-                      </select>
-                      <ChevronDown size={14} style={chevronSty} />
-                    </div>
+                    <SearchableSelect
+                      value={srcDeptId}
+                      onChange={v => {
+                        setSrcDeptId(v === "" ? "" : Number(v));
+                        setPendingId("");
+                        setSources([]);
+                      }}
+                      placeholder={t("reallocation.chooseDept")}
+                      options={departments.map(d => ({ value: d.id!, label: d.name }))}
+                    />
                   </div>
 
                   {/* Formation picker */}
@@ -328,26 +325,17 @@ export default function ReallocationModal({ open, onClose }: { open: boolean; on
                     <div style={{ marginBottom: 4 }}>
                       <label style={labelSty}>{t("reallocation.addTraining")}</label>
                       <div style={{ display: "flex", gap: 8 }}>
-                        <div style={{ flex: 1, position: "relative" }}>
-                          <select
+                        <div style={{ flex: 1 }}>
+                          <SearchableSelect
                             value={pendingId}
-                            onChange={e => setPendingId(e.target.value ? Number(e.target.value) : "")}
-                            style={{ ...selSty, color: pendingId === "" ? T.muted : T.ink }}
+                            onChange={v => setPendingId(v === "" ? "" : Number(v))}
+                            placeholder={srcOptions.length === 0 ? t("reallocation.noEligibleTraining") : t("reallocation.chooseTraining")}
                             disabled={srcOptions.length === 0}
-                          >
-                            <option value="">
-                              {srcOptions.length === 0 ? t("reallocation.noEligibleTraining") : t("reallocation.chooseTraining")}
-                            </option>
-                            {srcOptions.map(a => {
+                            options={srcOptions.map(a => {
                               const tr = trainingMap.get(a.training_id);
-                              return (
-                                <option key={a.id} value={a.id}>
-                                  {tr?.title ?? "?"} — {fmt(a.budget_override ?? 0)}
-                                </option>
-                              );
+                              return { value: a.id!, label: `${tr?.title ?? "?"} — ${fmt(a.budget_override ?? 0)}` };
                             })}
-                          </select>
-                          <ChevronDown size={14} style={chevronSty} />
+                          />
                         </div>
                         <button
                           onClick={addSource}
@@ -390,7 +378,7 @@ export default function ReallocationModal({ open, onClose }: { open: boolean; on
                                 {src.training.title}
                               </div>
                               <div style={{ fontFamily: mono, fontSize: 11, color: "var(--accent-crimson, #dc2626)", marginTop: 2, fontWeight: 700 }}>
-                                {fmt(src.assignment.budget_override ?? 0)}
+                                <Money>{fmt(src.assignment.budget_override ?? 0)}</Money>
                               </div>
                             </div>
                             <button
@@ -417,7 +405,7 @@ export default function ReallocationModal({ open, onClose }: { open: boolean; on
                           {t("reallocation.totalTransferred")}
                         </span>
                         <span style={{ fontFamily: mono, fontSize: 20, fontWeight: 800, color: "var(--accent-crimson, #dc2626)", letterSpacing: "-0.02em" }}>
-                          {fmt(totalBudget)}
+                          <Money>{fmt(totalBudget)}</Money>
                         </span>
                       </div>
                     </div>
@@ -446,7 +434,7 @@ export default function ReallocationModal({ open, onClose }: { open: boolean; on
                       borderRadius: 6, padding: "3px 8px",
                       textAlign: "center", maxWidth: 90, wordBreak: "break-all",
                     }}>
-                      {fmt(totalBudget)}
+                      <Money>{fmt(totalBudget)}</Money>
                     </span>
                   )}
                   <div style={{ display: "flex", alignItems: "center" }}>
@@ -486,21 +474,16 @@ export default function ReallocationModal({ open, onClose }: { open: boolean; on
                   {/* Direction dropdown */}
                   <div style={{ marginBottom: 16 }}>
                     <label style={labelSty}>{t("reallocation.destinationDept")}</label>
-                    <div style={{ position: "relative" }}>
-                      <select
-                        value={dstDeptId}
-                        onChange={e => {
-                          setDstDeptId(e.target.value ? Number(e.target.value) : "");
-                          setDstAssignId("");
-                          setCreating(false);
-                        }}
-                        style={selSty}
-                      >
-                        <option value="">{t("reallocation.chooseDept")}</option>
-                        {departments.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
-                      </select>
-                      <ChevronDown size={14} style={chevronSty} />
-                    </div>
+                    <SearchableSelect
+                      value={dstDeptId}
+                      onChange={v => {
+                        setDstDeptId(v === "" ? "" : Number(v));
+                        setDstAssignId("");
+                        setCreating(false);
+                      }}
+                      placeholder={t("reallocation.chooseDept")}
+                      options={departments.map(d => ({ value: d.id!, label: d.name }))}
+                    />
                   </div>
 
                   {/* Formation picker + create button */}
@@ -508,19 +491,16 @@ export default function ReallocationModal({ open, onClose }: { open: boolean; on
                     <div style={{ marginBottom: 16 }}>
                       <label style={labelSty}>{t("reallocation.destinationTraining")}</label>
                       <div style={{ display: "flex", gap: 8 }}>
-                        <div style={{ flex: 1, position: "relative" }}>
-                          <select
+                        <div style={{ flex: 1 }}>
+                          <SearchableSelect
                             value={dstAssignId}
-                            onChange={e => setDstAssignId(e.target.value ? Number(e.target.value) : "")}
-                            style={{ ...selSty, color: dstAssignId === "" ? T.muted : T.ink }}
-                          >
-                            <option value="">{t("reallocation.chooseTraining")}</option>
-                            {dstOptions.map(a => {
+                            onChange={v => setDstAssignId(v === "" ? "" : Number(v))}
+                            placeholder={t("reallocation.chooseTraining")}
+                            options={dstOptions.map(a => {
                               const tr = trainingMap.get(a.training_id);
-                              return <option key={a.id} value={a.id}>{tr?.title ?? "?"}</option>;
+                              return { value: a.id!, label: tr?.title ?? "?" };
                             })}
-                          </select>
-                          <ChevronDown size={14} style={chevronSty} />
+                          />
                         </div>
                         <button
                           onClick={() => { setCreating(true); setDstAssignId(""); }}
@@ -596,12 +576,12 @@ export default function ReallocationModal({ open, onClose }: { open: boolean; on
                         {t("reallocation.budgetReceived")}
                       </div>
                       <div style={{ fontFamily: mono, fontSize: 26, fontWeight: 800, color: "#10b981", letterSpacing: "-0.02em" }}>
-                        {fmt(totalBudget)}
+                        <Money>{fmt(totalBudget)}</Money>
                       </div>
                       {selectedDst && (selectedDst.budget_override ?? 0) > 0 && (
                         <div style={{ fontFamily: sans, fontSize: 11, color: T.muted, marginTop: 6 }}>
-                          {t("reallocation.current")} <span style={{ fontWeight: 600, color: T.ink2 }}>{fmt(selectedDst.budget_override ?? 0)}</span>
-                          {" "}→ <span style={{ fontWeight: 700, color: "#10b981" }}>{fmt((selectedDst.budget_override ?? 0) + totalBudget)}</span>
+                          {t("reallocation.current")} <span style={{ fontWeight: 600, color: T.ink2 }}><Money>{fmt(selectedDst.budget_override ?? 0)}</Money></span>
+                          {" "}→ <span style={{ fontWeight: 700, color: "#10b981" }}><Money>{fmt((selectedDst.budget_override ?? 0) + totalBudget)}</Money></span>
                         </div>
                       )}
                     </div>

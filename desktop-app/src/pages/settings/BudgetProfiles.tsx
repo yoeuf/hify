@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useRef, useEffect } from "react";
+import { normalize } from "../../utils/normalize";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import {
@@ -19,6 +20,7 @@ import DeleteConfirmDialog from "../../components/ui/DeleteConfirmDialog";
 import { api } from "../../lib/api";
 import { mono, serif } from "../../lib/tokens";
 import type { BudgetProfile, Employee } from "@hify/shared";
+import { Money } from "../../components/ui/Money";
 
 // ─── types ────────────────────────────────────────────────────────────────────
 
@@ -147,10 +149,12 @@ const BoolToggle: React.FC<{
   </button>
 );
 
-const RateCell: React.FC<{ label: string; value: string; sub: string; color: string }> = ({ label, value, sub, color }) => (
+const RateCell: React.FC<{ label: string; value: string; sub: string; color: string; money?: boolean }> = ({ label, value, sub, color, money }) => (
   <div>
     <Text variant="small" className="mb-1">{label}</Text>
-    <p style={{ fontFamily: serif, fontSize: 17, color, lineHeight: 1, margin: 0 }}>{value}</p>
+    <p style={{ fontFamily: serif, fontSize: 17, color, lineHeight: 1, margin: 0 }}>
+      {money ? <Money>{value}</Money> : value}
+    </p>
     <p style={{ fontFamily: mono, fontSize: 9, color: "var(--text-muted)", marginTop: 2 }}>{sub}</p>
   </div>
 );
@@ -531,8 +535,8 @@ const ProfileCard: React.FC<{
       <Card.Content>
         <Stack gap={16}>
           <div className="grid grid-cols-3 gap-3 pb-4 border-b border-[var(--border)]">
-            <RateCell label={t("mission")}   value={`${fmt(profile.mission_fee)} DA`}   sub={profile.mission_per_night   ? t("perNight") : t("perDay")} color="#3b82f6" />
-            <RateCell label={t("transport")} value={`${fmt(profile.transport_fee)} DA`} sub={profile.transport_per_night ? t("perNight") : t("perDay")} color="#10b981" />
+            <RateCell label={t("mission")}   value={`${fmt(profile.mission_fee)} DA`}   sub={profile.mission_per_night   ? t("perNight") : t("perDay")} color="#3b82f6" money />
+            <RateCell label={t("transport")} value={`${fmt(profile.transport_fee)} DA`} sub={profile.transport_per_night ? t("perNight") : t("perDay")} color="#10b981" money />
             <RateCell label={t("maxDays")} value={String(profile.max_days)} sub={t("days")} color="#f59e0b" />
           </div>
           <div className="flex items-center justify-between">
@@ -600,7 +604,17 @@ const ProfileDrawer: React.FC<{
   const { t } = useTranslation("settings");
   const [form, setForm] = useState<ProfileForm>(initial);
   const [setAsDefault, setSetAsDefault] = useState(isDefault);
-  const [rules, setRules] = useState<Rule[]>([]);
+  const [rules, setRules] = useState<Rule[]>(() => {
+    if (mode !== "edit" || !profileId) return [];
+    const assigned = employees.filter(e => e.budget_profile_id === profileId);
+    if (assigned.length === 0) return [];
+    const grades = [...new Set(assigned.map(e => e.grade as GradeType))];
+    const allGrades: GradeType[] = ["cadre", "maitrise", "execution"];
+    if (grades.length === allGrades.length) {
+      return [{ _id: uid(), type: "all" as RuleType, subDepartment: "", grades: [], employeeId: null }];
+    }
+    return [{ _id: uid(), type: "grade" as RuleType, subDepartment: "", grades, employeeId: null }];
+  });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -632,7 +646,11 @@ const ProfileDrawer: React.FC<{
       }
       if (rules.length > 0) {
         const matched = evaluateRules(rules, employees);
+        const matchedIds = new Set(matched.map(e => e.id));
         await Promise.all(matched.map(e => api.employees.update(e.id!, { ...e, budget_profile_id: savedProfile.id })));
+        // Remove the profile from employees who are currently assigned but no longer match the rules
+        const toUnassign = employees.filter(e => e.id && e.budget_profile_id === savedProfile.id && !matchedIds.has(e.id));
+        await Promise.all(toUnassign.map(e => api.employees.update(e.id!, { ...e, budget_profile_id: undefined })));
       }
       onSaved();
     } catch (e) {
@@ -796,8 +814,8 @@ const AssignDrawer: React.FC<{
         <div className="p-8">
           <Stack gap={24}>
             <div className="grid grid-cols-3 gap-3 p-4 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--bg-elevated)]">
-              <RateCell label={t("mission")}   value={`${fmt(profile.mission_fee)} DA`}   sub={profile.mission_per_night   ? t("perNight") : t("perDay")} color="#3b82f6" />
-              <RateCell label={t("transport")} value={`${fmt(profile.transport_fee)} DA`} sub={profile.transport_per_night ? t("perNight") : t("perDay")} color="#10b981" />
+              <RateCell label={t("mission")}   value={`${fmt(profile.mission_fee)} DA`}   sub={profile.mission_per_night   ? t("perNight") : t("perDay")} color="#3b82f6" money />
+              <RateCell label={t("transport")} value={`${fmt(profile.transport_fee)} DA`} sub={profile.transport_per_night ? t("perNight") : t("perDay")} color="#10b981" money />
               <RateCell label={t("maxDays")} value={String(profile.max_days)} sub={t("days")} color="#f59e0b" />
             </div>
 
@@ -939,7 +957,7 @@ const RuleRow: React.FC<{
   const empRef = useRef<HTMLDivElement>(null);
 
   const filteredEmps = useMemo(
-    () => employees.filter(e => e.name.toLowerCase().includes(empSearch.toLowerCase())).slice(0, 8),
+    () => employees.filter(e => normalize(e.name).includes(normalize(empSearch))).slice(0, 8),
     [employees, empSearch],
   );
   const selectedEmp = useMemo(() => employees.find(e => e.id === rule.employeeId), [employees, rule.employeeId]);

@@ -16,6 +16,36 @@ export function normalizeStr(s: string): string {
     .replace(/[_\s]+/g, "");          // underscores & spaces → nothing
 }
 
+// Strips accents and non-letter characters for loose location comparison.
+function normLoc(s: string): string {
+  return s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z]/gi, "").toLowerCase();
+}
+
+// All 58 Algerian wilayas (including 2019–2021 additions) plus common aliases.
+const _ALGERIAN_WILAYAS: readonly string[] = [
+  "Adrar", "Chlef", "Laghouat", "Oum el Bouaghi", "Batna",
+  "Bejaia", "Biskra", "Bechar", "Blida", "Bouira",
+  "Tamanrasset", "Tebessa", "Tlemcen", "Tiaret", "Tizi Ouzou",
+  "Alger", "Djelfa", "Jijel", "Setif", "Saida",
+  "Skikda", "Sidi Bel Abbes", "Annaba", "Guelma", "Constantine",
+  "Medea", "Mostaganem", "Msila", "Mascara", "Ouargla",
+  "Oran", "El Bayadh", "Illizi", "Bordj Bou Arreridj", "Boumerdes",
+  "El Tarf", "Tindouf", "Tissemsilt", "El Oued", "Khenchela",
+  "Souk Ahras", "Tipaza", "Mila", "Ain Defla", "Naama",
+  "Ain Temouchent", "Ghardaia", "Relizane",
+  "Timimoun", "Bordj Badji Mokhtar", "Ouled Djellal", "Beni Abbes",
+  "In Salah", "In Guezzam", "Touggourt", "Djanet", "El Mghaier", "El Meniaa",
+  "Algiers", "Algeria", "Algerie",
+];
+const _WILAYAS_N = new Set(_ALGERIAN_WILAYAS.map(normLoc));
+
+export function isAlgerianLocation(location: string | undefined | null): boolean {
+  if (!location) return false;
+  const n = normLoc(location);
+  if (_WILAYAS_N.has(n)) return true;
+  return Array.from(_WILAYAS_N).some(w => n.includes(w));
+}
+
 export interface ParsedRow {
   [key: string]: unknown;
 }

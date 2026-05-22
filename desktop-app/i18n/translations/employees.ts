@@ -80,6 +80,12 @@ type employeesTranslation = {
   diplomaDate: string;
   personalInfo: string;
   position: string;
+  fullName: string;
+  active: string;
+  jobTitlePlaceholder: string;
+  subDeptPlaceholder: string;
+  diplomaPlaceholder: string;
+  edit: string;
 };
 
 export const EMPLOYEES_EN: employeesTranslation = {
@@ -164,6 +170,12 @@ export const EMPLOYEES_EN: employeesTranslation = {
   diplomaDate: "Diploma date",
   personalInfo: "Personal information",
   position: "Position",
+  fullName: "Full name",
+  active: "Active",
+  jobTitlePlaceholder: "e.g. Maintenance Engineer",
+  subDeptPlaceholder: "e.g. Sector B",
+  diplomaPlaceholder: "e.g. Bachelor of Engineering",
+  edit: "Edit",
 };
 
 export const EMPLOYEES_FR: employeesTranslation = {
@@ -248,4 +260,10 @@ export const EMPLOYEES_FR: employeesTranslation = {
   diplomaDate: "Date du diplôme",
   personalInfo: "Informations personnelles",
   position: "Poste",
+  fullName: "Nom complet",
+  active: "Actif",
+  jobTitlePlaceholder: "ex: Ingénieur de maintenance",
+  subDeptPlaceholder: "ex: Secteur B",
+  diplomaPlaceholder: "ex: Licence d'ingénierie",
+  edit: "Modifier",
 };

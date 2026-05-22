@@ -10,10 +10,12 @@ interface SettingsState {
   autoRefresh:    boolean;
   language:       Language;
   sessionMode:    SessionMode;
+  blurMoney:      boolean;
   setLandingPage: (v: LandingPage)  => void;
   setAutoRefresh: (v: boolean)      => void;
   setLanguage:    (v: Language)     => void;
   setSessionMode: (v: SessionMode)  => void;
+  setBlurMoney:   (v: boolean)      => void;
 }
 
 export const useSettingsStore = create<SettingsState>()(
@@ -23,10 +25,12 @@ export const useSettingsStore = create<SettingsState>()(
       autoRefresh:    false,
       language:       "fr",
       sessionMode:    "each-launch",
+      blurMoney:      false,
       setLandingPage: (v) => set({ landingPage: v }),
       setAutoRefresh: (v) => set({ autoRefresh: v }),
       setLanguage:    (v) => set({ language: v }),
       setSessionMode: (v) => set({ sessionMode: v }),
+      setBlurMoney:   (v) => set({ blurMoney: v }),
     }),
     { name: "hify-settings" }
   )

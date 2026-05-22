@@ -64,7 +64,7 @@ pub async fn create_employee(State(state): State<AppState>, Json(payload): Json<
     match services::core::create_employee(&state.pool, payload).await {
         Ok(emp) => {
             if emp.ate_status != AteStatus::None {
-                let _ = services::recurring::seed_employee_ate_progress(&state.pool, emp.id.unwrap()).await;
+                let _ = services::recurring::certify_employee_ate_progress(&state.pool, emp.id.unwrap()).await;
             }
             (StatusCode::CREATED, Json(emp)).into_response()
         }
@@ -72,9 +72,14 @@ pub async fn create_employee(State(state): State<AppState>, Json(payload): Json<
     }
 }
 pub async fn update_employee(State(state): State<AppState>, Path(id): Path<i64>, Json(payload): Json<Employee>) -> impl IntoResponse {
+    let prev_status = services::core::get_employee(&state.pool, id).await
+        .map(|e| e.ate_status)
+        .unwrap_or(AteStatus::None);
     match services::core::update_employee(&state.pool, id, payload).await {
         Ok(emp) => {
-            if emp.ate_status != AteStatus::None {
+            if prev_status == AteStatus::None && emp.ate_status != AteStatus::None {
+                let _ = services::recurring::certify_employee_ate_progress(&state.pool, id).await;
+            } else if emp.ate_status != AteStatus::None {
                 let _ = services::recurring::seed_employee_ate_progress(&state.pool, id).await;
             }
             (StatusCode::OK, Json(emp)).into_response()

@@ -101,6 +101,7 @@ function AppContent() {
   const login       = useAuthStore((s) => s.login);
   const setToken    = useAuthStore((s) => s.setToken);
   const autoRefresh = useSettingsStore((s) => s.autoRefresh);
+  const blurMoney   = useSettingsStore((s) => s.blurMoney);
 
   useEffect(() => {
     const { sessionMode } = useSettingsStore.getState();
@@ -154,6 +155,10 @@ function AppContent() {
     autoLogin();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    document.body.classList.toggle("blur-money", blurMoney);
+  }, [blurMoney]);
 
   useEffect(() => {
     queryClient.setDefaultOptions({

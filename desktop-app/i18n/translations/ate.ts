@@ -233,7 +233,9 @@ export const ATE_EN = {
     teacherMonthlyLimitFinalTitle: "Final confirmation",
     teacherMonthlyLimitFinalDesc: "You are registering a session that exceeds the 40h/month teaching limit. Confirm one more time to proceed.",
     sessionMonthOnly: "Current month only",
-    sessionMonthOnlyDesc: "Sessions can only be planned within the current calendar month.",
+    sessionMonthOnlyDesc: "Sessions can only be planned within the current or next calendar month.",
+    nextMonthCounterNotReset: "Monthly counter not reset",
+    nextMonthCounterNotResetDesc: "You are scheduling a session in the next month but the 40-hour monthly counter has not been reset yet. This may be a compliance violation.",
   },
 
   // Time
@@ -478,7 +480,9 @@ export const ATE_FR = {
     teacherMonthlyLimitFinalTitle: "Confirmation finale",
     teacherMonthlyLimitFinalDesc: "Vous enregistrez une session qui dépasse la limite de 40h/mois. Confirmez une dernière fois pour continuer.",
     sessionMonthOnly: "Mois en cours uniquement",
-    sessionMonthOnlyDesc: "Les sessions ne peuvent être planifiées que dans le mois calendaire en cours.",
+    sessionMonthOnlyDesc: "Les sessions ne peuvent être planifiées que dans le mois calendaire en cours ou le suivant.",
+    nextMonthCounterNotReset: "Compteur mensuel non réinitialisé",
+    nextMonthCounterNotResetDesc: "Vous planifiez une session le mois prochain mais le compteur de 40h mensuel n'a pas encore été réinitialisé. Cela peut constituer une violation de conformité.",
   },
 
   // Time

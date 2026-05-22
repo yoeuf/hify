@@ -30,11 +30,17 @@ import TrashShakeButton from "../../../../components/ui/TrashShakeButton";
 import { fmt } from "./budgetUtils";
 import type { BarSegment } from "./budgetUtils";
 import { useTranslation } from "l_i18n";
+import { Money } from "../../../../components/ui/Money";
 // ─── BudgetBar ────────────────────────────────────────────────────────────────
 
 export const BudgetBar: React.FC<{ segments: BarSegment[]; totalBudget: number; totalAssigned: number; totalQuota: number }> = ({ segments, totalBudget, totalAssigned, totalQuota }) => {
   const { t } = useTranslation("finance");
   const [hovered, setHovered] = useState(false);
+  // Always put the active segment first so its fill visually starts from the bar's left edge.
+  const displaySegments = useMemo(
+    () => [...segments].sort((a, b) => Number(b.active) - Number(a.active)),
+    [segments]
+  );
   return (
     <div className="mb-12 relative" onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}>
       <div className="flex items-center justify-between mb-4">
@@ -45,7 +51,7 @@ export const BudgetBar: React.FC<{ segments: BarSegment[]; totalBudget: number; 
         <div className="flex gap-6">
           {totalBudget > 0 && (
             <span className="font-mono text-[13px] text-[var(--text-muted)]">
-              <span className="font-extrabold text-[var(--text-main)]">{fmt(totalBudget)}</span> {t("labels.da")}
+              <Money><span className="font-extrabold text-[var(--text-main)]">{fmt(totalBudget)}</span> {t("labels.da")}</Money>
             </span>
           )}
           <span className="font-mono text-[13px] text-[var(--text-muted)]">
@@ -55,22 +61,24 @@ export const BudgetBar: React.FC<{ segments: BarSegment[]; totalBudget: number; 
       </div>
 
       <div className="h-8 rounded-full flex gap-1 p-1 bg-[rgba(0,0,0,0.04)] border border-[rgba(0,0,0,0.05)] shadow-inner relative overflow-hidden">
-        {segments.map(s => (
+        {displaySegments.map(s => (
           <div key={s.key} className="relative overflow-hidden bg-[rgba(255,255,255,0.2)] rounded-lg transition-all duration-700 ease-out" style={{ flex: s.fraction }}>
-            <div 
-              className="absolute inset-y-0 left-0 rounded-md transition-all duration-1000 ease-out"
-              style={{ 
-                width: `${s.fill * 100}%`, 
-                background: s.active ? s.gradient : "rgba(0,0,0,0.1)",
-                boxShadow: s.active ? `0 0 12px ${s.glowColor}` : "none"
-              }} 
-            />
+            {s.active && (
+              <div
+                className="absolute inset-y-0 left-0 rounded-md transition-all duration-1000 ease-out"
+                style={{
+                  width: `${s.fill * 100}%`,
+                  background: s.gradient,
+                  boxShadow: `0 0 12px ${s.glowColor}`,
+                }}
+              />
+            )}
           </div>
         ))}
       </div>
 
       <div className="flex justify-between mt-3 px-1">
-        {segments.map(s => (
+        {displaySegments.map(s => (
           <div key={s.key} className={`flex items-center gap-2 transition-opacity duration-300 ${s.active ? "opacity-100" : "opacity-60"}`}>
             <span className="w-1.5 h-1.5 rounded-full" style={{ background: s.dotColor }} />
             <Text variant="muted" weight={700} className="uppercase tracking-widest">{s.label}</Text>
@@ -78,9 +86,9 @@ export const BudgetBar: React.FC<{ segments: BarSegment[]; totalBudget: number; 
         ))}
       </div>
 
-      {hovered && segments.length > 1 && (
+      {hovered && displaySegments.length > 1 && (
         <div className="absolute -top-2.5 right-6 bg-[rgba(255,255,255,0.95)] backdrop-blur-xl border border-[var(--border)] rounded-2xl p-4 shadow-xl flex flex-col gap-2 z-20 animate-in fade-in slide-in-from-top-1 overflow-hidden">
-          {segments.map(s => (
+          {displaySegments.map(s => (
             <div key={s.key} className="flex items-center gap-4">
               <div className="w-8 h-2 rounded-full" style={{ background: s.gradient }} />
               <Text weight={700} className={s.active ? "text-[var(--text-main)]" : "text-[var(--text-muted)]"}>{s.label}</Text>

@@ -1,4 +1,5 @@
 import React, { useMemo, useState, useEffect } from "react";
+import { normalize } from "../../utils/normalize";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -11,7 +12,6 @@ import {
   ChevronRight,
   Activity,
   Download,
-  UserPlus,
   Trash2,
   ChevronDown,
 } from "lucide-react";
@@ -19,9 +19,12 @@ import * as XLSX from "xlsx";
 import { api } from "../../lib/api";
 import { PageWrapper } from "../../components/layout/PageWrapper";
 import { Stack } from "../../components/layout/Stack";
+import { FormGroup } from "../../components/layout/FormGroup";
 import { Heading, Text } from "../../components/ui/Typography";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { Input } from "../../components/ui/Input";
+import { DateInput } from "../../components/ui/DateInput";
+import { SearchableSelect } from "../../components/ui/SearchableSelect";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { Select } from "../../components/ui/Select";
@@ -57,8 +60,24 @@ const getCurrentMonthBounds = () => {
   return { monthMin, monthMax };
 };
 
+const getNextMonthBounds = () => {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = (now.getMonth() + 1) % 12;
+  const nextY = now.getMonth() === 11 ? y + 1 : y;
+  const monthMin = `${nextY}-${String(m + 1).padStart(2, "0")}-01`;
+  const lastDay = new Date(nextY, m + 1, 0).getDate();
+  const monthMax = `${nextY}-${String(m + 1).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`;
+  return { monthMin, monthMax };
+};
+
 const isInCurrentMonth = (date: string) => {
   const { monthMin, monthMax } = getCurrentMonthBounds();
+  return date >= monthMin && date <= monthMax;
+};
+
+const isInNextMonth = (date: string) => {
+  const { monthMin, monthMax } = getNextMonthBounds();
   return date >= monthMin && date <= monthMax;
 };
 
@@ -113,8 +132,8 @@ export default function ATESessions() {
     return sessions.filter((s) => {
       const prog = programMap.get(s.program_id);
       const teacher = s.teacher_id ? teacherMap.get(s.teacher_id) : null;
-      const q = search.toLowerCase();
-      const matchesSearch = !q || prog?.name.toLowerCase().includes(q) || (teacher?.name.toLowerCase().includes(q) ?? false);
+      const q = normalize(search);
+      const matchesSearch = !q || (prog ? normalize(prog.name).includes(q) : false) || (teacher ? normalize(teacher.name).includes(q) : false);
       const matchesStatus  = statusFilter  === "ALL" || s.status === statusFilter;
       const matchesProg    = programFilter === "ALL" || s.program_id === Number(programFilter);
       const matchesTeacher = teacherFilter === "ALL" || s.teacher_id === Number(teacherFilter);
@@ -417,8 +436,7 @@ function CreateModal({ programs, teachers, onClose, onSaved, STATUS_CFG }: { pro
     : ["scheduled"];
   const [saving,    setSaving]    = useState(false);
 
-  const [attendees,   setAttendees]   = useState<AttendeeEntry[]>([]);
-  const [addEmpId,    setAddEmpId]    = useState<string | number>("");
+  const [attendees, setAttendees] = useState<AttendeeEntry[]>([]);
 
   const { data: teacherPrograms = [] } = useQuery({ queryKey: ["teacher-programs"], queryFn: api.teacherPrograms.list });
   const { data: employees       = [] } = useQuery({ queryKey: ["employees"],         queryFn: api.employees.list });
@@ -431,44 +449,37 @@ function CreateModal({ programs, teachers, onClose, onSaved, STATUS_CFG }: { pro
   }, [programId, teacherPrograms, teachers]);
 
   const attendeeIds   = useMemo(() => new Set(attendees.map(a => a.employee_id)), [attendees]);
-
-  // All teacher employee IDs — excluded from the attendee list entirely
   const teacherEmpIds = useMemo(() => new Set(teachers.map(t => t.employee_id)), [teachers]);
 
-  const availableEmps = useMemo(() => {
-    // Build a lookup: employee → expiry date for the selected program
+  // All eligible employees (active ATE, not a teacher) sorted by soonest expiry first.
+  // Includes already-selected employees so they stay visible when toggled on.
+  const allEligibleEmps = useMemo(() => {
     const expiryFor = new Map<number, string>();
     if (programId) {
       for (const p of programProgress) {
-        if (p.program_id === Number(programId)) {
-          expiryFor.set(p.employee_id, p.expiry_date ?? "");
-        }
+        if (p.program_id === Number(programId)) expiryFor.set(p.employee_id, p.expiry_date ?? "");
       }
     }
-
     return employees
-      .filter(e => e.ate_status === "active" && e.is_active && !attendeeIds.has(e.id!) && !teacherEmpIds.has(e.id!))
+      .filter(e => e.ate_status === "active" && e.is_active && !teacherEmpIds.has(e.id!))
       .sort((a, b) => {
         const ea = expiryFor.get(a.id!) ?? "";
         const eb = expiryFor.get(b.id!) ?? "";
-        // Soonest expiry first; employees with no record go last
         if (!ea && !eb) return 0;
         if (!ea) return 1;
         if (!eb) return -1;
         return ea.localeCompare(eb);
       });
-  }, [employees, attendeeIds, programProgress, programId]);
+  }, [employees, teacherEmpIds, programProgress, programId]);
 
-  function handleProgramChange(v: string | number) { setProgramId(v); setTeacherId(""); }
+  function handleProgramChange(v: string | number) { setProgramId(v); setTeacherId(""); setAttendees([]); }
 
-  function addAttendee() {
-    if (!addEmpId) return;
-    setAttendees(prev => [...prev, { employee_id: Number(addEmpId), present: false }]);
-    setAddEmpId("");
-  }
-
-  function removeAttendee(empId: number) {
-    setAttendees(prev => prev.filter(a => a.employee_id !== empId));
+  function toggleAttendee(empId: number) {
+    setAttendees(prev =>
+      prev.some(a => a.employee_id === empId)
+        ? prev.filter(a => a.employee_id !== empId)
+        : [...prev, { employee_id: empId, present: false }]
+    );
   }
 
   const employeeMap = useMemo(() => new Map(employees.map(e => [e.id!, e])), [employees]);
@@ -510,11 +521,15 @@ function CreateModal({ programs, teachers, onClose, onSaved, STATUS_CFG }: { pro
   };
 
   const handleSave = () => {
-    if (!programId || !date) return;
+    if (!programId || !date || !teacherId) return;
 
-    if (!isInCurrentMonth(date)) {
+    if (!isInCurrentMonth(date) && !isInNextMonth(date)) {
       toast.error(t("errors.sessionMonthOnly"), { description: t("errors.sessionMonthOnlyDesc") });
       return;
+    }
+
+    if (isInNextMonth(date)) {
+      toast.warning(t("errors.nextMonthCounterNotReset"), { description: t("errors.nextMonthCounterNotResetDesc") });
     }
 
     const durationNum = Number(duration);
@@ -545,149 +560,176 @@ function CreateModal({ programs, teachers, onClose, onSaved, STATUS_CFG }: { pro
 
   const monthlyAfterMinutes = monthlyMinutes + (Number(duration) || 0);
 
+  const SectionDivider = ({ label }: { label: string }) => (
+    <div className="flex items-center gap-4">
+      <span className="text-[9px] font-black uppercase tracking-[0.2em] text-[var(--text-muted)] opacity-50 whitespace-nowrap">{label}</span>
+      <div className="flex-1 h-px bg-black/[0.06]" />
+    </div>
+  );
+
   return (
     <div className="fixed inset-0 z-[4000] flex items-center justify-center p-4">
       <div onClick={onClose} className="absolute inset-0 bg-black/60 backdrop-blur-xl" />
-      <Card 
-        width={600} 
-        height="90vh" 
+      <Card
+        width={580}
+        height="90vh"
         theme="white"
         interactive={false}
-        config={{ radius: 32 }}
-        className="relative shadow-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-300"
+        config={{ radius: 36 }}
+        className="relative shadow-[0_60px_120px_-20px_rgba(0,0,0,0.6)] flex flex-col overflow-hidden animate-in zoom-in-95 duration-300"
       >
-
-        {/* Header */}
-        <div className="flex justify-between items-center p-10 pb-6 flex-shrink-0">
-          <Heading level={2}>{t("actions.logSession").split(" ")[0]} <span className="text-[var(--accent-crimson)]">{t("actions.logSession").split(" ")[1]}</span></Heading>
-          <Button variant="ghost" onClick={onClose} className="text-black/20 hover:text-black"><X size={24} /></Button>
+        {/* Fixed header */}
+        <div className="flex items-center justify-between px-9 py-6 border-b border-[var(--border)] bg-black/[0.01] flex-shrink-0">
+          <div className="flex items-center gap-5">
+            <div className="w-11 h-11 rounded-[16px] bg-[var(--accent-crimson)] flex items-center justify-center text-white shadow-lg shadow-[var(--accent-crimson)]/20">
+              <CalendarDays size={22} strokeWidth={1.5} />
+            </div>
+            <div>
+              <Heading level={2} className="text-xl tracking-tight">{t("actions.logSession")}</Heading>
+              <Text variant="small" weight={700} className="uppercase tracking-[0.15em] opacity-35 mt-0.5">
+                {programId ? (programs.find(p => p.id === Number(programId))?.name ?? "") : t("messages.selectProgram")}
+              </Text>
+            </div>
+          </div>
+          <Button variant="ghost" onClick={onClose} className="w-10 h-10">
+            <X size={18} className="opacity-55" />
+          </Button>
         </div>
 
-        {/* Body — scrollable */}
-        <div className="flex-1 overflow-y-auto px-10 pb-10 custom-scrollbar">
-          <Stack gap={20}>
+        {/* Scrollable body */}
+        <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
+          <div className="px-9 py-7">
+            <Stack gap={22}>
 
-            {/* Module */}
-            <div className="space-y-2">
-              <Text weight={700} className="text-[10px] uppercase tracking-widest opacity-60 ml-1">{t("labels.trainingModule")}</Text>
-              <Select value={programId} onChange={handleProgramChange} placeholder={t("messages.selectProgram")} options={programs.map(p => ({value: p.id!, label: p.name}))} />
-            </div>
+              <SectionDivider label={t("labels.trainingModule")} />
+              <SearchableSelect
+                value={programId}
+                onChange={handleProgramChange}
+                placeholder={t("messages.selectProgram")}
+                options={programs.map(p => ({ value: p.id!, label: p.name }))}
+                className="h-14 font-bold"
+              />
 
-            {/* Instructor */}
-            <div className="space-y-2">
-              <Text weight={700} className={`text-[10px] uppercase tracking-widest ml-1 ${programId ? "opacity-60" : "opacity-40"}`}>{t("labels.instructor")}</Text>
-              <Select value={teacherId} onChange={setTeacherId} placeholder={programId ? t("messages.selectInstructor") : t("messages.selectProgram")} options={eligibleTeachers.map(t => ({value: t.id!, label: t.name}))} disabled={!programId} />
+              <SectionDivider label={t("labels.instructor")} />
+              <SearchableSelect
+                value={teacherId}
+                onChange={setTeacherId}
+                placeholder={programId ? t("messages.selectInstructor") : t("messages.selectProgram")}
+                options={eligibleTeachers.map(tc => ({ value: tc.id!, label: tc.name }))}
+                disabled={!programId}
+              />
               {teacherId && (
-                <Text
-                  weight={700}
-                  className={`text-[10px] ml-1 ${monthlyAfterMinutes > MAX_TEACHER_MONTHLY_MINUTES ? "text-[var(--accent-crimson)]" : "opacity-50"}`}
-                >
-                  {t("labels.teacherMonthlyHours", { current: fmtDuration(monthlyMinutes), max: "40h" })}
-                </Text>
+                <div className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-black/[0.03] border border-black/[0.05]">
+                  <div className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{
+                    background: monthlyAfterMinutes > MAX_TEACHER_MONTHLY_MINUTES ? "var(--accent-crimson)" : "var(--color-ok)"
+                  }} />
+                  <Text weight={700} className={`text-[10px] ${monthlyAfterMinutes > MAX_TEACHER_MONTHLY_MINUTES ? "text-[var(--accent-crimson)]" : "opacity-50"}`}>
+                    {t("labels.teacherMonthlyHours", { current: fmtDuration(monthlyMinutes), max: "40h" })}
+                  </Text>
+                </div>
               )}
-            </div>
 
-            {/* Date + Duration */}
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Text weight={700} className="text-[10px] uppercase tracking-widest opacity-60 ml-1">{t("labels.date")}</Text>
-                <Input
-                  type="date"
-                  min={monthMin}
-                  max={monthMax}
-                  value={date}
-                  onChange={e => {
-                    const d = e.target.value;
-                    setDate(d);
-                    if (d < today && status === "scheduled") setStatus("completed");
-                    if (d >= today && status !== "scheduled") setStatus("scheduled");
-                  }}
+              <SectionDivider label={`${t("labels.date")} · ${t("labels.duration")}`} />
+              <div className="grid grid-cols-2 gap-4">
+                <FormGroup label={t("labels.date")}>
+                  <DateInput
+                    value={date}
+                    onChange={d => {
+                      setDate(d);
+                      if (d < today && status === "scheduled") setStatus("completed");
+                      if (d >= today && status !== "scheduled") setStatus("scheduled");
+                    }}
+                  />
+                </FormGroup>
+                <FormGroup label={`${t("labels.duration")} (min)`}>
+                  <Input
+                    type="number"
+                    value={duration}
+                    onChange={e => setDuration(e.target.value)}
+                    className="h-13 font-bold text-center"
+                  />
+                </FormGroup>
+              </div>
+
+              <FormGroup label={t("labels.sessionStatus")}>
+                <Select
+                  value={status}
+                  onChange={setStatus}
+                  options={availableStatuses.map(s => ({ value: s, label: STATUS_CFG[s].label }))}
                 />
-              </div>
-              <div className="space-y-2">
-                <Text weight={700} className="text-[10px] uppercase tracking-widest opacity-60 ml-1">{t("labels.duration")}</Text>
-                <Input type="number" value={duration} onChange={e => setDuration(e.target.value)} />
-              </div>
-            </div>
+              </FormGroup>
 
-            {/* Status */}
-            <div className="space-y-2">
-              <Text weight={700} className="text-[10px] uppercase tracking-widest opacity-60 ml-1">{t("labels.sessionStatus")}</Text>
-              <Select value={status} onChange={setStatus} options={availableStatuses.map(s => ({value: s, label: STATUS_CFG[s].label}))} />
-            </div>
-
-            {/* ── Attendees section ─────────────────────────────────────── */}
-            <div className="pt-2 border-t border-[var(--border)]">
-              <div className="flex items-center justify-between mb-4">
-                <Text weight={700} className="text-[10px] uppercase tracking-widest opacity-60">{t("labels.attendance")}</Text>
-                <Text variant="muted" className="font-mono text-[10px]">{attendees.length} {t("labels.employee").toLowerCase()}{attendees.length !== 1 ? "s" : ""}</Text>
+              {/* Attendees — multi-select toggle */}
+              <div className="flex items-center justify-between">
+                <SectionDivider label={t("labels.attendance")} />
+                {attendees.length > 0 && (
+                  <span className="text-[9px] font-black font-mono ml-4 shrink-0 px-2 py-1 rounded-lg bg-[var(--accent-crimson)]/10 text-[var(--accent-crimson)]">
+                    {attendees.length} ✓
+                  </span>
+                )}
               </div>
 
-              {/* Attendee list */}
-              {attendees.length > 0 && (
-                <div className="flex flex-col gap-2 mb-3">
-                  {attendees.map(a => {
-                    const emp = employeeMap.get(a.employee_id);
+              {allEligibleEmps.length === 0 ? (
+                <p className="text-[11px] italic opacity-30 text-center py-3">{t("messages.selectProgram")}</p>
+              ) : (
+                <div className="flex flex-col gap-1.5">
+                  {allEligibleEmps.map(emp => {
+                    const isSelected = attendeeIds.has(emp.id!);
+                    const prog = programId
+                      ? programProgress.find(p => p.program_id === Number(programId) && p.employee_id === emp.id!)
+                      : undefined;
+                    const expiry = prog?.expiry_date
+                      ? new Date(prog.expiry_date).toLocaleDateString("fr-DZ", { day: "2-digit", month: "short", year: "2-digit" })
+                      : null;
                     return (
-                      <div key={a.employee_id} className="flex items-center gap-3 px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)]">
-                        <div className="w-6 h-6 rounded-full bg-[var(--accent-crimson)]/10 text-[var(--accent-crimson)] flex items-center justify-center text-[10px] font-bold flex-shrink-0">
-                          {emp?.name.charAt(0) ?? "?"}
+                      <button
+                        key={emp.id}
+                        onClick={() => toggleAttendee(emp.id!)}
+                        className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl border-2 text-left transition-all duration-150
+                          ${isSelected
+                            ? "bg-white shadow-md border-[var(--accent-crimson)]"
+                            : "border-black/[0.07] hover:border-black/[0.15] hover:bg-black/[0.02]"
+                          }`}
+                      >
+                        <div className={`w-4 h-4 rounded-md flex-shrink-0 flex items-center justify-center border-2 transition-all
+                          ${isSelected ? "bg-[var(--accent-crimson)] border-[var(--accent-crimson)]" : "border-black/20"}`}>
+                          {isSelected && <X size={9} color="#fff" strokeWidth={3} />}
                         </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            <Text weight={600} className="text-[12px] truncate leading-tight">{emp?.name ?? `#${a.employee_id}`}</Text>
-                            {emp?.ate_status === "active"   && <Badge variant="success" className="text-[8px] px-1 py-0">ATE</Badge>}
-                            {emp?.ate_status === "inactive" && <Badge variant="outline" className="text-[8px] px-1 py-0 opacity-50">ATE</Badge>}
-                          </div>
-                        </div>
-                        <div className="flex-shrink-0">
-                          <Badge variant="outline" className="text-[9px] opacity-60">
-                            {t("labels.absent")}
-                          </Badge>
-                        </div>
-                        <Button variant="ghost" size="sm" onClick={() => removeAttendee(a.employee_id)} className="flex-shrink-0 text-[var(--text-muted)] hover:text-[var(--danger)] p-1">
-                          <Trash2 size={12} />
-                        </Button>
-                      </div>
+                        <span className={`flex-1 text-[13px] truncate ${isSelected ? "font-bold text-[var(--accent-crimson)]" : "font-medium"}`}>
+                          {emp.name}
+                        </span>
+                        {expiry && (
+                          <span className="text-[9px] font-mono opacity-35 shrink-0">{expiry}</span>
+                        )}
+                      </button>
                     );
                   })}
+                  {attendees.length > 0 && attendees.length < 6 && (
+                    <div className="flex items-center gap-2 mt-1 px-1">
+                      <div className="w-1.5 h-1.5 rounded-full bg-[var(--color-warn)]" />
+                      <span className="text-[9px] font-bold text-[var(--color-warn)]">
+                        {t("errors.lowAttendanceTitle")}
+                      </span>
+                    </div>
+                  )}
                 </div>
               )}
 
-               {/* Add attendee row */}
-              {availableEmps.length > 0 && (
-                <div className="flex items-center gap-2">
-                  <div className="flex-1">
-                    <Select
-                      value={addEmpId}
-                      onChange={setAddEmpId}
-                      placeholder={t("messages.selectEmployee")}
-                      options={availableEmps.map(e => {
-                        const prog = programId
-                          ? programProgress.find(p => p.program_id === Number(programId) && p.employee_id === e.id!)
-                          : undefined;
-                        const expiry = prog?.expiry_date
-                          ? new Date(prog.expiry_date).toLocaleDateString("fr-DZ", { day: "2-digit", month: "short", year: "numeric" })
-                          : null;
-                        return {
-                          value: e.id!,
-                          label: expiry ? `${e.name} — exp. ${expiry}` : e.name,
-                        };
-                      })}
-                    />
-                  </div>
-                  <Button variant="secondary" size="sm" onClick={addAttendee} disabled={!addEmpId} leftIcon={<UserPlus size={13} />}>
-                    {t("actions.assign")}
-                  </Button>
-                </div>
-              )}
-            </div>
+            </Stack>
+          </div>
+        </div>
 
-            <Button onClick={handleSave} disabled={saving} variant="primary" className="w-full h-14 shadow-xl shadow-[var(--accent-crimson)]/20">
-              {saving ? t("actions.processing") : t("actions.registerSession")}
-            </Button>
-
-          </Stack>
+        {/* Fixed footer */}
+        <div className="flex-shrink-0 px-9 py-5 border-t border-[var(--border)] bg-black/[0.01]">
+          <Button
+            onClick={handleSave}
+            disabled={saving || !programId || !date || !teacherId}
+            variant="primary"
+            isLoading={saving}
+            className="w-full h-13 shadow-xl shadow-[var(--accent-crimson)]/20 font-black tracking-widest"
+          >
+            {t("actions.registerSession")}
+          </Button>
         </div>
       </Card>
 

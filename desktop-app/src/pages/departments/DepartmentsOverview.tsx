@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from "react";
+import { normalize } from "../../utils/normalize";
 import { 
   Building2,
   Search, 
@@ -24,6 +25,7 @@ import { PageWrapper } from "../../components/layout/PageWrapper";
 import { Stack } from "../../components/layout/Stack";
 import { Input } from "../../components/ui/Input";
 import { Badge } from "../../components/ui/Badge";
+import { Money } from "../../components/ui/Money";
 import DepartmentDetailPanel from "./DepartmentDetail";
 
 const fmt = (n: number) => new Intl.NumberFormat("en-US").format(n);
@@ -114,7 +116,7 @@ const DepartmentsOverview: React.FC = () => {
   const filteredDepts = useMemo(() => {
     return allDepts.filter(d => 
       String(d.id) !== "100" &&
-      d.name.toLowerCase().includes(searchTerm.toLowerCase())
+      normalize(d.name).includes(normalize(searchTerm))
     );
   }, [allDepts, searchTerm]);
 
@@ -268,13 +270,13 @@ const DeptRow: React.FC<DeptCompProps> = ({ index, dept, stats: s, onClick }) =>
 
           <div className="w-48">
             <div className="flex justify-between mb-2">
-              <Text weight={700} className="font-mono text-[10px] opacity-60">{fmt(s.usedBudget)} DA</Text>
+              <Text weight={700} className="font-mono text-[10px] opacity-60"><Money>{fmt(s.usedBudget)} DA</Money></Text>
               <Text weight={700} className="font-mono text-[10px]" style={{ color: barColor }}>{Math.round(progress)}%</Text>
             </div>
             <div className="h-1.5 rounded-full bg-black/5 overflow-hidden">
-              <div 
+              <div
                 className="h-full rounded-full transition-all duration-1000 shadow-[0_0_10px_currentcolor]"
-                style={{ width: `${progress}%`, backgroundColor: barColor, color: barColor }} 
+                style={{ width: `${progress}%`, backgroundColor: barColor, color: barColor }}
               />
             </div>
           </div>
@@ -331,7 +333,7 @@ const DeptCard: React.FC<DeptCompProps> = ({ index, dept, stats: s, onClick }) =
 
         <div className="mt-auto">
           <div className="flex justify-between mb-2">
-            <Text weight={700} className="font-mono text-[10px] opacity-60">{fmt(s.usedBudget)} DA</Text>
+            <Text weight={700} className="font-mono text-[10px] opacity-60"><Money>{fmt(s.usedBudget)} DA</Money></Text>
             <Text weight={700} className="font-mono text-[10px]" style={{ color: barColor }}>{Math.round(progress)}%</Text>
           </div>
           <div className="h-2 rounded-full bg-black/5 overflow-hidden">

@@ -38,9 +38,9 @@ const HOME: TreeNode = {
 };
 
 const BASE_GROUP_MAIN: TreeNode[] = [
-  { id: "budget",      label: "Budget",      icon: Wallet,    path: "/budget"      },
   { id: "departments", label: "Departments", icon: Building2, path: "/departments", children: [] },
   { id: "employees",   label: "Employees",   icon: Users,     path: "/employees"   },
+  { id: "budget",      label: "Budget",      icon: Wallet,    path: "/budget"      },
 ];
 
 const GROUP_REPORTS: TreeNode[] = [
@@ -131,8 +131,8 @@ const Layout: React.FC = () => {
       <FloatingNav
         homeTab={HOME}
         groupMain={groupMain || []}
-        groupReports={GROUP_REPORTS}
-        groupTools={GROUP_TOOLS || []}
+        groupReports={GROUP_TOOLS || []}
+        groupTools={GROUP_REPORTS || []}
         settingsTab={SETTINGS_TAB || []}
         activePath={location.pathname}
         onNavigate={navigate}

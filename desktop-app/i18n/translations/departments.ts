@@ -31,6 +31,15 @@ export const DEPARTMENTS_EN = {
   delete: "Delete",
   loadingAnalytics: "LOADING ANALYTICS...",
   training: "Training",
+  ongoing: "Ongoing",
+  gradeBreakdown: "Grade Breakdown",
+  trainingSessions: "Training Sessions",
+  ateActive: "Active ATEs",
+  headcount: "Headcount",
+  noTrainingSessions: "No training sessions this year",
+  planned: "Planned",
+  completed: "Completed",
+  reallocated: "Reallocated",
 };
 
 export const DEPARTMENTS_FR = {
@@ -66,6 +75,15 @@ export const DEPARTMENTS_FR = {
   delete: "Supprimer",
   loadingAnalytics: "CHARGEMENT DES ANALYSES...",
   training: "Formation",
+  ongoing: "En cours",
+  gradeBreakdown: "Répartition des grades",
+  trainingSessions: "Sessions de formation",
+  ateActive: "ATEs Actifs",
+  headcount: "Effectif",
+  noTrainingSessions: "Aucune session de formation cette année",
+  planned: "Planifié",
+  completed: "Réalisé",
+  reallocated: "Réaffecté",
 };
 
 export type DepartmentsTranslation = typeof DEPARTMENTS_EN;

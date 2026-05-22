@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { UserPlus, Monitor, ShieldCheck } from "lucide-react";
 import { api } from "../../../lib/api";
 import { useAuthStore } from "../../../store/auth";
-import { T, serif, sans, mono } from "../../../lib/tokens";
+import { T, sans, mono } from "../../../lib/tokens";
 import { Section } from "./TrainingSection";
 import { useTranslation } from "l_i18n";
 
@@ -27,6 +27,12 @@ function formatTs(ts: string | null) {
   const d = new Date(ts);
   return d.toLocaleDateString("fr-DZ", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 }
+
+const Skeleton = () => (
+  <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+    {[1, 2, 3].map(i => <div key={i} style={{ height: 52, borderRadius: 12, background: "rgba(0,0,0,0.05)" }} />)}
+  </div>
+);
 
 export function PeopleSection({ yearValue, hideWebUsers }: { yearValue: number; hideWebUsers?: boolean }) {
   const token = useAuthStore((s) => s.token);
@@ -58,9 +64,8 @@ export function PeopleSection({ yearValue, hideWebUsers }: { yearValue: number; 
             .sort((a, b) => (b.created_at ?? "").localeCompare(a.created_at ?? ""))
         ),
     staleTime: STALE,
+    enabled: !hideWebUsers,
   });
-
-  const loading = l1 || l2;
 
   const newEmployees = useMemo(
     () => employees
@@ -69,105 +74,98 @@ export function PeopleSection({ yearValue, hideWebUsers }: { yearValue: number; 
     [employees, yearValue]
   );
 
-  return (
+  const newEmpsSection = (
     <Section
       icon={<UserPlus size={18} />}
       title={t("dashboard.peopleTitle")}
       subtitle={`${t("dashboard.peopleSubtitlePrefix")} ${yearValue} ${t("dashboard.peopleSubtitleSuffix")}`}
     >
-      {loading ? (
-        <div style={{ display: "flex", gap: 24 }}>
-          <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 10 }}>
-            {[1, 2, 3].map((i) => <div key={i} style={{ height: 52, borderRadius: 12, background: "rgba(0,0,0,0.05)" }} />)}
-          </div>
-          <div style={{ width: 260, display: "flex", flexDirection: "column", gap: 10 }}>
-            {[1, 2].map((i) => <div key={i} style={{ height: 52, borderRadius: 12, background: "rgba(0,0,0,0.05)" }} />)}
-          </div>
+      {l1 ? <Skeleton /> : newEmployees.length === 0 ? (
+        <div style={{ textAlign: "center", padding: "32px 0", color: T.muted }}>
+          <UserPlus size={28} style={{ margin: "0 auto 8px", display: "block" }} />
+          <span style={{ fontFamily: sans, fontSize: 13 }}>{t("dashboard.peopleNoNew")}</span>
         </div>
       ) : (
-        <div style={{ display: "grid", gridTemplateColumns: hideWebUsers ? "1fr" : "1fr 300px", gap: 28 }}>
-          {/* New employees */}
-          <div>
-            <div style={{ fontFamily: mono, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.14em", color: T.muted, marginBottom: 12 }}>
-              {newEmployees.length} {t("dashboard.peopleNewIn")} {yearValue}
-            </div>
-            {newEmployees.length === 0 ? (
-              <div style={{ textAlign: "center", padding: "32px 0", color: T.muted }}>
-                <UserPlus size={28} style={{ margin: "0 auto 8px", display: "block" }} />
-                <span style={{ fontFamily: sans, fontSize: 13 }}>{t("dashboard.peopleNoNew")}</span>
-              </div>
-            ) : (
-              <div style={{ display: "flex", flexDirection: "column", gap: 6, maxHeight: 360, overflowY: "auto" }}>
-                {newEmployees.map((emp) => (
-                  <div key={emp.id} style={{
-                    display: "flex", alignItems: "center", gap: 12,
-                    padding: "10px 14px", borderRadius: 12,
-                    border: `1px solid ${T.border}`, background: "rgba(0,0,0,0.01)",
-                  }}>
-                    <div style={{
-                      width: 34, height: 34, borderRadius: 10, flexShrink: 0,
-                      background: `${GRADE_COLOR[emp.grade] ?? "#6b7280"}15`,
-                      display: "flex", alignItems: "center", justifyContent: "center",
-                    }}>
-                      <span style={{ fontFamily: mono, fontSize: 9, fontWeight: 800, color: GRADE_COLOR[emp.grade] ?? "#6b7280", textTransform: "uppercase" }}>
-                        {emp.grade.slice(0, 1)}
-                      </span>
-                    </div>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontFamily: sans, fontSize: 13, fontWeight: 600, color: T.ink, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                        {emp.name}
-                      </div>
-                      <div style={{ fontFamily: sans, fontSize: 11, color: T.muted }}>
-                        {GRADE_LABEL[emp.grade]} {emp.speciality ? `· ${emp.speciality}` : ""}
-                      </div>
-                    </div>
-                    <span style={{ fontFamily: mono, fontSize: 10, color: T.muted, flexShrink: 0 }}>
-                      {emp.start_date?.slice(5) ?? ""}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
+        <>
+          <div style={{ fontFamily: mono, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.14em", color: T.muted, marginBottom: 12 }}>
+            {newEmployees.length} {t("dashboard.peopleNewIn")} {yearValue}
           </div>
-
-          {/* Web users — hidden for past years */}
-          {!hideWebUsers && (
-            <div>
-              <div style={{ fontFamily: mono, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.14em", color: T.muted, marginBottom: 12 }}>
-                {t("dashboard.peopleWebAccess")}
-              </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                {webUsers.slice(0, 8).map((wu) => (
-                  <div key={wu.id} style={{
-                    padding: "12px 14px", borderRadius: 12,
-                    border: `1px solid ${T.border}`,
-                    background: wu.is_active ? "rgba(0,0,0,0.01)" : "rgba(0,0,0,0.03)",
-                  }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                      <Monitor size={13} style={{ color: wu.is_active ? T.primary : T.muted, flexShrink: 0 }} />
-                      <span style={{ fontFamily: sans, fontSize: 13, fontWeight: 600, color: wu.is_active ? T.ink : T.muted, flex: 1 }}>
-                        {wu.username}
-                      </span>
-                      {wu.is_active && (
-                        <ShieldCheck size={12} style={{ color: "var(--color-ok)" }} />
-                      )}
-                    </div>
-                    <div style={{ fontFamily: sans, fontSize: 10, color: T.muted, marginTop: 4, paddingLeft: 21 }}>
-                      {formatTs(wu.created_at)}
-                    </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 6, maxHeight: 380, overflowY: "auto" }}>
+            {newEmployees.map((emp) => (
+              <div key={emp.id} style={{
+                display: "flex", alignItems: "center", gap: 12,
+                padding: "10px 14px", borderRadius: 12,
+                border: `1px solid ${T.border}`, background: "rgba(0,0,0,0.01)",
+              }}>
+                <div style={{
+                  width: 34, height: 34, borderRadius: 10, flexShrink: 0,
+                  background: `${GRADE_COLOR[emp.grade] ?? "#6b7280"}15`,
+                  display: "flex", alignItems: "center", justifyContent: "center",
+                }}>
+                  <span style={{ fontFamily: mono, fontSize: 9, fontWeight: 800, color: GRADE_COLOR[emp.grade] ?? "#6b7280", textTransform: "uppercase" }}>
+                    {emp.grade.slice(0, 1)}
+                  </span>
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontFamily: sans, fontSize: 13, fontWeight: 600, color: T.ink, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {emp.name}
                   </div>
-                ))}
-                {webUsers.length === 0 && (
-                  <div style={{ textAlign: "center", padding: "24px 0", color: T.muted }}>
-                    <Monitor size={24} style={{ margin: "0 auto 8px", display: "block" }} />
-                    <span style={{ fontFamily: sans, fontSize: 12 }}>{t("dashboard.peopleNoWebUser")}</span>
+                  <div style={{ fontFamily: sans, fontSize: 11, color: T.muted }}>
+                    {GRADE_LABEL[emp.grade]}{emp.speciality ? ` · ${emp.speciality}` : ""}
                   </div>
-                )}
+                </div>
+                <span style={{ fontFamily: mono, fontSize: 10, color: T.muted, flexShrink: 0 }}>
+                  {emp.start_date?.slice(5) ?? ""}
+                </span>
               </div>
-            </div>
-          )}
-        </div>
+            ))}
+          </div>
+        </>
       )}
     </Section>
+  );
+
+  if (hideWebUsers) return newEmpsSection;
+
+  return (
+    <div style={{ display: "flex", gap: 20, alignItems: "stretch" }}>
+      <div style={{ flex: 2, minWidth: 0 }}>
+        {newEmpsSection}
+      </div>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <Section
+          icon={<Monitor size={18} />}
+          title={t("dashboard.peopleWebAccess")}
+        >
+          {l2 ? <Skeleton /> : webUsers.length === 0 ? (
+            <div style={{ textAlign: "center", padding: "24px 0", color: T.muted }}>
+              <Monitor size={24} style={{ margin: "0 auto 8px", display: "block" }} />
+              <span style={{ fontFamily: sans, fontSize: 12 }}>{t("dashboard.peopleNoWebUser")}</span>
+            </div>
+          ) : (
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              {webUsers.slice(0, 8).map((wu) => (
+                <div key={wu.id} style={{
+                  padding: "12px 14px", borderRadius: 12,
+                  border: `1px solid ${T.border}`,
+                  background: wu.is_active ? "rgba(0,0,0,0.01)" : "rgba(0,0,0,0.03)",
+                }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <Monitor size={13} style={{ color: wu.is_active ? T.primary : T.muted, flexShrink: 0 }} />
+                    <span style={{ fontFamily: sans, fontSize: 13, fontWeight: 600, color: wu.is_active ? T.ink : T.muted, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      {wu.username}
+                    </span>
+                    {wu.is_active && <ShieldCheck size={12} style={{ color: "var(--color-ok)", flexShrink: 0 }} />}
+                  </div>
+                  <div style={{ fontFamily: sans, fontSize: 10, color: T.muted, marginTop: 4, paddingLeft: 21 }}>
+                    {formatTs(wu.created_at)}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </Section>
+      </div>
+    </div>
   );
 }

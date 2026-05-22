@@ -10,7 +10,9 @@ import { Heading, Text } from "../../components/ui/Typography";
 import { Card } from "../../components/ui/StandardCard";
 import { Badge } from "../../components/ui/Badge";
 import { Select } from "../../components/ui/Select";
+import { SearchableSelect } from "../../components/ui/SearchableSelect";
 import { useTranslation } from "l_i18n";
+import { Money } from "../../components/ui/Money";
 
 // ─── Types & constants ────────────────────────────────────────────────────────
 
@@ -88,7 +90,7 @@ const BudgetBlock: React.FC<{ assignment: TrainingAssignment }> = ({ assignment:
             <div key={key} className="flex items-center justify-between gap-2">
               <span className="text-[10px] font-mono text-[var(--text-muted)] whitespace-nowrap">{label}</span>
               <span className={`text-[11px] font-mono font-bold ${val != null ? "text-[var(--text-main)]" : "text-[var(--text-muted)] italic"}`}>
-                {val != null ? fmtDA(val) : "—"}
+                {val != null ? <Money>{fmtDA(val)}</Money> : "—"}
               </span>
             </div>
           );
@@ -97,7 +99,7 @@ const BudgetBlock: React.FC<{ assignment: TrainingAssignment }> = ({ assignment:
         {hasAny && (
           <div className="col-span-2 flex items-center justify-between gap-2 pt-1.5 mt-1 border-t border-[var(--border)]">
             <span className="text-[10px] font-mono font-bold text-[var(--text-secondary)] whitespace-nowrap">{t("costTraining")}</span>
-            <span className="text-[11px] font-mono font-bold text-[var(--text-main)]">{fmtDA(fraisFormation)}</span>
+            <span className="text-[11px] font-mono font-bold text-[var(--text-main)]"><Money>{fmtDA(fraisFormation)}</Money></span>
           </div>
         )}
       </div>
@@ -107,7 +109,7 @@ const BudgetBlock: React.FC<{ assignment: TrainingAssignment }> = ({ assignment:
         {estimated != null && (
           <div className="text-right">
             <Text variant="small">{t("estimated")}</Text>
-            <p className="text-[13px] font-mono font-bold text-[var(--text-secondary)]">{fmtDA(estimated)}</p>
+            <p className="text-[13px] font-mono font-bold text-[var(--text-secondary)]"><Money>{fmtDA(estimated)}</Money></p>
           </div>
         )}
         {variance != null && (
@@ -120,7 +122,7 @@ const BudgetBlock: React.FC<{ assignment: TrainingAssignment }> = ({ assignment:
                   ? <TrendingDown size={11} className="text-[var(--color-ok)]" />
                   : <Minus size={11} className="text-[var(--text-muted)]" />}
               <p className={`text-[13px] font-mono font-bold ${variance > 0 ? "text-[var(--accent-crimson)]" : variance < 0 ? "text-[var(--color-ok)]" : "text-[var(--text-muted)]"}`}>
-                {variance === 0 ? t("zeroDa") : `${variance > 0 ? "+" : ""}${fmtDA(variance)}`}
+                {variance === 0 ? t("zeroDa") : <Money>{`${variance > 0 ? "+" : ""}${fmtDA(variance)}`}</Money>}
               </p>
             </div>
           </div>
@@ -215,13 +217,13 @@ const DepartmentBlock: React.FC<DeptBlockProps> = ({ dept, assignments, training
             {totalEstimated > 0 && (
               <div className="flex gap-2 items-baseline">
                 <Text variant="small">{t("estimated")}</Text>
-                <Text weight={700} className="font-mono">{fmtDA(totalEstimated)}</Text>
+                <Text weight={700} className="font-mono"><Money>{fmtDA(totalEstimated)}</Money></Text>
               </div>
             )}
             {hasAnyRealized && (
               <div className="flex gap-2 items-baseline">
                 <Text variant="small">{t("realized")}</Text>
-                <Text weight={700} className="font-mono text-[var(--accent-crimson)]">{fmtDA(totalRealized)}</Text>
+                <Text weight={700} className="font-mono text-[var(--accent-crimson)]"><Money>{fmtDA(totalRealized)}</Money></Text>
               </div>
             )}
           </div>
@@ -247,23 +249,20 @@ const StatBar: React.FC<{ assignments: TrainingAssignment[] }> = ({ assignments 
   const totalReal = completedWithReal.reduce((s, a) => s + (a.realized_budget ?? 0), 0);
   const variance = totalReal - completedWithReal.reduce((s, a) => s + (a.budget_override ?? 0), 0);
 
+  const items: { label: string; valueNode: React.ReactNode; color: string }[] = [
+    { label: t("statFormations"),      valueNode: String(assignments.length),                                                                                                  color: "text-[var(--accent-crimson)]" },
+    { label: t("statBudgetEstimated"), valueNode: totalEst > 0 ? <Money>{fmtDA(totalEst)}</Money> : "—",                                                                      color: "text-[var(--text-main)]"      },
+    { label: t("statBudgetRealized"),  valueNode: completedWithReal.length > 0 ? <Money>{fmtDA(totalReal)}</Money> : "—",                                                     color: "text-[var(--color-ok)]"       },
+    { label: t("statGlobalVariance"),  valueNode: completedWithReal.length > 0 ? <Money>{`${variance > 0 ? "+" : ""}${fmtDA(variance)}`}</Money> : "—",                       color: variance > 0 ? "text-[var(--accent-crimson)]" : variance < 0 ? "text-[var(--color-ok)]" : "text-[var(--text-muted)]" },
+  ];
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-      {[
-        { label: t("statFormations"),       value: String(assignments.length),                          color: "text-[var(--accent-crimson)]" },
-        { label: t("statBudgetEstimated"),  value: totalEst > 0 ? fmtDA(totalEst) : "—",               color: "text-[var(--text-main)]"       },
-        { label: t("statBudgetRealized"),   value: completedWithReal.length > 0 ? fmtDA(totalReal) : "—", color: "text-[var(--color-ok)]"     },
-        {
-          label: t("statGlobalVariance"),
-          value: completedWithReal.length > 0 ? `${variance > 0 ? "+" : ""}${fmtDA(variance)}` : "—",
-          color: variance > 0 ? "text-[var(--accent-crimson)]" : variance < 0 ? "text-[var(--color-ok)]" : "text-[var(--text-muted)]",
-        },
-      ].map(({ label, value, color }) => (
+      {items.map(({ label, valueNode, color }) => (
         <Card key={label} variant="magic">
           <Card.Content>
             <Stack gap={8}>
               <Text variant="small">{label}</Text>
-              <p className={`text-2xl font-bold tracking-tight font-mono ${color}`}>{value}</p>
+              <p className={`text-2xl font-bold tracking-tight font-mono ${color}`}>{valueNode}</p>
             </Stack>
           </Card.Content>
         </Card>
@@ -322,12 +321,12 @@ const AccordionSection: React.FC<AccordionProps> = ({ group, assignments, depart
             </span>
             {totalEst > 0 && (
               <span className="px-3 py-1 rounded-lg text-[11px] font-bold font-mono bg-white border border-[var(--border)] text-[var(--text-main)]">
-                {t("estShort")} {fmtDA(totalEst)}
+                {t("estShort")} <Money>{fmtDA(totalEst)}</Money>
               </span>
             )}
             {completedWithReal.length > 0 && (
               <span className="px-3 py-1 rounded-lg text-[11px] font-bold font-mono bg-[var(--color-ok-soft)] text-[var(--color-ok)]">
-                {t("realShort")} {fmtDA(totalReal)}
+                {t("realShort")} <Money>{fmtDA(totalReal)}</Money>
               </span>
             )}
           </div>
@@ -558,7 +557,7 @@ const RealisationPage: React.FC = () => {
                   {/* Year select */}
                   <div className="flex items-center gap-3">
                     <Calendar size={14} className="text-[var(--text-muted)]" />
-                    <Select
+                    <SearchableSelect
                       value={activeYearId ?? ""}
                       onChange={(val) => setSelectedYearId(Number(val))}
                       className="min-w-[120px]"
@@ -570,7 +569,7 @@ const RealisationPage: React.FC = () => {
                   {period === "custom" && (
                     <div className="flex items-center gap-3 px-4 py-2 bg-[var(--bg-elevated)] rounded-xl border border-[var(--border)]">
                       <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase">{t("from")}</span>
-                      <Select
+                      <SearchableSelect
                         value={fromMonth}
                         onChange={(val) => setFromMonth(Number(val))}
                         className="min-w-[130px]"
@@ -578,7 +577,7 @@ const RealisationPage: React.FC = () => {
                       />
                       <ChevronRight size={14} className="text-[var(--text-muted)]" />
                       <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase">{t("to")}</span>
-                      <Select
+                      <SearchableSelect
                         value={toMonth}
                         onChange={(val) => setToMonth(Number(val))}
                         className="min-w-[130px]"

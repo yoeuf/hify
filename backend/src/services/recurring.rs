@@ -100,9 +100,9 @@ pub async fn update_session(pool: &SqlitePool, id: i64, session: Session) -> Res
     Ok(Session { id: Some(id), ..session })
 }
 pub async fn delete_session(pool: &SqlitePool, id: i64) -> Result<()> {
-    sqlx::query("DELETE FROM sessions WHERE id = ?")
-        .bind(id)
-        .execute(pool).await?;
+    sqlx::query("DELETE FROM session_attendances WHERE session_id = ?").bind(id).execute(pool).await?;
+    sqlx::query("DELETE FROM session_proofs WHERE session_id = ?").bind(id).execute(pool).await?;
+    sqlx::query("DELETE FROM sessions WHERE id = ?").bind(id).execute(pool).await?;
     write_log(pool, LogType::Audit, "Session", Some(id), "deleted", json!({})).await;
     Ok(())
 }
@@ -315,6 +315,38 @@ pub async fn recompute_program(pool: &SqlitePool, program_id: i64) -> Result<u64
 }
 
 // ATE PROGRESS SEEDING
+
+/// Upsert a certified program_progress row (is_current=1, expiry=today+recurrence, hours_count=0)
+/// for every ATE recurring program. Called when an employee is first converted to ATE.
+/// Overwrites any existing placeholder rows.
+pub async fn certify_employee_ate_progress(pool: &SqlitePool, employee_id: i64) -> Result<usize> {
+    let programs: Vec<(i64, i32)> = sqlx::query_as(
+        "SELECT id, recurrence_months FROM recurring_programs WHERE lower(target_group) = 'ate'",
+    )
+    .fetch_all(pool)
+    .await?;
+
+    let today = Utc::now().format("%Y-%m-%d").to_string();
+    let mut seeded = 0usize;
+    for (program_id, recurrence_months) in programs {
+        let expiry = add_months(&today, recurrence_months);
+        sqlx::query(
+            "INSERT INTO program_progress (employee_id, program_id, is_current, expiry_date, hours_count)
+             VALUES (?, ?, 1, ?, 0.0)
+             ON CONFLICT(employee_id, program_id) DO UPDATE SET
+               is_current  = 1,
+               expiry_date = excluded.expiry_date,
+               hours_count = 0.0",
+        )
+        .bind(employee_id)
+        .bind(program_id)
+        .bind(&expiry)
+        .execute(pool)
+        .await?;
+        seeded += 1;
+    }
+    Ok(seeded)
+}
 
 /// Insert a program_progress row (is_current=false, expiry=start_date+recurrence, hours=0)
 /// for every ATE recurring program this ATE employee doesn't have yet.

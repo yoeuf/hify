@@ -1,4 +1,5 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from "react";
+import { normalize } from "../../utils/normalize";
 import { useSettingsStore } from "../../store/settings";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "../../components/ui/toast-tsx";
@@ -25,6 +26,7 @@ import { EmptyState } from "../../components/ui/EmptyState";
 import { Card } from "../../components/ui/card";
 import { Badge } from "../../components/ui/Badge";
 import { Input } from "../../components/ui/Input";
+import { DateInput } from "../../components/ui/DateInput";
 import { Button } from "../../components/ui/Button";
 import type { ProgramProgress } from "@hify/shared";
 import { useTranslation } from "l_i18n";
@@ -41,7 +43,7 @@ function getStatus(progress: ProgramProgress | undefined): Status {
     // Has accumulated hours but certification has lapsed
     if (!progress.expiry_date) return "overdue";
     const daysLeft = (new Date(progress.expiry_date).getTime() - Date.now()) / 86_400_000;
-    return daysLeft < 0 ? "overdue" : "overdue";
+    return daysLeft < 0 ? "overdue" : "expiring";
   }
   // is_current = true — active certification
   if (!progress.expiry_date) return "certified";
@@ -90,6 +92,7 @@ export default function ATE() {
     const sync = async () => {
       try {
         setSyncing(true);
+        await queryClient.invalidateQueries({ queryKey: ["employees"] });
         await queryClient.invalidateQueries({ queryKey: ["program-progress"] });
       } finally {
         setSyncing(false);
@@ -183,15 +186,18 @@ export default function ATE() {
     toast.success(t("actions.exportMatrix"), { description: t("messages.exportMatrixDesc") });
   }
 
-  const filteredRows = useMemo(() => ateEmployees.filter(emp => {
-    if (!emp.name.toLowerCase().includes(search.toLowerCase())) return false;
+  const filteredRows = useMemo(() =>
+    ateEmployees.filter(emp => normalize(emp.name).includes(normalize(search))),
+    [ateEmployees, search]
+  );
+
+  const isCellVisible = useCallback((status: Status): boolean => {
     if (filter === "ALL") return true;
-    const statuses = (programs || []).map(prog => getStatus(progressMap.get(emp.id!)?.get(prog.id!)));
-    if (filter === "OVERDUE")   return statuses.includes("overdue");
-    if (filter === "EXPIRING")  return statuses.includes("expiring");
-    if (filter === "CERTIFIED") return statuses.every(s => s === "certified");
+    if (filter === "OVERDUE")   return status === "overdue";
+    if (filter === "EXPIRING")  return status === "expiring";
+    if (filter === "CERTIFIED") return status === "certified";
     return true;
-  }), [ateEmployees, programs, progressMap, search, filter]);
+  }, [filter]);
 
   if (loading) {
     return (
@@ -291,7 +297,14 @@ export default function ATE() {
                           </div>
                           <div>
                             <Heading level={4} className="text-[10px] whitespace-normal break-words leading-snug mb-0">{emp.name}</Heading>
-                            <Text variant="small" weight={700} className="text-[7px] opacity-40 tracking-widest uppercase leading-none">ID-{emp.id}</Text>
+                            <div className="flex items-center gap-1.5 mt-0.5">
+                              <Text variant="small" weight={700} className="text-[7px] opacity-40 tracking-widest uppercase leading-none">ID-{emp.id}</Text>
+                              {(emp as any).ate_status === "inactive" && (
+                                <span className="inline-flex items-center px-1.5 py-px rounded text-[6px] font-black uppercase tracking-widest bg-amber-50 text-amber-500 border border-amber-200 leading-none">
+                                  {t("status.inactive")}
+                                </span>
+                              )}
+                            </div>
                           </div>
                         </div>
                       </td>
@@ -299,29 +312,34 @@ export default function ATE() {
                         const p = progressMap.get(emp.id!)?.get(prog.id!);
                         const status = getStatus(p);
                         const cfg = STATUS_CFG[status];
-                        
-                        const dateLabel = p?.expiry_date 
+                        const visible = isCellVisible(status);
+
+                        const dateLabel = p?.expiry_date
                           ? new Date(p.expiry_date).toLocaleDateString(language === "fr" ? "fr-FR" : "en-US", { month: "2-digit", year: "2-digit" })
                           : "—";
 
                         return (
                           <td key={prog.id} className="p-0 text-center border-r border-black/[0.02]">
                             <button
-                              onClick={() => setSelected({ employeeName: emp.name, moduleName: prog.name, status, expiryDate: p?.expiry_date, hoursCount: p?.hours_count, requiredHours: prog.hours, progress: p, employeeId: emp.id!, programId: prog.id!, recurrenceMonths: prog.recurrence_months })}
-                              className="w-[90%] h-[24px] transition-all duration-200 hover:scale-[1.08] hover:brightness-110 active:scale-95 flex items-center justify-center mx-auto rounded-md"
+                              onClick={() => visible && setSelected({ employeeName: emp.name, moduleName: prog.name, status, expiryDate: p?.expiry_date, hoursCount: p?.hours_count, requiredHours: prog.hours, progress: p, employeeId: emp.id!, programId: prog.id!, recurrenceMonths: prog.recurrence_months })}
+                              className="w-[90%] h-[24px] hover:scale-[1.08] hover:brightness-110 active:scale-95 flex items-center justify-center mx-auto rounded-md"
                               title={`${emp.name} — ${prog.name}`}
                               style={
-                                status === "norecord"
+                                !visible
+                                  ? { background: "transparent", border: "none", pointerEvents: "none" }
+                                  : status === "norecord"
                                   ? { background: "rgba(0,0,0,0.05)", border: "1px solid rgba(0,0,0,0.07)" }
                                   : { background: cfg.color }
                               }
                             >
-                              <Text weight={700} className="text-[8px] font-mono leading-none tracking-tighter" style={{
-                                color: status === "norecord" ? "rgba(0,0,0,0.22)" : "rgba(255,255,255,0.95)",
-                                textShadow: status !== "norecord" ? "0 1px 2px rgba(0,0,0,0.25)" : "none",
-                              }}>
-                                {dateLabel}
-                              </Text>
+                              {visible && (
+                                <Text weight={700} className="text-[8px] font-mono leading-none tracking-tighter" style={{
+                                  color: status === "norecord" ? "rgba(0,0,0,0.22)" : "rgba(255,255,255,0.95)",
+                                  textShadow: status !== "norecord" ? "0 1px 2px rgba(0,0,0,0.25)" : "none",
+                                }}>
+                                  {dateLabel}
+                                </Text>
+                              )}
                             </button>
                           </td>
                         );
@@ -470,11 +488,10 @@ function DetailModal({ cell, onClose, STATUS_CFG }: { cell: CellInfo; onClose: (
                 <div className="flex flex-col gap-3">
                   <Text variant="small" weight={700} className="text-black/40 uppercase tracking-widest">{t("labels.expiration")}</Text>
                   <div className="flex items-center gap-3">
-                    <input
-                      type="date"
+                    <DateInput
                       value={expiryInput}
-                      onChange={e => setExpiryInput(e.target.value)}
-                      className="flex-1 h-10 px-3 rounded-lg border border-black/10 bg-white text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[var(--accent-crimson)]/20"
+                      onChange={setExpiryInput}
+                      className="flex-1"
                       autoFocus
                     />
                     <Button

@@ -5,7 +5,7 @@ import {
   AlertTriangle, Trash2, Loader2, Check, X,
   LayoutDashboard, Clapperboard, RefreshCw,
   Globe, ChevronRight, Server, Wallet, Languages,
-  Download, Upload, LogIn, ScrollText,
+  Download, Upload, LogIn, ScrollText, EyeOff,
 } from "lucide-react";
 import { PageWrapper } from "../../components/layout/PageWrapper";
 import { Stack } from "../../components/layout/Stack";
@@ -109,8 +109,8 @@ export default function SettingsPage() {
   const navigate  = useNavigate();
   const logout    = useAuthStore(s => s.logout);
   const user      = useAuthStore(s => s.user);
-  const { landingPage, autoRefresh, language: storeLanguage, sessionMode,
-          setLandingPage, setAutoRefresh, setLanguage: setStoreLanguage, setSessionMode } = useSettingsStore();
+  const { landingPage, autoRefresh, language: storeLanguage, sessionMode, blurMoney,
+          setLandingPage, setAutoRefresh, setLanguage: setStoreLanguage, setSessionMode, setBlurMoney } = useSettingsStore();
   const { t, changeLanguage, lang: currentLang } = useTranslation("settings");
 
   const [wipeOpen,   setWipeOpen]   = useState(false);
@@ -229,7 +229,6 @@ export default function SettingsPage() {
                   }
                 />
                 <SettingRow
-                  noBorder
                   icon={<LogIn size={16} />}
                   label={t("sessionMode")}
                   description={t("sessionModeDesc")}
@@ -243,6 +242,13 @@ export default function SettingsPage() {
                       ]}
                     />
                   }
+                />
+                <SettingRow
+                  noBorder
+                  icon={<EyeOff size={16} />}
+                  label={t("blurMoney")}
+                  description={t("blurMoneyDesc")}
+                  action={<Toggle checked={blurMoney} onChange={setBlurMoney} />}
                 />
               </Card>
             </Stack>

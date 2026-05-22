@@ -71,7 +71,9 @@ export const FINANCE_EN = {
     trainingTitleExample: "e.g. Strategic Asset Management 2026",
     locationExample: "e.g. Algiers HQ · Flight Operations Center",
     noEmployeesForGrade: "No active employees found for this grade.",
-    assignmentLocked: "Assignment completed — attendee list is locked"
+    assignmentLocked: "Assignment completed — attendee list is locked",
+    assignmentCancelled: "Assignment cancelled — costs zeroed out",
+    selectDepartment: "Select a department to manage participants"
   },
 
   // Statuses
@@ -79,6 +81,7 @@ export const FINANCE_EN = {
     planned: "Planned",
     ongoing: "Ongoing",
     completed: "Completed",
+    cancelled: "Cancelled",
     reallocated: "Reallocated",
   },
 
@@ -107,7 +110,10 @@ export const FINANCE_EN = {
     operationalFormat: "Operational Format",
     tacticalLocation: "Tactical Location (Optional)",
     realizedBudget: "Realized Budget",
+    notifiedBudget: "Notified Budget",
     totalCumulative: "Total Cumulative",
+    underBudget: "Under budget",
+    overBudget: "Over budget",
     assignments: "Assignments",
     allGrades: "All Grades",
     depts: "Dept",
@@ -242,7 +248,9 @@ export const FINANCE_FR = {
     trainingTitleExample: "ex. Gestion Stratégique des Actifs 2026",
     locationExample: "ex. Siège Alger · Centre des Opérations Aériennes",
     noEmployeesForGrade: "Aucun employé actif trouvé pour ce grade.",
-    assignmentLocked: "Affectation terminée — la liste des participants est verrouillée"
+    assignmentLocked: "Affectation terminée — la liste des participants est verrouillée",
+    assignmentCancelled: "Affectation annulée — coûts remis à zéro",
+    selectDepartment: "Sélectionnez un département pour gérer les participants"
   },
 
   // Statuses
@@ -250,6 +258,7 @@ export const FINANCE_FR = {
     planned: "Planifié",
     ongoing: "En cours",
     completed: "Réalisé",
+    cancelled: "Annulé",
     reallocated: "Réaffecté",
   },
 
@@ -278,7 +287,10 @@ export const FINANCE_FR = {
     operationalFormat: "Format Opérationnel",
     tacticalLocation: "Emplacement Tactique (Optionnel)",
     realizedBudget: "Budget Réalisé",
+    notifiedBudget: "Budget Notifié",
     totalCumulative: "Total Cumulé",
+    underBudget: "Dans le budget",
+    overBudget: "Hors budget",
     assignments: "Affectations",
     allGrades: "Tous les Grades",
     depts: "Dép.",

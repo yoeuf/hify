@@ -16,6 +16,7 @@ import type { Employee, Department, Grade, AteStatus } from "@hify/shared";
 import ReturnButton from "../ui/ReturnButton";
 import CheckDrawButton from "../ui/CheckDrawButton";
 import { useToast } from "../ui/toast-tsx";
+import { DateInput } from "../ui/DateInput";
 import { parseTeachersExcel, normalizeStr, type TeacherMapping } from "../../utils/excel";
 import { api } from "../../lib/api";
 
@@ -874,18 +875,12 @@ const NewEmployeeModal: React.FC<{
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
               <div>
                 <label style={labelStyle}>Direction</label>
-                <select
-                  style={selectStyle}
-                  value={form.department_id}
-                  onChange={(e) => set("department_id", e.target.value)}
-                >
-                  <option value="">— Aucune —</option>
-                  {departments.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.name}
-                    </option>
-                  ))}
-                </select>
+                <SearchableSelect
+                  value={form.department_id ?? ""}
+                  onChange={v => set("department_id", v)}
+                  placeholder="— Aucune —"
+                  options={departments.map(d => ({ value: d.id!, label: d.name }))}
+                />
               </div>
               <div>
                 <label style={labelStyle}>Département</label>
@@ -902,20 +897,16 @@ const NewEmployeeModal: React.FC<{
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
               <div>
                 <label style={labelStyle}>Date d'entrée</label>
-                <input
-                  type="date"
-                  style={inputStyle}
+                <DateInput
                   value={form.start_date}
-                  onChange={(e) => set("start_date", e.target.value)}
+                  onChange={v => set("start_date", v)}
                 />
               </div>
               <div>
                 <label style={labelStyle}>Date de naissance</label>
-                <input
-                  type="date"
-                  style={inputStyle}
+                <DateInput
                   value={form.birth_date}
-                  onChange={(e) => set("birth_date", e.target.value)}
+                  onChange={v => set("birth_date", v)}
                 />
               </div>
             </div>

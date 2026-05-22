@@ -66,7 +66,10 @@ export function SessionsSection() {
           </div>
         </div>
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <div style={{
+          display: "flex", flexDirection: "column", gap: 8,
+          ...(upcoming.length > 5 ? { maxHeight: 5 * 78, overflowY: "auto", paddingRight: 4 } : {}),
+        }}>
           {upcoming.map((s) => {
             const prog = progMap.get(s.program_id);
             const teacher = s.teacher_id ? teacherMap.get(s.teacher_id) : null;

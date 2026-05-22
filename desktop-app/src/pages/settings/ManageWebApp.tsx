@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useRef, useEffect } from "react";
+import { normalize } from "../../utils/normalize";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import {
@@ -15,6 +16,7 @@ import { Card } from "../../components/ui/StandardCard";
 import { Button } from "../../components/ui/Button";
 import { Input } from "../../components/ui/Input";
 import { Select } from "../../components/ui/Select";
+import { SearchableSelect } from "../../components/ui/SearchableSelect";
 import { Badge } from "../../components/ui/Badge";
 import {
   Table, TableHeader, TableBody, TableRow, TableHead, TableCell,
@@ -86,10 +88,10 @@ export default function ManageWebApp() {
 
   const filteredUsers = useMemo(() => {
     if (!search.trim()) return managerUsers;
-    const q = search.toLowerCase();
+    const q = normalize(search);
     return managerUsers.filter(u =>
-      u.username.toLowerCase().includes(q) ||
-      (deptMap.get(u.department_id) || "").toLowerCase().includes(q)
+      normalize(u.username).includes(q) ||
+      normalize(deptMap.get(u.department_id) || "").includes(q)
     );
   }, [managerUsers, search, deptMap]);
 
@@ -796,7 +798,7 @@ function CreateAccountModal({ departments, existingDeptIds, onClose, onCreate }:
               label={t("department")}
               helperText={alreadyHasAccount ? t("deptAlreadyHasAccount") : undefined}
             >
-              <Select
+              <SearchableSelect
                 value={deptId}
                 onChange={v => setDeptId(v === "" ? "" : Number(v))}
                 options={departments.map(d => ({ value: d.id, label: d.name }))}

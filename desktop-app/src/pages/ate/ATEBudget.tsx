@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { normalize } from "../../utils/normalize";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Clock,
@@ -72,7 +73,7 @@ export default function ATEBudget() {
   });
 
   const filtered = useMemo(() =>
-    programs.filter((p) => !search || p.name.toLowerCase().includes(search.toLowerCase())),
+    programs.filter((p) => !search || normalize(p.name).includes(normalize(search))),
     [programs, search]
   );
 

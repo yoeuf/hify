@@ -6,6 +6,7 @@ export const STATUS_CFG: Record<AssignmentStatus, { label: string; color: string
   planned:     { label: "Planifié",  color: "var(--color-warn)", bg: "var(--color-warn-soft)" },
   ongoing:     { label: "En cours",  color: "#1d4ed8",           bg: "#dbeafe" },
   completed:   { label: "Réalisé",   color: "var(--color-ok)",   bg: "var(--color-ok-soft)" },
+  cancelled:   { label: "Annulé",    color: "#64748b",           bg: "#f1f5f9" },
   reallocated: { label: "Réaffecté", color: "#9333ea",           bg: "#f3e8ff" },
 };
 export const ALL_STATUSES = Object.keys(STATUS_CFG) as AssignmentStatus[];
@@ -137,14 +138,18 @@ export interface TheoreticalCost {
 }
 
 export function computeTheoreticalCost(
-  deptId: number,
   deptData: DeptData,
   durationDays: number,
   employees: Employee[],
   budgetProfiles: BudgetProfile[],
+  defaultProfileId?: number | null,
 ): TheoreticalCost {
   const profileMap = new Map(budgetProfiles.map(p => [p.id!, p]));
-  const deptEmps = employees.filter(e => e.department_id === deptId && e.is_active);
+
+  // Rate lookup is done across all active company employees, not filtered by department.
+  // Budget profile rules are defined grade-wide (e.g. "all cadre → profile X"), so the
+  // representative rate for a grade comes from the whole company, not a single dept's sample.
+  const activeEmps = employees.filter(e => e.is_active);
 
   const gradeQuotas: Record<Grade, number> = {
     cadre: parseInt(deptData.quota_cadre || "0", 10) || 0,
@@ -155,20 +160,35 @@ export function computeTheoreticalCost(
   const byGrade: Partial<Record<Grade, GradeCostRow>> = {};
   let perDiem = 0;
 
+  // Both mission_per_night=true ("per night") and false ("per day") are daily rates —
+  // the flag is a display label only. Total = fee × days × count.
+  const dailyRate = (p: BudgetProfile) => p.mission_fee + p.transport_fee;
+
   for (const grade of GRADES) {
     const count = gradeQuotas[grade];
     if (count <= 0) continue;
 
-    const gradeEmps = deptEmps.filter(e => e.grade === grade && e.budget_profile_id != null);
-    const avgRate = gradeEmps.length > 0
-      ? gradeEmps.reduce((sum, e) => {
-          const p = profileMap.get(e.budget_profile_id!);
-          if (!p) return sum;
-          const dailyMission = p.mission_per_night ? p.mission_fee * durationDays : p.mission_fee;
-          const dailyTransport = p.transport_per_night ? p.transport_fee * durationDays : p.transport_fee;
-          return sum + (dailyMission + dailyTransport) / durationDays;
-        }, 0) / gradeEmps.length
-      : 0;
+    const gradeEmps = activeEmps.filter(e => e.grade === grade);
+
+    let avgRate = 0;
+    let resolvedCount = 0;
+    let rateSum = 0;
+
+    for (const e of gradeEmps) {
+      const profileId = e.budget_profile_id ?? defaultProfileId ?? null;
+      if (profileId == null) continue;
+      const p = profileMap.get(profileId);
+      if (!p) continue;
+      rateSum += dailyRate(p);
+      resolvedCount++;
+    }
+
+    if (resolvedCount > 0) {
+      avgRate = rateSum / resolvedCount;
+    } else if (defaultProfileId != null) {
+      const p = profileMap.get(defaultProfileId);
+      if (p) avgRate = dailyRate(p);
+    }
 
     const total = avgRate * durationDays * count;
     byGrade[grade] = { count, ratePerDay: Math.round(avgRate), total: Math.round(total) };

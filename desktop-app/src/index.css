@@ -247,3 +247,7 @@ a:hover {
 .hub-hint-pulse {
   animation: hub-hint-pulse 3s ease-in-out infinite;
 }
+
+/* ── Blur money ───────────────────────────────────────── */
+.money { transition: filter 300ms ease; }
+body.blur-money .money { filter: blur(7px); user-select: none; }

@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from "react";
+import { normalize } from "../../utils/normalize";
 import { useQuery } from "@tanstack/react-query";
 import {
   BarChart2, Building2, Check, ChevronLeft,
@@ -18,8 +19,10 @@ import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { Input } from "../../components/ui/Input";
 import { Select } from "../../components/ui/Select";
+import { SearchableSelect } from "../../components/ui/SearchableSelect";
 import { useTranslation } from "l_i18n";
 import { useToast } from "../../components/ui/toast-tsx";
+import { Money } from "../../components/ui/Money";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -65,7 +68,7 @@ function MetaRow({ label, children }: { label: string; children: React.ReactNode
 
 // ─── Stat tile ────────────────────────────────────────────────────────────────
 
-function StatTile({ label, value, accent }: { label: string; value: string; accent?: string }) {
+function StatTile({ label, value, accent }: { label: string; value: React.ReactNode; accent?: string }) {
   return (
     <Card variant="magic">
       <Card.Content>
@@ -143,23 +146,23 @@ function ReportRowComp({ row }: { row: ReportRow }) {
           <div className="flex items-center gap-3 flex-wrap justify-end">
             {row.assignment.budget_override != null && (
               <span className="font-mono text-[12px] text-[var(--text-secondary)]">
-                {fmtDA(row.assignment.budget_override, language)}
+                <Money>{fmtDA(row.assignment.budget_override, language)}</Money>
               </span>
             )}
             {currReal != null ? (
               <div className="flex items-center gap-1.5">
-                <span className="font-mono font-bold text-[12px]">{fmtDA(currReal, language)}</span>
+                <span className="font-mono font-bold text-[12px]"><Money>{fmtDA(currReal, language)}</Money></span>
                 {prevReal != null && (
                   <>
                     <Delta curr={currReal} prev={prevReal} />
                     <span className="text-[10px] text-[var(--text-muted)] font-mono opacity-70">
-                      N-1: {fmtDA(prevReal, language)}
+                      N-1: <Money>{fmtDA(prevReal, language)}</Money>
                     </span>
                   </>
                 )}
                 {budgDiff != null && budgDiff !== 0 && (
                   <span className={`text-[11px] font-mono font-bold ${budgDiff > 0 ? "text-[var(--danger)]" : "text-[var(--color-ok)]"}`}>
-                    {budgDiff > 0 ? "+" : ""}{fmtDA(budgDiff, language)}
+                    <Money>{budgDiff > 0 ? "+" : ""}{fmtDA(budgDiff, language)}</Money>
                   </span>
                 )}
               </div>
@@ -386,12 +389,12 @@ const ReportsPage: React.FC = () => {
   [assignments, activeYearId, category, trainingMap]);
 
   const filteredAssignments = useMemo(() => {
-    const q = search.toLowerCase().trim();
+    const q = normalize(search);
     if (!q) return currentAssignments;
     return currentAssignments.filter((a) => {
       const tr = trainingMap.get(a.training_id);
       const d  = deptMap.get(a.department_id);
-      return tr?.title.toLowerCase().includes(q) || d?.name.toLowerCase().includes(q);
+      return (tr ? normalize(tr.title).includes(q) : false) || (d ? normalize(d.name).includes(q) : false);
     });
   }, [currentAssignments, search, trainingMap, deptMap]);
 
@@ -508,7 +511,7 @@ const ReportsPage: React.FC = () => {
                   <Card.Content>
                     <div className="flex flex-wrap items-end gap-4">
                       <FormGroup label={t("generate.yearLabel")}>
-                        <Select
+                        <SearchableSelect
                           value={activeYearId ?? ""}
                           onChange={(val) => setSelectedYearId(Number(val))}
                           options={years.map((y) => ({ value: y.id!, label: String(y.value) }))}
@@ -767,11 +770,11 @@ const ReportsPage: React.FC = () => {
               <StatTile label={t("report.totalParticipants")} value={String(totalPart)} />
               <StatTile
                 label={t("stats.totalEstimatedBudget")}
-                value={totalEst > 0 ? fmtDA(totalEst, language) : "—"}
+                value={totalEst > 0 ? <Money>{fmtDA(totalEst, language)}</Money> : "—"}
               />
               <StatTile
                 label={t("stats.totalRealizedBudget")}
-                value={totalReal > 0 ? fmtDA(totalReal, language) : "—"}
+                value={totalReal > 0 ? <Money>{fmtDA(totalReal, language)}</Money> : "—"}
                 accent="var(--color-ok)"
               />
             </div>
@@ -812,7 +815,7 @@ const ReportsPage: React.FC = () => {
                         <div className="flex gap-2 items-baseline">
                           <Text variant="small">{t("stats.realized")}</Text>
                           <Text weight={700} className="font-mono text-[var(--accent-crimson)]">
-                            {fmtDA(deptReal, language)}
+                            <Money>{fmtDA(deptReal, language)}</Money>
                           </Text>
                         </div>
                       )}

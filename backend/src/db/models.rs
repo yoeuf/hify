@@ -38,6 +38,7 @@ pub enum AssignmentStatus {
     Planned,
     Ongoing,
     Completed,
+    Cancelled,
     Reallocated,
 }
 
