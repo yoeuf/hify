@@ -181,10 +181,10 @@ export default function ATETeachers() {
         </div>
 
         {createOpen && (
-          <PickEmployeeDialog
+          <AddTeacherDialog
             existingTeachers={teachers}
             onClose={() => setCreateOpen(false)}
-            onPick={async (emp) => {
+            onPickInternal={async (emp) => {
               await api.teachers.create({
                 name: emp.name,
                 employee_id: emp.id,
@@ -195,6 +195,18 @@ export default function ATETeachers() {
               toast.success(t("messages.instructorCreated"), { description: emp.name });
               setCreateOpen(false);
             }}
+            onAddExternal={async (data) => {
+              await api.teachers.create({
+                name: data.name,
+                email: data.email || undefined,
+                phone: data.phone || undefined,
+                is_external: true,
+                is_active: true,
+              });
+              queryClient.invalidateQueries({ queryKey: ["teachers"] });
+              toast.success(t("messages.instructorCreated"), { description: data.name });
+              setCreateOpen(false);
+            }}
           />
         )}
       </Stack>
@@ -202,16 +214,26 @@ export default function ATETeachers() {
   );
 }
 
-// ─── Pick Employee Dialog ─────────────────────────────────────────────────────
+// ─── Add Teacher Dialog (Internal + External tabs) ────────────────────────────
 
-const PickEmployeeDialog: React.FC<{
+const AddTeacherDialog: React.FC<{
   existingTeachers: Teacher[];
   onClose: () => void;
-  onPick: (emp: Employee) => Promise<void>;
-}> = ({ existingTeachers, onClose, onPick }) => {
+  onPickInternal: (emp: Employee) => Promise<void>;
+  onAddExternal: (data: { name: string; email: string; phone: string }) => Promise<void>;
+}> = ({ existingTeachers, onClose, onPickInternal, onAddExternal }) => {
   const { t } = useTranslation("ate");
+  const [tab, setTab] = useState<"internal" | "external">("internal");
+
+  // Internal tab state
   const [search, setSearch] = useState("");
   const [saving, setSaving] = useState<number | null>(null);
+
+  // External tab state
+  const [extName, setExtName] = useState("");
+  const [extEmail, setExtEmail] = useState("");
+  const [extPhone, setExtPhone] = useState("");
+  const [savingExt, setSavingExt] = useState(false);
 
   const { data: employees = [], isLoading } = useQuery({
     queryKey: ["employees"],
@@ -243,100 +265,161 @@ const PickEmployeeDialog: React.FC<{
         style={{ maxHeight: "80vh" }}
       >
         {/* Header */}
-        <div className="flex items-center justify-between p-8 border-b border-[var(--border)] bg-black/[0.01] flex-none">
+        <div className="flex items-center justify-between p-8 pb-5 border-b border-[var(--border)] bg-black/[0.01] flex-none">
           <div className="flex items-center gap-5">
             <div className="w-12 h-12 rounded-2xl bg-[var(--accent-crimson)] flex items-center justify-center text-white shadow-lg shadow-[var(--accent-crimson)]/20">
               <UserCheck size={24} strokeWidth={1.5} />
             </div>
-            <div>
-              <Heading level={2} className="text-2xl tracking-tight">{t("actions.registerInstructor")}</Heading>
-              <Text variant="muted" className="text-xs mt-0.5">{t("labels.promoteSubtitle")}</Text>
-            </div>
+            <Heading level={2} className="text-2xl tracking-tight">{t("actions.registerInstructor")}</Heading>
           </div>
           <Button variant="ghost" onClick={onClose} className="w-10 h-10">
             <X size={18} className="opacity-55" />
           </Button>
         </div>
 
-        {/* Search */}
-        <div className="p-4 border-b border-[var(--border)] flex-none">
-          <div className="relative">
-            <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
-            <Input
-              autoFocus
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={t("labels.searchEmployee")}
-              className="pl-10 h-11 bg-black/[0.02] border-transparent focus:bg-white"
-            />
-            {search && (
-              <button
-                onClick={() => setSearch("")}
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
-              >
-                <X size={14} />
-              </button>
-            )}
-          </div>
+        {/* Tab selector */}
+        <div className="flex p-3 gap-1 bg-black/[0.02] border-b border-[var(--border)] flex-none">
+          {(["internal", "external"] as const).map(mode => (
+            <button
+              key={mode}
+              onClick={() => setTab(mode)}
+              className={`flex-1 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-[0.15em] transition-all duration-200 ${
+                tab === mode
+                  ? "bg-white text-[var(--accent-crimson)] shadow-md shadow-black/5"
+                  : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
+              }`}
+            >
+              {mode === "internal" ? t("status.internalStaff") : t("status.externalPartner")}
+            </button>
+          ))}
         </div>
 
-        {/* Employee list */}
-        <div className="flex-1 overflow-y-auto custom-scrollbar">
-          {isLoading ? (
-            <div className="py-16 flex flex-col items-center gap-3">
-              <Loader2 className="animate-spin text-[var(--text-muted)]" size={24} />
-              <Text variant="muted" className="text-xs">{t("labels.loadingEmployees")}</Text>
+        {tab === "internal" ? (
+          <>
+            {/* Search */}
+            <div className="p-4 border-b border-[var(--border)] flex-none">
+              <div className="relative">
+                <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+                <Input
+                  autoFocus
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder={t("labels.searchEmployee")}
+                  className="pl-10 h-11 bg-black/[0.02] border-transparent focus:bg-white"
+                />
+                {search && (
+                  <button onClick={() => setSearch("")} className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]">
+                    <X size={14} />
+                  </button>
+                )}
+              </div>
             </div>
-          ) : available.length === 0 ? (
-            <div className="py-16 flex flex-col items-center gap-3 text-center px-8">
-              <Users size={32} className="opacity-10" />
-              <Text variant="muted" className="text-sm">
-                {search ? t("labels.noEmployeeFound") : t("labels.allEmployeesAreTeachers")}
+
+            {/* Employee list */}
+            <div className="flex-1 overflow-y-auto custom-scrollbar">
+              {isLoading ? (
+                <div className="py-16 flex flex-col items-center gap-3">
+                  <Loader2 className="animate-spin text-[var(--text-muted)]" size={24} />
+                  <Text variant="muted" className="text-xs">{t("labels.loadingEmployees")}</Text>
+                </div>
+              ) : available.length === 0 ? (
+                <div className="py-16 flex flex-col items-center gap-3 text-center px-8">
+                  <Users size={32} className="opacity-10" />
+                  <Text variant="muted" className="text-sm">
+                    {search ? t("labels.noEmployeeFound") : t("labels.allEmployeesAreTeachers")}
+                  </Text>
+                </div>
+              ) : (
+                <div className="p-3 flex flex-col gap-1">
+                  {available.map((emp) => (
+                    <button
+                      key={emp.id}
+                      disabled={saving !== null}
+                      onClick={async () => {
+                        setSaving(emp.id!);
+                        await onPickInternal(emp);
+                        setSaving(null);
+                      }}
+                      className="w-full text-left flex items-center gap-4 px-4 py-3 rounded-2xl hover:bg-black/[0.03] transition-colors disabled:opacity-50"
+                    >
+                      <div
+                        className="w-9 h-9 rounded-xl flex items-center justify-center text-sm font-bold flex-shrink-0 text-white"
+                        style={{ background: `oklch(65% 0.2 ${(emp.name.charCodeAt(0) * 37) % 360})` }}
+                      >
+                        {emp.name.charAt(0)}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <Text weight={600} className="truncate leading-tight">{emp.name}</Text>
+                        <Text variant="muted" className="text-[11px] capitalize">
+                          {emp.grade}{emp.sub_department ? ` · ${emp.sub_department}` : ""}
+                        </Text>
+                      </div>
+                      {saving === emp.id
+                        ? <Loader2 size={16} className="animate-spin text-[var(--text-muted)] flex-shrink-0" />
+                        : <ChevronRight size={16} className="opacity-30 flex-shrink-0" />
+                      }
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="p-4 border-t border-[var(--border)] flex-none">
+              <Text variant="muted" className="text-[11px] text-center">
+                {t("labels.availableEmployeesCount", { count: available.length })}
+                {linkedIds.size > 0 ? t("labels.alreadyTeachersCount", { count: linkedIds.size }) : ""}
               </Text>
             </div>
-          ) : (
-            <div className="p-3 flex flex-col gap-1">
-              {available.map((emp) => (
-                <button
-                  key={emp.id}
-                  disabled={saving !== null}
-                  onClick={async () => {
-                    setSaving(emp.id!);
-                    await onPick(emp);
-                    setSaving(null);
-                  }}
-                  className="w-full text-left flex items-center gap-4 px-4 py-3 rounded-2xl hover:bg-black/[0.03] transition-colors disabled:opacity-50"
-                >
-                  <div
-                    className="w-9 h-9 rounded-xl flex items-center justify-center text-sm font-bold flex-shrink-0 text-white"
-                    style={{ background: `oklch(65% 0.2 ${(emp.name.charCodeAt(0) * 37) % 360})` }}
-                  >
-                    {emp.name.charAt(0)}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <Text weight={600} className="truncate leading-tight">{emp.name}</Text>
-                    <Text variant="muted" className="text-[11px] capitalize">
-                      {emp.grade}{emp.sub_department ? ` · ${emp.sub_department}` : ""}
-                    </Text>
-                  </div>
-                  {saving === emp.id ? (
-                    <Loader2 size={16} className="animate-spin text-[var(--text-muted)] flex-shrink-0" />
-                  ) : (
-                    <ChevronRight size={16} className="opacity-30 flex-shrink-0" />
-                  )}
-                </button>
-              ))}
+          </>
+        ) : (
+          /* External form */
+          <div className="p-8 flex flex-col gap-5">
+            <div className="flex flex-col gap-1.5">
+              <Text variant="small" weight={700} className="uppercase tracking-widest opacity-50 text-[9px]">{t("labels.name")}</Text>
+              <Input
+                autoFocus
+                value={extName}
+                onChange={e => setExtName(e.target.value)}
+                placeholder={t("labels.externalNamePlaceholder")}
+                className="h-12"
+              />
             </div>
-          )}
-        </div>
-
-        {/* Footer */}
-        <div className="p-4 border-t border-[var(--border)] flex-none">
-          <Text variant="muted" className="text-[11px] text-center">
-            {t("labels.availableEmployeesCount", { count: available.length })}
-            {linkedIds.size > 0 ? t("labels.alreadyTeachersCount", { count: linkedIds.size }) : ""}
-          </Text>
-        </div>
+            <div className="flex flex-col gap-1.5">
+              <Text variant="small" weight={700} className="uppercase tracking-widest opacity-50 text-[9px]">{t("labels.email")}</Text>
+              <Input
+                value={extEmail}
+                onChange={e => setExtEmail(e.target.value)}
+                placeholder={t("labels.emailExample")}
+                className="h-12"
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Text variant="small" weight={700} className="uppercase tracking-widest opacity-50 text-[9px]">{t("labels.phone")}</Text>
+              <Input
+                value={extPhone}
+                onChange={e => setExtPhone(e.target.value)}
+                placeholder={t("labels.phoneExample")}
+                className="h-12"
+              />
+            </div>
+            <div className="flex gap-3 pt-2 border-t border-[var(--border)]">
+              <Button variant="ghost" className="flex-1 h-12" onClick={onClose}>{t("actions.cancel")}</Button>
+              <Button
+                variant="primary"
+                className="flex-[2] h-12"
+                disabled={!extName.trim() || savingExt}
+                isLoading={savingExt}
+                onClick={async () => {
+                  setSavingExt(true);
+                  await onAddExternal({ name: extName.trim(), email: extEmail.trim(), phone: extPhone.trim() });
+                  setSavingExt(false);
+                }}
+              >
+                {t("actions.save")}
+              </Button>
+            </div>
+          </div>
+        )}
       </Card>
     </div>
   );

@@ -168,6 +168,7 @@ export const ATE_EN = {
     allEmployeesAreTeachers: "All employees are already instructors",
     alreadyTeachersCount: " · {count} already instructor(s)",
     availableEmployeesCount: "{count} available",
+    externalNamePlaceholder: "e.g. Ahmed Benali",
   },
 
   export: {
@@ -217,6 +218,7 @@ export const ATE_EN = {
     exportLedgerDesc: "Ledger exported as an Excel file.",
     deleteSessionTitle: "Delete Session",
     deleteSessionDesc: "This will permanently delete the session and all its attendance records. This action cannot be undone.",
+    instructorCreated: "Instructor registered",
   },
 
   // Errors
@@ -415,6 +417,7 @@ export const ATE_FR = {
     allEmployeesAreTeachers: "Tous les employés sont déjà formateurs",
     alreadyTeachersCount: " · {count} déjà formateur(s)",
     availableEmployeesCount: "{count} disponible(s)",
+    externalNamePlaceholder: "ex. Ahmed Benali",
   },
 
   export: {
@@ -464,6 +467,7 @@ export const ATE_FR = {
     exportLedgerDesc: "Registre exporté en fichier Excel.",
     deleteSessionTitle: "Supprimer la session",
     deleteSessionDesc: "Cette session et toutes ses présences seront définitivement supprimées. Cette action est irréversible.",
+    instructorCreated: "Formateur enregistré",
   },
 
   // Errors

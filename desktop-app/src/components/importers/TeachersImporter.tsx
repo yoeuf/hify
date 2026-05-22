@@ -17,6 +17,7 @@ import ReturnButton from "../ui/ReturnButton";
 import CheckDrawButton from "../ui/CheckDrawButton";
 import { useToast } from "../ui/toast-tsx";
 import { DateInput } from "../ui/DateInput";
+import { SearchableSelect } from "../ui/SearchableSelect";
 import { parseTeachersExcel, normalizeStr, type TeacherMapping } from "../../utils/excel";
 import { api } from "../../lib/api";
 
@@ -877,7 +878,7 @@ const NewEmployeeModal: React.FC<{
                 <label style={labelStyle}>Direction</label>
                 <SearchableSelect
                   value={form.department_id ?? ""}
-                  onChange={v => set("department_id", v)}
+                  onChange={(v: any) => set("department_id", v)}
                   placeholder="— Aucune —"
                   options={departments.map(d => ({ value: d.id!, label: d.name }))}
                 />

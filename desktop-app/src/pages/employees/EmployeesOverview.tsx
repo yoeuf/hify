@@ -232,7 +232,7 @@ const EmployeesPage: React.FC = () => {
             departments={departments}
             onClose={() => setCreateOpen(false)}
             onSaved={async (data) => {
-              await api.employees.create({ ...data, id: parseInt(data.id, 10) });
+              await api.employees.create({ ...data, id: parseInt(data.id, 10) } as any);
               qc.invalidateQueries({ queryKey: ["employees"] });
               qc.invalidateQueries({ queryKey: ["program-progress"] });
               toast.success(t("employees.personnelCreated"), { description: t("employees.personnelCreatedDesc", { name: data.name }) });
