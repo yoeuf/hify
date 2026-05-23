@@ -66,6 +66,16 @@ fn open_url(url: String) -> Result<(), String> {
 pub fn run() {
   tauri::Builder::default()
     .manage(AppProcess(Mutex::new(None)))
+    .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+      if let Some(window) = app.get_webview_window("main") {
+        let _ = window.set_focus();
+      }
+    }))
+    .on_window_event(|_window, event| {
+      if let tauri::WindowEvent::CloseRequested { .. } = event {
+        std::process::exit(0);
+      }
+    })
     .setup(|app| {
       if cfg!(debug_assertions) {
         app.handle().plugin(
@@ -113,7 +123,18 @@ pub fn run() {
             Ok(_) => println!("✅ Axum server started successfully"),
             Err(e) => {
                 eprintln!("❌ Failed to start Axum server: {}", e);
-                log::error!("Failed to start Axum server: {}", e);
+                let msg = format!(
+                    "Failed to start the backend server:\n{}\n\nClose any other running instances of Hify and try again.",
+                    e
+                );
+                tauri::async_runtime::spawn_blocking(move || {
+                    rfd::MessageDialog::new()
+                        .set_title("Hify — Startup Error")
+                        .set_description(&msg)
+                        .set_level(rfd::MessageLevel::Error)
+                        .show();
+                }).await.ok();
+                std::process::exit(1);
             }
         }
       });
