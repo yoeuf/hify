@@ -118,7 +118,7 @@ fn write_routes() -> Router<AppState> {
         .route("/api/system-logs",     post(handlers::system::create_log))
         .route("/api/system-logs/:id", delete(handlers::system::delete_log))
         .route("/api/system/wipe",     post(handlers::system::wipe_db))
-        .route("/api/system/export",   get(handlers::system::export_db))
+        .route("/api/system/export",   post(handlers::system::export_db))
         .route("/api/system/import",   post(handlers::system::import_db))
         // WEBAPP
         .route("/api/webapp/status", get(handlers::webapp::status))
@@ -127,6 +127,7 @@ fn write_routes() -> Router<AppState> {
         // DESKTOP AUTO-LOGIN (admin server only, no password)
         .route("/api/auth/desktop-token",      post(handlers::auth::desktop_token))
         // ADMIN PASSWORD CHANGE
+        .route("/api/auth/verify-password",     post(handlers::auth::verify_admin_password))
         .route("/api/auth/change-password",    post(handlers::auth::change_admin_password))
         // WEB USER MANAGEMENT (admin only)
         .route("/api/web-users",     get(handlers::auth::list_web_users))

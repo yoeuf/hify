@@ -175,6 +175,25 @@ pub fn create_jwt(user_id: i64, department_id: i64, secret: &str) -> Result<Stri
     )?)
 }
 
+// ─── Verify admin password ────────────────────────────────────────────────
+
+pub async fn verify_admin_password(pool: &SqlitePool, password: &str) -> Result<bool> {
+    let admin = sqlx::query_as::<_, WebUser>(
+        "SELECT * FROM web_users WHERE username = 'admin'",
+    )
+    .fetch_optional(pool)
+    .await?
+    .ok_or_else(|| anyhow!("Admin user not found"))?;
+
+    let pwd = password.to_string();
+    let hash = admin.password_hash.clone();
+    let is_valid = tokio::task::spawn_blocking(move || bcrypt::verify(&pwd, &hash))
+        .await
+        .map_err(|e| anyhow!("Bcrypt panic: {}", e))??;
+
+    Ok(is_valid)
+}
+
 // ─── Change admin password ─────────────────────────────────────────────────
 
 pub async fn change_admin_password(

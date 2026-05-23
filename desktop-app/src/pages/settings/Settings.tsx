@@ -6,6 +6,7 @@ import {
   LayoutDashboard, Clapperboard, RefreshCw,
   Globe, ChevronRight, Server, Wallet, Languages,
   Download, Upload, LogIn, ScrollText, EyeOff,
+  Lock, Eye,
 } from "lucide-react";
 import { PageWrapper } from "../../components/layout/PageWrapper";
 import { Stack } from "../../components/layout/Stack";
@@ -113,28 +114,36 @@ export default function SettingsPage() {
           setLandingPage, setAutoRefresh, setLanguage: setStoreLanguage, setSessionMode, setBlurMoney } = useSettingsStore();
   const { t, changeLanguage, lang: currentLang } = useTranslation("settings");
 
-  const [wipeOpen,   setWipeOpen]   = useState(false);
-  const [importing,  setImporting]  = useState(false);
-  const [exporting,  setExporting]  = useState(false);
-  const [importDone, setImportDone] = useState(false);
-  const [importErr,  setImportErr]  = useState<string | null>(null);
+  const [wipeOpen,          setWipeOpen]          = useState(false);
+  const [importing,         setImporting]         = useState(false);
+  const [exporting,         setExporting]         = useState(false);
+  const [importDone,        setImportDone]        = useState(false);
+  const [importErr,         setImportErr]         = useState<string | null>(null);
+  const [exportAdminOpen,    setExportAdminOpen]    = useState(false);
+  const [exportPassphraseOpen, setExportPassphraseOpen] = useState(false);
+  const [pendingImportFile, setPendingImportFile] = useState<File | null>(null);
   const importRef = useRef<HTMLInputElement>(null);
 
-  async function handleExport() {
+  async function handleExport(passphrase: string) {
     setExporting(true);
     try {
       const token = useAuthStore.getState().token;
       const res = await fetch(`${BASE}/api/system/export`, {
-        headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({ passphrase }),
       });
       if (!res.ok) throw new Error(`${res.status}`);
-      const json = await res.json();
-      const blob = new Blob([JSON.stringify(json, null, 2)], { type: "application/json" });
+      const { data } = await res.json();
+      const binary = atob(data);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      const blob = new Blob([bytes], { type: "application/octet-stream" });
       const url  = URL.createObjectURL(blob);
       const date = new Date().toISOString().slice(0, 10);
       const a    = document.createElement("a");
       a.href     = url;
-      a.download = `hify-backup-${date}.json`;
+      a.download = `hify-backup-${date}.hbk`;
       a.click();
       URL.revokeObjectURL(url);
     } finally {
@@ -142,18 +151,32 @@ export default function SettingsPage() {
     }
   }
 
-  async function handleImportFile(e: React.ChangeEvent<HTMLInputElement>) {
+  function handleFileSelected(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
     e.target.value = "";
+    setPendingImportFile(file);
+  }
+
+  async function handleImport(file: File, passphrase: string) {
     setImportErr(null);
     setImportDone(false);
     setImporting(true);
     try {
-      const text   = await file.text();
-      const backup = JSON.parse(text);
-      await apiFetch("/api/system/import", { method: "POST", body: JSON.stringify(backup) });
-      setImportDone(true);
+      const arrayBuffer = await file.arrayBuffer();
+      const bytes = new Uint8Array(arrayBuffer);
+      let binary = "";
+      for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+      const data = btoa(binary);
+      const token = useAuthStore.getState().token;
+      const res = await fetch(`${BASE}/api/system/import`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({ passphrase, data }),
+      });
+      if (res.status === 204) { setImportDone(true); return; }
+      const msg = await res.text().catch(() => `HTTP ${res.status}`);
+      throw new Error(msg || `HTTP ${res.status}`);
     } catch (err) {
       setImportErr(err instanceof Error ? err.message : t("restoreBackup"));
     } finally {
@@ -339,7 +362,7 @@ export default function SettingsPage() {
                       variant="secondary"
                       size="sm"
                       leftIcon={exporting ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
-                      onClick={handleExport}
+                      onClick={() => setExportAdminOpen(true)}
                       disabled={exporting}
                     >
                       {exporting ? t("exporting") : t("export")}
@@ -360,15 +383,15 @@ export default function SettingsPage() {
                       )}
                       {importErr && (
                         <span className="flex items-center gap-1 text-[11px] font-bold text-red-500" title={importErr}>
-                          <AlertTriangle size={12} /> {t("error")}
+                          <AlertTriangle size={12} /> {importErr}
                         </span>
                       )}
                       <input
                         ref={importRef}
                         type="file"
-                        accept=".json,application/json"
+                        accept=".hbk"
                         className="hidden"
-                        onChange={handleImportFile}
+                        onChange={handleFileSelected}
                       />
                       <Button
                         variant="secondary"
@@ -437,9 +460,184 @@ export default function SettingsPage() {
           onDone={() => { logout(); navigate("/login"); }}
         />
       )}
+      {exportAdminOpen && (
+        <AdminPasswordModal
+          onClose={() => setExportAdminOpen(false)}
+          onSuccess={() => { setExportAdminOpen(false); setExportPassphraseOpen(true); }}
+        />
+      )}
+      {exportPassphraseOpen && (
+        <PassphraseModal
+          title={t("export")}
+          description="Set a passphrase to encrypt the backup. You will need it to restore."
+          confirmLabel={exporting ? t("exporting") : t("export")}
+          loading={exporting}
+          onClose={() => setExportPassphraseOpen(false)}
+          onConfirm={p => { setExportPassphraseOpen(false); handleExport(p); }}
+        />
+      )}
+      {pendingImportFile && (
+        <PassphraseModal
+          title={t("restore")}
+          description="Enter the passphrase used when this backup was exported."
+          confirmLabel={importing ? t("restoring") : t("restore")}
+          loading={importing}
+          onClose={() => setPendingImportFile(null)}
+          onConfirm={p => { const f = pendingImportFile; setPendingImportFile(null); handleImport(f, p); }}
+        />
+      )}
     </PageWrapper>
   );
 }
+
+// ─── Admin password modal ─────────────────────────────────────────────────────
+
+const AdminPasswordModal: React.FC<{
+  onClose: () => void;
+  onSuccess: () => void;
+}> = ({ onClose, onSuccess }) => {
+  const [value,   setValue]   = useState("");
+  const [visible, setVisible] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error,   setError]   = useState<string | null>(null);
+
+  async function handleConfirm() {
+    if (!value.trim()) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const token = useAuthStore.getState().token;
+      const res = await fetch(`${BASE}/api/auth/verify-password`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({ password: value.trim() }),
+      });
+      if (res.status === 204) { onSuccess(); return; }
+      setError("Incorrect password");
+    } catch {
+      setError("Connection error");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <>
+      <div onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 50, background: "rgba(0,0,0,0.5)", backdropFilter: "blur(4px)" }} />
+      <div style={{ position: "fixed", inset: 0, zIndex: 51, display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
+        <div style={{ width: "min(440px, 100%)", background: "#fff", borderRadius: 20, boxShadow: "0 24px 80px rgba(0,0,0,0.2)", overflow: "hidden" }}>
+          <div style={{ padding: "24px 28px 20px", borderBottom: "1px solid #e5e7eb", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <Lock size={16} style={{ color: "#6b7280" }} />
+              <span style={{ fontFamily: "Manrope, sans-serif", fontSize: 15, fontWeight: 700, color: "#111827" }}>Confirm identity</span>
+            </div>
+            <button onClick={onClose} style={{ width: 30, height: 30, borderRadius: 8, border: "1px solid #e5e7eb", background: "transparent", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", color: "#6b7280" }}>
+              <X size={14} />
+            </button>
+          </div>
+          <div style={{ padding: "24px 28px 28px" }}>
+            <p style={{ fontFamily: "Manrope, sans-serif", fontSize: 13, color: "#6b7280", margin: "0 0 20px", lineHeight: 1.6 }}>
+              Enter the admin password to authorize this export.
+            </p>
+            <div style={{ position: "relative" }}>
+              <input
+                type={visible ? "text" : "password"}
+                value={value}
+                onChange={e => { setValue(e.target.value); setError(null); }}
+                onKeyDown={e => e.key === "Enter" && handleConfirm()}
+                placeholder="Admin password"
+                autoFocus
+                style={{ width: "100%", padding: "10px 40px 10px 12px", borderRadius: 10, border: `1.5px solid ${error ? "#ef4444" : "#e5e7eb"}`, fontFamily: "Manrope, sans-serif", fontSize: 14, outline: "none", boxSizing: "border-box", color: "#111827" }}
+              />
+              <button type="button" onClick={() => setVisible(v => !v)} style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", color: "#9ca3af", padding: 0, display: "flex" }}>
+                {visible ? <EyeOff size={15} /> : <Eye size={15} />}
+              </button>
+            </div>
+            {error && (
+              <p style={{ fontFamily: "Manrope, sans-serif", fontSize: 12, color: "#ef4444", margin: "8px 0 0" }}>{error}</p>
+            )}
+            <div style={{ display: "flex", gap: 10, marginTop: 20, justifyContent: "flex-end" }}>
+              <Button variant="secondary" onClick={onClose}>Cancel</Button>
+              <Button
+                variant="primary"
+                leftIcon={loading ? <Loader2 size={13} className="animate-spin" /> : <Lock size={13} />}
+                disabled={!value.trim() || loading}
+                onClick={handleConfirm}
+              >
+                {loading ? "Verifying…" : "Continue"}
+              </Button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+};
+
+// ─── Passphrase modal ─────────────────────────────────────────────────────────
+
+const PassphraseModal: React.FC<{
+  title: string;
+  description: string;
+  confirmLabel: string;
+  loading: boolean;
+  onClose: () => void;
+  onConfirm: (passphrase: string) => void;
+}> = ({ title, description, confirmLabel, loading, onClose, onConfirm }) => {
+  const [value, setValue] = useState("");
+  const [visible, setVisible] = useState(false);
+
+  return (
+    <>
+      <div onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 50, background: "rgba(0,0,0,0.5)", backdropFilter: "blur(4px)" }} />
+      <div style={{ position: "fixed", inset: 0, zIndex: 51, display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
+        <div style={{ width: "min(440px, 100%)", background: "#fff", borderRadius: 20, boxShadow: "0 24px 80px rgba(0,0,0,0.2)", overflow: "hidden" }}>
+          <div style={{ padding: "24px 28px 20px", borderBottom: "1px solid #e5e7eb", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <Lock size={16} style={{ color: "#6b7280" }} />
+              <span style={{ fontFamily: "Manrope, sans-serif", fontSize: 15, fontWeight: 700, color: "#111827" }}>{title}</span>
+            </div>
+            <button onClick={onClose} style={{ width: 30, height: 30, borderRadius: 8, border: "1px solid #e5e7eb", background: "transparent", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", color: "#6b7280" }}>
+              <X size={14} />
+            </button>
+          </div>
+          <div style={{ padding: "24px 28px 28px" }}>
+            <p style={{ fontFamily: "Manrope, sans-serif", fontSize: 13, color: "#6b7280", margin: "0 0 20px", lineHeight: 1.6 }}>{description}</p>
+            <div style={{ position: "relative" }}>
+              <input
+                type={visible ? "text" : "password"}
+                value={value}
+                onChange={e => setValue(e.target.value)}
+                onKeyDown={e => e.key === "Enter" && value.trim() && onConfirm(value.trim())}
+                placeholder="Passphrase"
+                autoFocus
+                style={{ width: "100%", padding: "10px 40px 10px 12px", borderRadius: 10, border: "1.5px solid #e5e7eb", fontFamily: "Manrope, sans-serif", fontSize: 14, outline: "none", boxSizing: "border-box", color: "#111827" }}
+              />
+              <button
+                type="button"
+                onClick={() => setVisible(v => !v)}
+                style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", color: "#9ca3af", padding: 0, display: "flex" }}
+              >
+                {visible ? <EyeOff size={15} /> : <Eye size={15} />}
+              </button>
+            </div>
+            <div style={{ display: "flex", gap: 10, marginTop: 20, justifyContent: "flex-end" }}>
+              <Button variant="secondary" onClick={onClose}>Cancel</Button>
+              <Button
+                variant="primary"
+                leftIcon={loading ? <Loader2 size={13} className="animate-spin" /> : <Lock size={13} />}
+                disabled={!value.trim() || loading}
+                onClick={() => onConfirm(value.trim())}
+              >
+                {confirmLabel}
+              </Button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+};
 
 // ─── Wipe modal ───────────────────────────────────────────────────────────────
 

@@ -98,14 +98,14 @@ export const EmployeeFormDialog: React.FC<Props> = ({ mode, initial, departments
       <div onClick={onClose} className="absolute inset-0 bg-black/40 backdrop-blur-xl" />
       <Card
         width="100%"
-        height="100%"
+        height="auto"
         theme="white"
         interactive={false}
         config={{ radius: 40 }}
-        className="relative max-w-[920px] max-h-[90vh] shadow-[0_60px_120px_-20px_rgba(0,0,0,0.6)] flex flex-col overflow-hidden animate-in slide-in-from-bottom-8 duration-500"
+        className="relative max-w-[920px] max-h-[82vh] shadow-[0_60px_120px_-20px_rgba(0,0,0,0.6)] flex flex-col overflow-hidden animate-in slide-in-from-bottom-8 duration-500"
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-10 py-7 border-b border-[var(--border)] bg-black/[0.01] flex-shrink-0">
+        <div className="flex items-center justify-between px-10 py-5 border-b border-[var(--border)] bg-black/[0.01] flex-shrink-0">
           <div className="flex items-center gap-6">
             <div className="w-12 h-12 rounded-2xl bg-[var(--accent-crimson)] flex items-center justify-center text-white shadow-lg shadow-[var(--accent-crimson)]/20">
               <Users size={24} strokeWidth={1.5} />
@@ -126,8 +126,8 @@ export const EmployeeFormDialog: React.FC<Props> = ({ mode, initial, departments
 
         {/* Body */}
         <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
-          <div className="p-10">
-            <Stack gap={28}>
+          <div className="p-8">
+            <Stack gap={20}>
 
               {/* ── Identity ── */}
               <SectionDivider label={t("employees.agentIdentity")} />
@@ -156,7 +156,7 @@ export const EmployeeFormDialog: React.FC<Props> = ({ mode, initial, departments
 
               {/* ── Classification ── */}
               <SectionDivider label={t("employees.gradeClassification")} />
-              <div className="grid grid-cols-2 gap-8">
+              <div className="grid grid-cols-2 gap-6">
                 <FormGroup label={t("employees.hierarchicalGrade")}>
                   <div className="flex p-1.5 bg-black/[0.04] rounded-2xl gap-1">
                     {(["cadre", "maitrise", "execution"] as const).map(g => (
@@ -185,7 +185,7 @@ export const EmployeeFormDialog: React.FC<Props> = ({ mode, initial, departments
 
               {/* ── Assignment ── */}
               <SectionDivider label={t("employees.primaryAssignment")} />
-              <div className="grid grid-cols-2 gap-8">
+              <div className="grid grid-cols-2 gap-6">
                 <FormGroup label={t("employees.primaryAssignment")}>
                   <SearchableSelect
                     value={form.department_id ?? ""}
@@ -206,7 +206,7 @@ export const EmployeeFormDialog: React.FC<Props> = ({ mode, initial, departments
 
               {/* ── Position ── */}
               <SectionDivider label={t("employees.position")} />
-              <div className="grid grid-cols-2 gap-8">
+              <div className="grid grid-cols-2 gap-6">
                 <FormGroup label={t("employees.jobTitle")}>
                   <Input
                     value={form.metadata.job_title}
@@ -224,7 +224,7 @@ export const EmployeeFormDialog: React.FC<Props> = ({ mode, initial, departments
                   />
                 </FormGroup>
               </div>
-              <div className="grid grid-cols-2 gap-8">
+              <div className="grid grid-cols-2 gap-6">
                 <FormGroup label={t("employees.startDate")}>
                   <DateInput
                     value={form.start_date}
@@ -243,7 +243,7 @@ export const EmployeeFormDialog: React.FC<Props> = ({ mode, initial, departments
 
               {/* ── Education ── */}
               <SectionDivider label={t("employees.diploma")} />
-              <div className="grid grid-cols-2 gap-8">
+              <div className="grid grid-cols-2 gap-6">
                 <FormGroup label={t("employees.diploma")}>
                   <Input
                     value={form.metadata.diploma}
@@ -261,22 +261,8 @@ export const EmployeeFormDialog: React.FC<Props> = ({ mode, initial, departments
                 </FormGroup>
               </div>
 
-              {/* ── Status ── */}
-              <div className="flex items-center justify-between p-5 rounded-2xl bg-black/[0.02] border border-[var(--border)]">
-                <Stack gap={2}>
-                  <Text variant="small" weight={800} className="uppercase tracking-widest">{t("employees.activeStatus")}</Text>
-                  <Text variant="muted" size="xs">{t("employees.activeStatusDesc")}</Text>
-                </Stack>
-                <button
-                  onClick={() => setForm({ ...form, is_active: !form.is_active })}
-                  className={`w-14 h-8 rounded-full p-1.5 transition-all duration-300 flex items-center ${form.is_active ? "bg-[var(--color-ok)]" : "bg-black/10"}`}
-                >
-                  <div className={`w-5 h-5 rounded-full bg-white shadow-md transition-transform duration-300 ${form.is_active ? "translate-x-6" : "translate-x-0"}`} />
-                </button>
-              </div>
-
               {/* ── Actions ── */}
-              <div className="flex gap-4 pt-6 border-t border-[var(--border)]">
+              <div className="flex gap-4 pt-4 border-t border-[var(--border)]">
                 <Button variant="ghost" className="flex-1 h-13 uppercase font-black text-[10px] tracking-widest" onClick={onClose}>
                   {t("employees.discard")}
                 </Button>

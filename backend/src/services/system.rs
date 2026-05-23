@@ -1,3 +1,5 @@
+use aes_gcm::{Aes256Gcm, Key, Nonce, aead::{Aead, KeyInit}};
+use rand::{RngCore, rngs::OsRng};
 use sqlx::{SqlitePool, Acquire};
 use serde_json::Value;
 use crate::db::models::{
@@ -9,6 +11,52 @@ use crate::db::models::{
 };
 use anyhow::Result;
 use chrono::Utc;
+
+const MAGIC: &[u8] = b"HIFY";
+
+pub fn encrypt_backup(json_bytes: &[u8], passphrase: &str) -> anyhow::Result<Vec<u8>> {
+    let mut salt = [0u8; 16];
+    let mut nonce_bytes = [0u8; 12];
+    OsRng.fill_bytes(&mut salt);
+    OsRng.fill_bytes(&mut nonce_bytes);
+
+    let mut key = [0u8; 32];
+    argon2::Argon2::default()
+        .hash_password_into(passphrase.as_bytes(), &salt, &mut key)
+        .map_err(|e| anyhow::anyhow!("Key derivation failed: {}", e))?;
+
+    let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(&key));
+    let ciphertext = cipher
+        .encrypt(Nonce::from_slice(&nonce_bytes), json_bytes)
+        .map_err(|_| anyhow::anyhow!("Encryption failed"))?;
+
+    let mut out = Vec::with_capacity(4 + 1 + 16 + 12 + ciphertext.len());
+    out.extend_from_slice(MAGIC);
+    out.push(1u8);
+    out.extend_from_slice(&salt);
+    out.extend_from_slice(&nonce_bytes);
+    out.extend_from_slice(&ciphertext);
+    Ok(out)
+}
+
+pub fn decrypt_backup(data: &[u8], passphrase: &str) -> anyhow::Result<Vec<u8>> {
+    if data.len() < 33 || &data[..4] != MAGIC {
+        return Err(anyhow::anyhow!("Not a valid Hify backup file"));
+    }
+    let salt = &data[5..21];
+    let nonce_bytes = &data[21..33];
+    let ciphertext = &data[33..];
+
+    let mut key = [0u8; 32];
+    argon2::Argon2::default()
+        .hash_password_into(passphrase.as_bytes(), salt, &mut key)
+        .map_err(|e| anyhow::anyhow!("Key derivation failed: {}", e))?;
+
+    let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(&key));
+    cipher
+        .decrypt(Nonce::from_slice(nonce_bytes), ciphertext)
+        .map_err(|_| anyhow::anyhow!("Wrong passphrase or corrupted file"))
+}
 
 pub async fn list_logs(pool: &SqlitePool) -> Result<Vec<SystemLog>> {
     Ok(sqlx::query_as::<_, SystemLog>("SELECT * FROM system_logs ORDER BY id DESC").fetch_all(pool).await?)
@@ -98,11 +146,18 @@ pub async fn export_db(pool: &SqlitePool) -> Result<DbBackup> {
 }
 
 pub async fn import_db(pool: &SqlitePool, backup: DbBackup) -> Result<()> {
-    // Wipe first (uses its own transaction)
     wipe_db(pool).await?;
 
-    // Insert everything in FK dependency order with explicit IDs
-    let mut tx = pool.begin().await?;
+    // Use a single connection with FK constraints off for the entire import,
+    // mirroring wipe_db. This prevents FK violations from connection-state
+    // bleed-through and lets us delete the tables wipe_db intentionally kept.
+    let mut conn = pool.acquire().await?;
+    sqlx::query("PRAGMA foreign_keys = OFF").execute(&mut *conn).await?;
+    let mut tx = conn.begin().await?;
+
+    sqlx::query("DELETE FROM budget_profiles").execute(&mut *tx).await?;
+    sqlx::query("DELETE FROM configurations").execute(&mut *tx).await?;
+    sqlx::query("DELETE FROM web_users").execute(&mut *tx).await?;
 
     for r in &backup.years {
         sqlx::query("INSERT INTO years (id, value) VALUES (?, ?)")
@@ -121,7 +176,6 @@ pub async fn import_db(pool: &SqlitePool, backup: DbBackup) -> Result<()> {
         sqlx::query("INSERT INTO configurations (id, key, value) VALUES (?, ?, ?)")
             .bind(r.id).bind(&r.key).bind(&r.value).execute(&mut *tx).await?;
     }
-    sqlx::query("DELETE FROM web_users").execute(&mut *tx).await?;
     for r in &backup.web_users {
         sqlx::query("INSERT INTO web_users (id, username, password_hash, password_plain, department_id, is_active, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
             .bind(r.id).bind(&r.username).bind(&r.password_hash).bind(&r.password_plain).bind(r.department_id).bind(r.is_active).bind(&r.created_at)
@@ -188,5 +242,6 @@ pub async fn import_db(pool: &SqlitePool, backup: DbBackup) -> Result<()> {
     }
 
     tx.commit().await?;
+    sqlx::query("PRAGMA foreign_keys = ON").execute(&mut *conn).await?;
     Ok(())
 }

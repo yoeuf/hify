@@ -37,22 +37,27 @@ pub async fn run_migrations(pool: &SqlitePool) -> Result<()> {
         .execute(pool)
         .await?;
 
-    // Seed admin user (upsert — always enforces password on every startup)
-    let hash = tokio::task::spawn_blocking(|| {
-        bcrypt::hash("1921", 10)
-    }).await.map_err(|e| anyhow::anyhow!("Bcrypt panic: {}", e))??;
+    // Seed admin user only if it doesn't exist yet — never overwrite on startup
+    // so that password changes made via the UI are preserved across restarts.
+    let exists: bool = sqlx::query_scalar("SELECT COUNT(*) FROM web_users WHERE username = 'admin'")
+        .fetch_one(pool)
+        .await
+        .unwrap_or(0i64) > 0;
 
-    sqlx::query(
-        "INSERT INTO web_users (username, password_hash, password_plain, department_id)
-         VALUES ('admin', ?, '1921', 100)
-         ON CONFLICT(username) DO UPDATE SET
-           password_hash  = excluded.password_hash,
-           password_plain = excluded.password_plain",
-    )
-    .bind(&hash)
-    .execute(pool)
-    .await?;
-    tracing::info!("🔑 Web user: admin / 1921");
+    if !exists {
+        let hash = tokio::task::spawn_blocking(|| {
+            bcrypt::hash("1921", 10)
+        }).await.map_err(|e| anyhow::anyhow!("Bcrypt panic: {}", e))??;
+
+        sqlx::query(
+            "INSERT INTO web_users (username, password_hash, password_plain, department_id)
+             VALUES ('admin', ?, '1921', 100)",
+        )
+        .bind(&hash)
+        .execute(pool)
+        .await?;
+        tracing::info!("🔑 Admin user created with default password");
+    }
 
     Ok(())
 }

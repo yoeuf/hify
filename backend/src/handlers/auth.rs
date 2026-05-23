@@ -103,6 +103,22 @@ pub async fn desktop_token(State(state): State<AppState>) -> impl IntoResponse {
     }
 }
 
+// ─── Verify admin password ────────────────────────────────────────────────
+
+#[derive(Deserialize)]
+pub struct VerifyPasswordRequest { pub password: String }
+
+pub async fn verify_admin_password(
+    State(state): State<AppState>,
+    Json(body): Json<VerifyPasswordRequest>,
+) -> impl IntoResponse {
+    match services::auth::verify_admin_password(&state.pool, &body.password).await {
+        Ok(true)  => StatusCode::NO_CONTENT.into_response(),
+        Ok(false) => (StatusCode::UNAUTHORIZED, "Incorrect password").into_response(),
+        Err(e)    => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+    }
+}
+
 // ─── Change admin password ─────────────────────────────────────────────────
 
 #[derive(Deserialize)]
