@@ -72,7 +72,7 @@ export function StatusPill() {
         type="button"
         onClick={webToggle}
         disabled={isBusy}
-        title={isOn ? "Stop web app" : isBusy ? "Working…" : "Start web app (localhost:5173)"}
+        title={isOn ? "Stop web app" : isBusy ? "Working…" : "Start web app (localhost:3010)"}
         style={{
           display: "flex", alignItems: "center", gap: 6, padding: "6px 10px",
           borderRadius: 10, border: "none", cursor: isBusy ? "wait" : "pointer",
@@ -110,7 +110,7 @@ export function StatusPill() {
             {webLabel}
           </span>
           <span style={{ fontFamily: mono, fontSize: 10, fontWeight: 700, color: T.ink2, fontVariantNumeric: "tabular-nums" }}>
-            :5173
+            :3010
           </span>
         </span>
       </button>

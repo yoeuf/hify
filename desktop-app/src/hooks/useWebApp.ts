@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 
 const ADMIN_API = "http://localhost:3011";
-const WEB_APP_URL = "http://localhost:5173";
+const WEB_APP_URL = "http://localhost:3010";
 const POLL_FAST_MS = 1500;
 const POLL_SLOW_MS = 5000;
 
