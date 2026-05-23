@@ -59,6 +59,18 @@ function EmployeeDetailWrapper() {
   return <EmployeeProfile id={Number(id)} onClose={() => navigate("/employees")} />;
 }
 
+function PageFallback() {
+  return (
+    <div style={{
+      position: "fixed", inset: 0,
+      background: "var(--background)",
+      display: "flex", alignItems: "center", justifyContent: "center",
+    }}>
+      <div className="loading-spinner" />
+    </div>
+  );
+}
+
 class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean; error: Error | null }> {
   constructor(props: { children: ReactNode }) {
     super(props);
@@ -168,18 +180,16 @@ function AppContent() {
       },
     });
     if (!autoRefresh) return;
-    // Trigger an immediate refresh, then keep a manual interval so existing
-    // observers (whose timers don't update retroactively via setDefaultOptions)
-    // are also polled reliably.
+    // Trigger an immediate refresh when autoRefresh is first enabled.
+    // Ongoing per-query polling is handled by refetchInterval above — no
+    // manual interval needed, and no thundering-herd from a global invalidation.
     queryClient.invalidateQueries();
-    const id = setInterval(() => queryClient.invalidateQueries(), 30_000);
-    return () => clearInterval(id);
   }, [autoRefresh]);
 
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
-        <Suspense fallback={null}>
+        <Suspense fallback={<PageFallback />}>
           <Routes>
             <Route path="/login" element={<LoginPage />} />
 
