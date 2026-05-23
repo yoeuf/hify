@@ -334,6 +334,9 @@ const EmployeeDetailPanel: React.FC<EmployeeDetailPanelProps> = ({ id: employeeI
           departments={departments}
           onClose={() => setEditOpen(false)}
           onSaved={async (data) => {
+            const wasNone = employee.ate_status === "none";
+            const becomingAte = data.ate_status === "active" || data.ate_status === "inactive";
+
             await saveEmployee({
               ...employee,
               name:          data.name,
@@ -351,6 +354,43 @@ const EmployeeDetailPanel: React.FC<EmployeeDetailPanelProps> = ({ id: employeeI
                 diploma_date: data.metadata.diploma_date || undefined,
               },
             });
+
+            // When ate_status transitions from "none" → "active"/"inactive",
+            // seed ProgramProgress for every RecurringProgram so the employee
+            // appears in the ATE matrix immediately.
+            if (wasNone && becomingAte && programs.length > 0) {
+              const existingProgIds = new Set(
+                programProgress
+                  .filter(p => p.employee_id === employeeId)
+                  .map(p => p.program_id)
+              );
+
+              const entryDate = data.start_date
+                ? new Date(data.start_date)
+                : new Date();
+
+              await Promise.all(
+                programs
+                  .filter(prog => !existingProgIds.has(prog.id!))
+                  .map(prog => {
+                    const months = prog.recurrence_months || 36;
+                    const expiry = new Date(entryDate);
+                    expiry.setMonth(expiry.getMonth() + months);
+
+                    return api.programProgress.create({
+                      employee_id: employeeId,
+                      program_id:  prog.id!,
+                      is_current:  false,
+                      expiry_date: expiry.toISOString(),
+                      hours_count: 0,
+                    });
+                  })
+              );
+
+              qc.invalidateQueries({ queryKey: ["program-progress"] });
+              qc.invalidateQueries({ queryKey: ["programProgress"] });
+            }
+
             setEditOpen(false);
           }}
         />

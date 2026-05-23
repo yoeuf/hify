@@ -37,20 +37,23 @@ type Status = "certified" | "expiring" | "overdue" | "norecord";
 
 function getStatus(progress: ProgramProgress | undefined): Status {
   if (!progress) return "norecord";
-  // Seeded placeholder: no real training logged yet
-  if (!progress.is_current && progress.hours_count === 0) return "norecord";
-  if (!progress.is_current) {
-    // Has accumulated hours but certification has lapsed
-    if (!progress.expiry_date) return "overdue";
+
+  // If we have an expiry date, evaluate it!
+  if (progress.expiry_date) {
     const daysLeft = (new Date(progress.expiry_date).getTime() - Date.now()) / 86_400_000;
-    return daysLeft < 0 ? "overdue" : "expiring";
+    if (daysLeft < 0) return "overdue";
+    if (daysLeft < 180) return "expiring";
+    return "certified";
   }
-  // is_current = true — active certification
-  if (!progress.expiry_date) return "certified";
-  const daysLeft = (new Date(progress.expiry_date).getTime() - Date.now()) / 86_400_000;
-  if (daysLeft < 0) return "overdue";
-  if (daysLeft < 180) return "expiring";
-  return "certified";
+
+  // If no expiry date, but is current, it's certified (ongoing)
+  if (progress.is_current) return "certified";
+
+  // If no expiry date, not current, but has hours, it's overdue (lapsed)
+  if (progress.hours_count > 0) return "overdue";
+
+  // No expiry date, not current, no hours -> seeded placeholder
+  return "norecord";
 }
 
 const getShortcut = (name: string) => {
