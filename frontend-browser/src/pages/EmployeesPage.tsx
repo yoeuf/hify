@@ -2,11 +2,12 @@ import { useState, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
   Search, ShieldCheck, Loader2, ArrowRight,
-  LayoutGrid, List, Building2, Users,
+  LayoutGrid, List, Users,
 } from 'lucide-react'
 import { useAuthStore } from '../store/auth'
 import { api } from '../api/client'
 import { T, serif, sans, mono } from '../lib/tokens'
+import EmployeeProfileModal from '../components/EmployeeProfileModal'
 
 interface Employee {
   id: number | null
@@ -18,6 +19,13 @@ interface Employee {
   ate_status: string
   is_active: boolean
   start_date: string | null
+  sub_department?: string | null
+  metadata?: {
+    job_title?: string | null
+    birth_date?: string | null
+    diploma?: string | null
+    diploma_date?: string | null
+  } | null
 }
 
 interface Department {
@@ -46,6 +54,7 @@ export default function EmployeesPage() {
   const [gradeFilter, setGradeFilter] = useState('ALL')
   const [ateFilter, setAteFilter] = useState(false)
   const [viewMode, setViewMode] = useState<'table' | 'cards'>('table')
+  const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null)
 
   const { data: employees = [], isLoading: loadingEmp } = useQuery<Employee[]>({
     queryKey: ['my-employees'],
@@ -202,9 +211,11 @@ export default function EmployeesPage() {
                   <tr
                     key={e.id ?? e.name}
                     className="emp-row"
+                    onClick={() => setSelectedEmployee(e)}
                     style={{
                       borderBottom: idx < filtered.length - 1 ? `1px solid ${T.border}` : 'none',
                       transition: 'background 150ms',
+                      cursor: 'pointer',
                     }}
                   >
                     <td style={{ padding: '15px 20px', borderLeft: `3px solid ${cfg?.border ?? 'transparent'}` }}>
@@ -263,7 +274,7 @@ export default function EmployeesPage() {
       ) : (
         <>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 18 }}>
-            {filtered.map((e) => <EmployeeCard key={e.id ?? e.name} employee={e} />)}
+            {filtered.map((e) => <EmployeeCard key={e.id ?? e.name} employee={e} onSelect={() => setSelectedEmployee(e)} />)}
           </div>
           {filtered.length === 0 && <EmptyState />}
         </>
@@ -274,6 +285,13 @@ export default function EmployeesPage() {
         .emp-row:hover .row-cta { opacity: 1 !important; transform: translateX(0) !important; }
         .emp-card:hover .card-cta { opacity: 1 !important; transform: translateX(0) !important; }
       `}</style>
+
+      {selectedEmployee && (
+        <EmployeeProfileModal
+          employee={selectedEmployee}
+          onClose={() => setSelectedEmployee(null)}
+        />
+      )}
     </div>
   )
 }
@@ -304,18 +322,18 @@ function GradeBadge({ grade }: { grade: string }) {
   )
 }
 
-function EmployeeCard({ employee: e }: { employee: Employee }) {
+function EmployeeCard({ employee: e, onSelect }: { employee: Employee; onSelect: () => void }) {
   const cfg = GRADE_CONFIG[e.grade?.toLowerCase() ?? '']
   const color = cfg?.color ?? '#6b7280'
   const avatarBg = cfg?.avatarBg ?? '#f3f4f6'
   const border = cfg?.border ?? T.border
 
   return (
-    <div className="emp-card" style={{
+    <div className="emp-card" onClick={onSelect} style={{
       position: 'relative', display: 'flex', flexDirection: 'column',
       background: cfg ? cfg.bg : T.surface,
       border: `1px solid ${T.border}`, borderRadius: 18,
-      overflow: 'hidden', cursor: 'default',
+      overflow: 'hidden', cursor: 'pointer',
       transition: 'box-shadow 250ms, border-color 250ms',
     }}>
       <div style={{

@@ -243,7 +243,9 @@ function buildPdf(
         row.prevParticipants != null ? row.participants - row.prevParticipants : null;
       const realN = row.assignment.realized_budget;
       const realN1 = row.prevAssignment?.realized_budget;
-      const budgDiff = realN != null && realN1 != null ? realN - realN1 : null;
+      const budgDiff = realN != null && row.assignment.budget_override != null
+        ? realN - row.assignment.budget_override
+        : null;
 
       return [
         row.trainingTitle,
@@ -299,25 +301,47 @@ function buildPdf(
   doc.text(t("report.pdfSummary"), 14, 20);
   doc.setTextColor(0, 0, 0);
 
-  const totalPart = report.reduce((s, d) => s + d.rows.reduce((ss, r) => ss + r.participants, 0), 0);
+  const totalPart   = report.reduce((s, d) => s + d.rows.reduce((ss, r) => ss + r.participants, 0), 0);
   const totalPartN1 = report.reduce((s, d) => s + d.rows.reduce((ss, r) => ss + (r.prevParticipants ?? 0), 0), 0);
-  const totalEst = report.reduce((s, d) => s + d.rows.reduce((ss, r) => ss + (r.assignment.budget_override ?? 0), 0), 0);
-  const totalReal = report.reduce((s, d) => s + d.rows.reduce((ss, r) => ss + (r.assignment.realized_budget ?? 0), 0), 0);
-  const partDiff = totalPart - totalPartN1;
+  const totalEst    = report.reduce((s, d) => s + d.rows.reduce((ss, r) => ss + (r.assignment.budget_override ?? 0), 0), 0);
+  const totalReal   = report.reduce((s, d) => s + d.rows.reduce((ss, r) => ss + (r.assignment.realized_budget ?? 0), 0), 0);
+  const totalEstN1  = report.reduce((s, d) => s + d.rows.reduce((ss, r) => ss + (r.prevAssignment?.budget_override ?? 0), 0), 0);
+  const totalRealN1 = report.reduce((s, d) => s + d.rows.reduce((ss, r) => ss + (r.prevAssignment?.realized_budget ?? 0), 0), 0);
+  const formN       = report.reduce((s, d) => s + d.rows.length, 0);
+  const formN1      = report.reduce((s, d) => s + d.rows.filter((r) => r.prevAssignment != null).length, 0);
+  const partDiff    = totalPart - totalPartN1;
+  const formDiff    = formN - formN1;
+  const estDiff     = totalEst - totalEstN1;
+  const realDiff    = totalReal - totalRealN1;
 
   autoTable(doc, {
     startY: 26,
-    head: [[t("report.pdfMetric"), "N", "N-1", "Δ"]],
+    head: [[t("report.pdfMetric"), "N", "N-1", "Var."]],
     body: [
-      [t("report.pdfTrainings"), String(report.reduce((s, d) => s + d.rows.length, 0)), "—", "—"],
+      [
+        t("report.pdfTrainings"),
+        String(formN),
+        String(formN1),
+        `${formDiff >= 0 ? "+" : ""}${formDiff}`,
+      ],
       [
         t("report.pdfParticipants"),
         String(totalPart),
         String(totalPartN1),
         `${partDiff >= 0 ? "+" : ""}${partDiff}`,
       ],
-      [t("report.pdfEstBudget"), `${totalEst.toLocaleString()} DA`, "—", "—"],
-      [t("report.pdfRealBudget"), `${totalReal.toLocaleString()} DA`, "—", "—"],
+      [
+        t("report.pdfEstBudget"),
+        `${totalEst.toLocaleString()} DA`,
+        totalEstN1 > 0 ? `${totalEstN1.toLocaleString()} DA` : "—",
+        totalEstN1 > 0 ? `${estDiff >= 0 ? "+" : ""}${estDiff.toLocaleString()} DA` : "—",
+      ],
+      [
+        t("report.pdfRealBudget"),
+        `${totalReal.toLocaleString()} DA`,
+        totalRealN1 > 0 ? `${totalRealN1.toLocaleString()} DA` : "—",
+        totalRealN1 > 0 ? `${realDiff >= 0 ? "+" : ""}${realDiff.toLocaleString()} DA` : "—",
+      ],
     ],
     theme: "striped",
     headStyles: { fillColor: [180, 20, 40], textColor: 255, fontSize: 10, fontStyle: "bold" },

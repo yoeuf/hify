@@ -443,7 +443,7 @@ const FormationPlanImporter: React.FC<{ onComplete?: () => void; columnMapping?:
               <ReturnButton onClick={reset} label={t("cancel")} />
               <CheckDrawButton
                 onClick={() => { if (validCount > 0 && parsingCount === 0) runImport(); }}
-                label={parsingCount > 0 ? t("parsing") : t("importFilesCount").replace("{count}", String(validCount))}
+                label={parsingCount > 0 ? t("parsing") : t(validCount === 1 ? "importFile" : "importFiles").replace("{count}", String(validCount))}
               />
             </div>
 

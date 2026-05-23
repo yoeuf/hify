@@ -63,7 +63,8 @@ export type dataImportTranslation = {
   othersRows: string;
   parsing: string;
   addMoreFiles: string;
-  importFilesCount: string;
+  importFile: string;
+  importFiles: string;
   filesProcessed: string;
   formationsCreated: string;
   assignmentsCreated: string;
@@ -162,7 +163,8 @@ export const DATA_IMPORT_EN: dataImportTranslation = {
   othersRows: "And {count} other rows...",
   parsing: "Analyzing...",
   addMoreFiles: "Add more files",
-  importFilesCount: "Import {count} file{count !== 1 ? 's' : ''}",
+  importFile: "Import {count} file",
+  importFiles: "Import {count} files",
   filesProcessed: "Files Processed",
   formationsCreated: "Trainings Created",
   assignmentsCreated: "Assignments Created",
@@ -261,7 +263,8 @@ export const DATA_IMPORT_FR: dataImportTranslation = {
   othersRows: "Et {count} autres lignes…",
   parsing: "Analyse en cours…",
   addMoreFiles: "Ajouter d'autres fichiers",
-  importFilesCount: "Importer {count} fichier{count !== 1 ? 's' : ''}",
+  importFile: "Importer {count} fichier",
+  importFiles: "Importer {count} fichiers",
   filesProcessed: "Fichiers traités",
   formationsCreated: "Formations créées",
   assignmentsCreated: "Affectations créées",

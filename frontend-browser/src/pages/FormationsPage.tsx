@@ -6,6 +6,8 @@ import {
 } from 'lucide-react'
 import { api } from '../api/client'
 import { T, serif, sans, mono } from '../lib/tokens'
+import FormationDetailModal from '../components/FormationDetailModal'
+import type { AssignmentForModal, TrainingForModal, YearForModal } from '../components/FormationDetailModal'
 
 interface Training {
   id: number | null
@@ -63,11 +65,11 @@ function parseQuota(notes: string | null): Record<string, number> | null {
 }
 
 const STATUS_CFG: Record<string, { label: string; color: string; bg: string; border: string }> = {
-  pending:   { label: 'En attente',  color: '#f59e0b', bg: '#fffbeb', border: '#fcd34d' },
-  urgent:    { label: 'Urgente',     color: '#e4241c', bg: '#fef2f2', border: '#fecaca' },
-  on_going:  { label: 'En cours',    color: '#3b82f6', bg: '#dbeafe', border: '#bfdbfe' },
-  completed: { label: 'Réalisée',    color: '#22c55e', bg: '#f0fdf4', border: '#bbf7d0' },
-  cancelled: { label: 'Annulée',     color: '#6b7280', bg: '#f9fafb', border: '#e5e7eb' },
+  pending:   { label: 'Planifiée',  color: '#6366f1', bg: '#eef2ff', border: '#c7d2fe' },
+  urgent:    { label: 'Urgente',    color: '#e4241c', bg: '#fef2f2', border: '#fecaca' },
+  on_going:  { label: 'En cours',   color: '#3b82f6', bg: '#dbeafe', border: '#bfdbfe' },
+  completed: { label: 'Réalisée',   color: '#22c55e', bg: '#f0fdf4', border: '#bbf7d0' },
+  cancelled: { label: 'Annulée',    color: '#6b7280', bg: '#f9fafb', border: '#e5e7eb' },
 }
 
 const OUTCOME_CFG: Record<string, { label: string; color: string; bg: string; border: string }> = {
@@ -90,6 +92,11 @@ export default function FormationsPage() {
   const [tab, setTab] = useState<'assignments' | 'history'>('assignments')
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('ALL')
+  const [selectedAssignment, setSelectedAssignment] = useState<{
+    assignment: AssignmentForModal
+    training: TrainingForModal | undefined
+    year: YearForModal | undefined
+  } | null>(null)
 
   const { data: assignments = [], isLoading: l1 } = useQuery<TrainingAssignment[]>({
     queryKey: ['my-training-assignments'],
@@ -237,7 +244,7 @@ export default function FormationsPage() {
 
         {tab === 'assignments' ? (
           <div style={{ display: 'flex', background: 'rgba(0,0,0,0.03)', padding: 3, borderRadius: 10, gap: 2 }}>
-            {(['ALL', 'pending', 'completed', 'urgent', 'cancelled'] as const).map((s) => (
+            {(['ALL', 'pending', 'on_going', 'completed', 'cancelled'] as const).map((s) => (
               <button
                 key={s}
                 onClick={() => setStatusFilter(s)}
@@ -306,9 +313,11 @@ export default function FormationsPage() {
                     <tr
                       key={a.id}
                       className="form-row"
+                      onClick={() => setSelectedAssignment({ assignment: a, training, year })}
                       style={{
                         borderBottom: idx < filteredAssignments.length - 1 ? `1px solid ${T.border}` : 'none',
                         transition: 'background 140ms',
+                        cursor: 'pointer',
                       }}
                     >
                       <td style={{ padding: '14px 20px' }}>
@@ -450,6 +459,15 @@ export default function FormationsPage() {
       <style>{`
         .form-row:hover { background: rgba(228,36,28,0.02) !important; }
       `}</style>
+
+      {selectedAssignment && (
+        <FormationDetailModal
+          assignment={selectedAssignment.assignment}
+          training={selectedAssignment.training}
+          year={selectedAssignment.year}
+          onClose={() => setSelectedAssignment(null)}
+        />
+      )}
     </div>
   )
 }
