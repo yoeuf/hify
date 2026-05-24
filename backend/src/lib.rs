@@ -2,6 +2,8 @@
 use anyhow::Result;
 use dotenvy::dotenv;
 use std::env;
+use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
 pub mod db;
@@ -45,11 +47,13 @@ pub async fn start_server(
     let state = router::AppState {
         pool,
         jwt_secret,
+        web_app_active: Arc::new(AtomicBool::new(custom_frontend_path.is_some())),
+        frontend_path: custom_frontend_path,
     };
 
     // Routers
-    let public_app = router::create_public_router(state.clone(), custom_frontend_path.clone());
-    let admin_app = router::create_admin_router(state, custom_frontend_path);
+    let public_app = router::create_public_router(state.clone());
+    let admin_app = router::create_admin_router(state);
 
     // 🌐 BIND PUBLIC SERVER
     let public_port = env::var("SERVER_PORT").unwrap_or_else(|_| "3010".to_string());

@@ -112,7 +112,7 @@ pub fn run() {
 
         let db_url = Some(format!("sqlite:{}", app_data_db_path.to_string_lossy()));
             
-        let frontend_path = handle.path().resolve("frontend-browser/dist", BaseDirectory::Resource)
+        let frontend_path = handle.path().resolve("_up_/_up_/frontend-browser/dist", BaseDirectory::Resource)
             .ok()
             .map(|p| p.to_string_lossy().into_owned());
 

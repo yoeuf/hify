@@ -1,15 +1,28 @@
-use axum::{response::IntoResponse, http::StatusCode, Json};
+use axum::{extract::State, response::IntoResponse, http::StatusCode, Json};
 use serde_json::json;
 use std::process::Stdio;
+use std::sync::atomic::Ordering;
 use tokio::net::TcpStream;
 use tokio::process::Command;
 
-pub async fn status() -> impl IntoResponse {
+use crate::router::AppState;
+
+pub async fn status(State(state): State<AppState>) -> impl IntoResponse {
+    if state.frontend_path.is_some() {
+        let online = state.web_app_active.load(Ordering::Relaxed);
+        return (StatusCode::OK, Json(json!({ "online": online }))).into_response();
+    }
+
     let online = TcpStream::connect("localhost:5173").await.is_ok();
-    (StatusCode::OK, Json(json!({ "online": online })))
+    (StatusCode::OK, Json(json!({ "online": online }))).into_response()
 }
 
-pub async fn start() -> impl IntoResponse {
+pub async fn start(State(state): State<AppState>) -> impl IntoResponse {
+    if state.frontend_path.is_some() {
+        state.web_app_active.store(true, Ordering::Relaxed);
+        return (StatusCode::OK, Json(json!({ "started": true }))).into_response();
+    }
+
     if TcpStream::connect("localhost:5173").await.is_ok() {
         return (StatusCode::OK, Json(json!({ "started": false, "reason": "already running" }))).into_response();
     }
@@ -26,7 +39,7 @@ pub async fn start() -> impl IntoResponse {
         c.args(["/C", "npm", "run", "dev"]);
         #[cfg(target_os = "windows")]
             {
-                c.creation_flags(0x08000000); // CREATE_NO_WINDOW
+                c.creation_flags(0x08000000);
             }
         c
     } else {
@@ -52,7 +65,12 @@ pub async fn start() -> impl IntoResponse {
     }
 }
 
-pub async fn stop() -> impl IntoResponse {
+pub async fn stop(State(state): State<AppState>) -> impl IntoResponse {
+    if state.frontend_path.is_some() {
+        state.web_app_active.store(false, Ordering::Relaxed);
+        return (StatusCode::OK, Json(json!({ "stopped": true }))).into_response();
+    }
+
     if TcpStream::connect("localhost:5173").await.is_err() {
         return (StatusCode::OK, Json(json!({ "stopped": false, "reason": "not running" }))).into_response();
     }

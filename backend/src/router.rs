@@ -1,8 +1,10 @@
-use axum::{routing::{get, post, put, delete}, Router};
+use axum::{routing::{get, post, put, delete}, Router, http::StatusCode, response::IntoResponse, middleware};
 use tower_http::cors::{Any, CorsLayer};
-use tower_http::services::ServeDir;
+use tower_http::services::{ServeDir, ServeFile};
 use tower_http::trace::TraceLayer;
 use sqlx::SqlitePool;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use crate::handlers;
 
@@ -10,6 +12,8 @@ use crate::handlers;
 pub struct AppState {
     pub pool: SqlitePool,
     pub jwt_secret: String,
+    pub frontend_path: Option<String>,
+    pub web_app_active: Arc<AtomicBool>,
 }
 
 /// Routes available to everyone (public server + admin server).
@@ -136,7 +140,7 @@ fn write_routes() -> Router<AppState> {
         .route("/api/web-users/:id", delete(handlers::auth::delete_web_user))
 }
 
-pub fn create_public_router(state: AppState, frontend_path: Option<String>) -> Router {
+pub fn create_public_router(state: AppState) -> Router {
     let cors = CorsLayer::new()
         .allow_origin(Any)
         .allow_methods([http::Method::GET, http::Method::POST])
@@ -144,30 +148,34 @@ pub fn create_public_router(state: AppState, frontend_path: Option<String>) -> R
 
     let mut router = read_routes();
 
-    if let Some(path) = frontend_path {
-        tracing::info!("Serving bundled public frontend from: {}", path);
-        router = router.fallback_service(ServeDir::new(path));
+    if let Some(ref path) = state.frontend_path {
+        let index = ServeFile::new(format!("{}/index.html", path));
+        router = router.fallback_service(ServeDir::new(path).not_found_service(index));
     }
 
+    let active = Arc::clone(&state.web_app_active);
     router
+        .layer(middleware::from_fn(move |req: axum::extract::Request, next: middleware::Next| {
+            let active = Arc::clone(&active);
+            async move {
+                if req.uri().path().starts_with("/api") || active.load(Ordering::Relaxed) {
+                    next.run(req).await
+                } else {
+                    StatusCode::SERVICE_UNAVAILABLE.into_response()
+                }
+            }
+        }))
         .layer(cors)
         .layer(TraceLayer::new_for_http())
         .with_state(state)
 }
 
-pub fn create_admin_router(state: AppState, frontend_path: Option<String>) -> Router {
+pub fn create_admin_router(state: AppState) -> Router {
     let cors = CorsLayer::permissive();
 
-    let mut router = read_routes()
+    read_routes()
         .merge(write_routes())
-        .nest_service("/uploads", ServeDir::new("uploads"));
-
-    if let Some(path) = frontend_path {
-        tracing::info!("Serving bundled admin frontend from: {}", path);
-        router = router.fallback_service(ServeDir::new(path));
-    }
-
-    router
+        .nest_service("/uploads", ServeDir::new("uploads"))
         .layer(cors)
         .layer(TraceLayer::new_for_http())
         .with_state(state)
