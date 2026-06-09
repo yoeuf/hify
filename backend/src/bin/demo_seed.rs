@@ -641,37 +641,37 @@ async fn th(
 
 async fn seed_sessions(pool: &SqlitePool) -> anyhow::Result<()> {
     // ── Program 1 — Algorithms & Data Structures ──────────────────────────────
-    sess(pool,  1,  1, Some(1), "2023-06-15", 510, "completed", 1).await?;
-    sess(pool,  2,  1, Some(1), "2023-10-20", 510, "completed", 2).await?;
-    sess(pool,  3,  1, Some(1), "2024-03-12", 510, "completed", 3).await?;
-    sess(pool,  4,  1, Some(1), "2026-07-10", 510, "scheduled", 4).await?; // UPCOMING
+    sess(pool,  1,  1, Some(1), "2023-06-15", "completed").await?;
+    sess(pool,  2,  1, Some(1), "2023-10-20", "completed").await?;
+    sess(pool,  3,  1, Some(1), "2024-03-12", "completed").await?;
+    sess(pool,  4,  1, Some(1), "2026-07-10", "scheduled").await?; // UPCOMING
 
     // ── Program 9 — Probability & Statistics (EXPIRED 2026-05-04) ─────────────
-    sess(pool,  5,  9, Some(2), "2022-12-10", 510, "completed", 1).await?;
-    sess(pool,  6,  9, Some(2), "2023-04-20", 510, "completed", 2).await?;
-    sess(pool,  7,  9, Some(2), "2023-05-04", 510, "completed", 3).await?; // expiry = 2026-05-04
-    sess(pool,  8,  9, Some(2), "2026-05-28", 510, "scheduled", 4).await?; // UPCOMING — 8 days away
+    sess(pool,  5,  9, Some(2), "2022-12-10", "completed").await?;
+    sess(pool,  6,  9, Some(2), "2023-04-20", "completed").await?;
+    sess(pool,  7,  9, Some(2), "2023-05-04", "completed").await?; // expiry = 2026-05-04
+    sess(pool,  8,  9, Some(2), "2026-05-28", "scheduled").await?; // UPCOMING — 8 days away
 
     // ── Program 13 — Cybersecurity Fundamentals ───────────────────────────────
-    sess(pool,  9, 13, Some(3), "2024-11-20", 480, "completed", 1).await?;
-    sess(pool, 10, 13, Some(3), "2025-01-15", 480, "completed", 2).await?;
-    sess(pool, 11, 13, Some(3), "2025-03-10", 480, "completed", 3).await?;
-    sess(pool, 12, 13, Some(3), "2025-05-15", 480, "completed", 4).await?;
-    sess(pool, 13, 13, Some(3), "2025-07-10", 480, "completed", 5).await?;
-    sess(pool, 14, 13, Some(3), "2026-07-15", 480, "scheduled", 6).await?; // UPCOMING
+    sess(pool,  9, 13, Some(3), "2024-11-20", "completed").await?;
+    sess(pool, 10, 13, Some(3), "2025-01-15", "completed").await?;
+    sess(pool, 11, 13, Some(3), "2025-03-10", "completed").await?;
+    sess(pool, 12, 13, Some(3), "2025-05-15", "completed").await?;
+    sess(pool, 13, 13, Some(3), "2025-07-10", "completed").await?;
+    sess(pool, 14, 13, Some(3), "2026-07-15", "scheduled").await?; // UPCOMING
 
     // ── Program 8 — Linear Algebra ────────────────────────────────────────────
-    sess(pool, 15,  8, Some(4), "2024-04-10", 600, "completed", 1).await?;
-    sess(pool, 16,  8, Some(4), "2024-08-22", 600, "completed", 2).await?;
-    sess(pool, 17,  8, Some(4), "2025-01-15", 600, "completed", 3).await?;
-    sess(pool, 18,  8, Some(4), "2025-05-20", 600, "completed", 4).await?;
-    sess(pool, 19,  8, Some(4), "2025-10-10", 600, "completed", 5).await?;
-    sess(pool, 20,  8, Some(4), "2026-06-15", 600, "scheduled", 6).await?; // UPCOMING
+    sess(pool, 15,  8, Some(4), "2024-04-10", "completed").await?;
+    sess(pool, 16,  8, Some(4), "2024-08-22", "completed").await?;
+    sess(pool, 17,  8, Some(4), "2025-01-15", "completed").await?;
+    sess(pool, 18,  8, Some(4), "2025-05-20", "completed").await?;
+    sess(pool, 19,  8, Some(4), "2025-10-10", "completed").await?;
+    sess(pool, 20,  8, Some(4), "2026-06-15", "scheduled").await?; // UPCOMING
 
     // ── Program 12 — Machine Learning (in progress) ───────────────────────────
-    sess(pool, 21, 12, Some(2), "2024-09-10", 600, "completed", 1).await?;
-    sess(pool, 22, 12, Some(2), "2025-02-15", 600, "completed", 2).await?;
-    sess(pool, 23, 12, Some(2), "2026-06-05", 600, "scheduled", 3).await?; // UPCOMING
+    sess(pool, 21, 12, Some(2), "2024-09-10", "completed").await?;
+    sess(pool, 22, 12, Some(2), "2025-02-15", "completed").await?;
+    sess(pool, 23, 12, Some(2), "2026-06-05", "scheduled").await?; // UPCOMING
 
     Ok(())
 }
@@ -679,13 +679,13 @@ async fn seed_sessions(pool: &SqlitePool) -> anyhow::Result<()> {
 async fn sess(
     pool: &SqlitePool,
     id: i64, prog_id: i64, teacher_id: Option<i64>,
-    date: &str, duration: i64, status: &str, order: i64,
+    date: &str, status: &str,
 ) -> anyhow::Result<()> {
     sqlx::query(
-        "INSERT INTO sessions (id, program_id, teacher_id, date, duration_minutes, status, session_order)
-         VALUES (?,?,?,?,?,?,?)",
+        "INSERT INTO sessions (id, program_id, teacher_id, date, status)
+         VALUES (?,?,?,?,?)",
     )
-    .bind(id).bind(prog_id).bind(teacher_id).bind(date).bind(duration).bind(status).bind(order)
+    .bind(id).bind(prog_id).bind(teacher_id).bind(date).bind(status)
     .execute(pool).await?;
     Ok(())
 }
@@ -730,16 +730,18 @@ async fn seed_session_attendances(pool: &SqlitePool) -> anyhow::Result<()> {
 }
 
 async fn att(pool: &SqlitePool, sess_id: i64, present: &[i64], absent: &[i64]) -> anyhow::Result<()> {
+    // Demo attendees are all "assigned" (they were on the session roster), so an
+    // absent agent still keeps a row.
     for emp_id in present {
         sqlx::query(
-            "INSERT INTO session_attendances (session_id, employee_id, present) VALUES (?,?,1)",
+            "INSERT INTO session_attendances (session_id, employee_id, present, assigned) VALUES (?,?,1,1)",
         )
         .bind(sess_id).bind(emp_id)
         .execute(pool).await?;
     }
     for emp_id in absent {
         sqlx::query(
-            "INSERT INTO session_attendances (session_id, employee_id, present) VALUES (?,?,0)",
+            "INSERT INTO session_attendances (session_id, employee_id, present, assigned) VALUES (?,?,0,1)",
         )
         .bind(sess_id).bind(emp_id)
         .execute(pool).await?;

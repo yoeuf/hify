@@ -15,7 +15,9 @@ import {
   Download, 
   Loader2,
   CheckCircle2,
-  Calendar
+  Calendar,
+  Maximize2,
+  Minimize2
 } from "lucide-react";
 import * as XLSX from "xlsx";
 import { api } from "../../lib/api";
@@ -72,12 +74,20 @@ export default function ATE() {
   const [filter, setFilter]       = useState<"ALL" | "OVERDUE" | "EXPIRING" | "CERTIFIED">("ALL");
   const [selected, setSelected]   = useState<CellInfo | null>(null);
   const [syncing, setSyncing]     = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
 
-  const STATUS_CFG: Record<Status, { color: string; theme: any; label: string }> = useMemo(() => ({
-    certified: { color: "var(--color-ok)",   theme: { L: 0.98, C: 0.02, H: 160 }, label: t("status.certified") },
-    expiring:  { color: "var(--color-warn)", theme: { L: 0.98, C: 0.02, H: 45  }, label: t("status.expiring") },
-    overdue:   { color: "var(--danger)",     theme: { L: 0.98, C: 0.02, H: 15  }, label: t("status.overdue") },
-    norecord:  { color: "var(--text-muted)", theme: { L: 0.98, C: 0.01, H: 0   }, label: t("status.norecord") },
+  useEffect(() => {
+    if (!fullscreen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setFullscreen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [fullscreen]);
+
+  const STATUS_CFG: Record<Status, { color: string; cellBg: string; cellText: string; theme: any; label: string }> = useMemo(() => ({
+    certified: { color: "var(--color-ok)",   cellBg: "#33a866", cellText: "#ffffff", theme: { L: 0.98, C: 0.02, H: 160 }, label: t("status.certified") },
+    expiring:  { color: "var(--color-warn)", cellBg: "#e8a23d", cellText: "#ffffff", theme: { L: 0.98, C: 0.02, H: 45  }, label: t("status.expiring") },
+    overdue:   { color: "var(--danger)",     cellBg: "#df5b4f", cellText: "#ffffff", theme: { L: 0.98, C: 0.02, H: 15  }, label: t("status.overdue") },
+    norecord:  { color: "var(--text-muted)", cellBg: "rgba(0,0,0,0.04)", cellText: "rgba(0,0,0,0.32)", theme: { L: 0.98, C: 0.01, H: 0 }, label: t("status.norecord") },
   }), [t]);
 
   // Data Loading
@@ -261,28 +271,42 @@ export default function ATE() {
               ))}
             </div>
 
-            {/*<div className="w-px h-8 bg-black/5 mx-1" />
+            <div className="w-px h-8 bg-black/5 mx-1" />
 
             <Button
               variant="secondary"
-              leftIcon={<Download size={14} />}
-              onClick={exportMatrix}
+              leftIcon={<Maximize2 size={14} />}
+              onClick={() => setFullscreen(true)}
             >
-              {t("actions.exportMatrix")}
-            </Button>*/}
+              {t("actions.fullscreen")}
+            </Button>
           </div>
 
           {/* Cinematic Matrix Grid */}
-          <div className="flex-1 overflow-hidden relative rounded-[32px] border border-black/5 bg-white/50 backdrop-blur-sm shadow-xl shadow-black/[0.02]">
-            <div className="h-full overflow-y-auto overflow-x-hidden custom-scrollbar">
-              <table className="w-full border-separate border-spacing-0 table-fixed">
+          <div className={
+            fullscreen
+              ? "fixed inset-0 z-[200] overflow-hidden border-0 bg-white"
+              : "flex-1 overflow-hidden relative rounded-[32px] border border-black/5 bg-white/50 backdrop-blur-sm shadow-xl shadow-black/[0.02]"
+          }>
+            {fullscreen && (
+              <button
+                onClick={() => setFullscreen(false)}
+                title={t("actions.exitFullscreen")}
+                className="absolute top-5 right-5 z-[120] flex items-center gap-2 px-4 py-2.5 rounded-full bg-white/90 backdrop-blur-xl border border-black/10 shadow-lg text-[var(--text-main)] hover:bg-white transition-colors"
+              >
+                <Minimize2 size={16} />
+                <span className="text-[10px] font-black uppercase tracking-[0.15em]">{t("actions.exitFullscreen")}</span>
+              </button>
+            )}
+            <div className="h-full overflow-auto custom-scrollbar">
+              <table className="min-w-full border-separate border-spacing-0 table-fixed">
                 <thead className="sticky top-0 z-[40]">
                   <tr className="h-[60px]">
                     <th className="sticky left-0 top-0 z-[50] bg-white/95 backdrop-blur-xl px-4 py-2 text-left border-b border-r border-black/5 w-[220px] min-w-[220px] align-bottom">
                       <Text variant="small" weight={700} className="text-[9px] tracking-[0.2em] opacity-60 uppercase">{t("labels.technician")}</Text>
                     </th>
                     {(programs || []).map(mod => (
-                      <th key={mod.id} className="bg-white/95 backdrop-blur-xl border-b border-black/5 relative align-bottom p-0 overflow-visible">
+                      <th key={mod.id} className="bg-white/95 backdrop-blur-xl border-b border-black/5 relative align-bottom p-0 overflow-visible w-[56px] min-w-[56px]">
                         <div className="absolute bottom-0 left-1/2 w-[60px] text-left origin-bottom-left -rotate-45 mb-2 -ml-1">
                           <Text weight={700} className="text-[10px] tracking-[0.05em] font-mono uppercase opacity-80 whitespace-nowrap">{getShortcut(mod.name)}</Text>
                         </div>
@@ -317,31 +341,31 @@ export default function ATE() {
                         const cfg = STATUS_CFG[status];
                         const visible = isCellVisible(status);
 
-                        const dateLabel = p?.expiry_date
-                          ? new Date(p.expiry_date).toLocaleDateString(language === "fr" ? "fr-FR" : "en-US", { month: "2-digit", year: "2-digit" })
+                        const expiryDate = p?.expiry_date ? new Date(p.expiry_date) : null;
+                        const dateDayMonth = expiryDate
+                          ? `${String(expiryDate.getDate()).padStart(2, "0")} ${expiryDate.toLocaleDateString(language === "fr" ? "fr-FR" : "en-US", { month: "short" })}`
                           : "—";
+                        const dateYear = expiryDate ? `'${String(expiryDate.getFullYear()).slice(-2)}` : "";
 
                         return (
-                          <td key={prog.id} className="p-0 text-center border-r border-black/[0.02]">
+                          <td key={prog.id} className="p-[3px] text-center align-middle">
                             <button
                               onClick={() => visible && setSelected({ employeeName: emp.name, moduleName: prog.name, status, expiryDate: p?.expiry_date, hoursCount: p?.hours_count, requiredHours: prog.hours, progress: p, employeeId: emp.id!, programId: prog.id!, recurrenceMonths: prog.recurrence_months })}
-                              className="w-[90%] h-[24px] hover:scale-[1.08] hover:brightness-110 active:scale-95 flex items-center justify-center mx-auto rounded-md"
+                              className="relative w-full h-[42px] rounded-md hover:brightness-[0.97] active:brightness-95 flex items-center justify-center transition-[filter]"
                               title={`${emp.name} — ${prog.name}`}
                               style={
                                 !visible
                                   ? { background: "transparent", border: "none", pointerEvents: "none" }
-                                  : status === "norecord"
-                                  ? { background: "rgba(0,0,0,0.05)", border: "1px solid rgba(0,0,0,0.07)" }
-                                  : { background: cfg.color }
+                                  : { background: cfg.cellBg }
                               }
                             >
                               {visible && (
-                                <Text weight={700} className="text-[8px] font-mono leading-none tracking-tighter" style={{
-                                  color: status === "norecord" ? "rgba(0,0,0,0.22)" : "rgba(255,255,255,0.95)",
-                                  textShadow: status !== "norecord" ? "0 1px 2px rgba(0,0,0,0.25)" : "none",
-                                }}>
-                                  {dateLabel}
-                                </Text>
+                                <>
+                                  <Text weight={800} className="text-[10px] leading-none tracking-tight tabular-nums" style={{ color: cfg.cellText }}>{dateDayMonth}</Text>
+                                  {dateYear && (
+                                    <span className="absolute bottom-[2px] right-[4px] text-[7px] font-bold tabular-nums leading-none" style={{ color: cfg.cellText, opacity: 0.6 }}>{dateYear}</span>
+                                  )}
+                                </>
                               )}
                             </button>
                           </td>

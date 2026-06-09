@@ -31,11 +31,6 @@ import { useTranslation } from "l_i18n";
 
 // ─── Statics & Logic ─────────────────────────────────────────────────────────
 
-const fmtDuration = (minutes: number) => {
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  return h > 0 ? `${h}h${m > 0 ? String(m).padStart(2, "0") : ""}` : `${m}min`;
-};
 
 // ─── Main Page ───────────────────────────────────────────────────────────────
 export default function ATEBudget() {
@@ -462,7 +457,7 @@ function DetailModal({ program, sessions, teachers, teacherPrograms, onClose, ST
                       </div>
                       <div className="flex-1">
                         <Text weight={700} className="text-sm">{teacher?.name || "Unknown"}</Text>
-                        <Text variant="small" className="opacity-60">{fmtDuration(s.duration_minutes)} · Order #{s.session_order}</Text>
+                        <Text variant="small" className="opacity-60">{program.hours}h</Text>
                       </div>
                       <Badge variant={s.status === "completed" ? "success" : s.status === "cancelled" ? "destructive" : "outline"} className="text-[8px] font-black uppercase">
                         {cfg.label}

@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   CalendarDays, Clock, RefreshCw,
   Loader2, Edit2, X, Users, Check,
-  CheckCircle2, Upload, FileText, Eye, Trash2,
+  CheckCircle2, Upload, FileText, Eye, Trash2, Ban,
 } from "lucide-react";
 import { api } from "../../lib/api";
 import { PageWrapper } from "../../components/layout/PageWrapper";
@@ -32,12 +32,6 @@ function fmtDate(iso: string, locale: string = "fr-FR") {
   });
 }
 
-function fmtDuration(min: number) {
-  const h = Math.floor(min / 60);
-  const m = min % 60;
-  return h > 0 ? `${h}h${m > 0 ? String(m).padStart(2, "0") : ""}` : `${m}min`;
-}
-
 // ─── main page ────────────────────────────────────────────────────────────────
 
 export default function SessionDetail() {
@@ -45,6 +39,7 @@ export default function SessionDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const toast = useToast();
   const sessionId = Number(id);
 
   const [editOpen, setEditOpen] = useState(false);
@@ -83,10 +78,17 @@ export default function SessionDetail() {
     [sessionAttendances]
   );
 
-  // Only ATEs enrolled in this session
+  // Instructors are people too, but they don't attend as ATE agents.
+  const teacherEmpIds = useMemo(
+    () => new Set(teachers.map((tc) => tc.employee_id).filter((id): id is number => id != null)),
+    [teachers]
+  );
+
+  // Every eligible ATE agent is listed so any of them can be signed in as
+  // present/absent — not just those already holding an attendance record.
   const ateEmployees = useMemo(
-    () => employees.filter((e) => e.ate_status !== "none" && e.is_active && attendanceMap.has(e.id!)),
-    [employees, attendanceMap]
+    () => employees.filter((e) => e.ate_status !== "none" && e.is_active && !teacherEmpIds.has(e.id!)),
+    [employees, teacherEmpIds]
   );
 
   const atePresent = ateEmployees.filter((e) => attendanceMap.get(e.id!)?.present === true);
@@ -100,22 +102,46 @@ export default function SessionDetail() {
     );
   }, [ateEmployees, searchAte]);
 
+  // Assigned agents (chosen at creation) lead the roster; everyone else follows.
+  const assignedAtes = useMemo(
+    () => filteredAtes.filter((e) => attendanceMap.get(e.id!)?.assigned === true),
+    [filteredAtes, attendanceMap]
+  );
+  const otherAtes = useMemo(
+    () => filteredAtes.filter((e) => attendanceMap.get(e.id!)?.assigned !== true),
+    [filteredAtes, attendanceMap]
+  );
+
   // ── toggle handlers ───────────────────────────────────────────────────────
 
+  // Drive an agent to a present/absent target, honouring the two agent kinds:
+  //   • assigned     → always keeps a row; we just flip `present`.
+  //   • non-assigned → a row exists only while present (present is always true),
+  //                    so we create it to mark present and delete it otherwise.
+  async function setPresence(empId: number, present: boolean) {
+    const att = attendanceMap.get(empId);
+    if (att?.assigned) {
+      if (att.present !== present) {
+        await api.sessionAttendances.update(att.id!, {
+          session_id: sessionId, employee_id: empId, present, assigned: true,
+        });
+      }
+    } else if (present) {
+      if (!att) {
+        await api.sessionAttendances.create({
+          session_id: sessionId, employee_id: empId, present: true, assigned: false,
+        });
+      }
+    } else if (att) {
+      await api.sessionAttendances.delete(att.id!);
+    }
+  }
+
   async function handleToggle(empId: number) {
+    const currentlyPresent = attendanceMap.get(empId)?.present === true;
     setSavingIds((prev) => new Set(prev).add(empId));
     try {
-      const existing = attendanceMap.get(empId);
-      if (!existing) {
-        // none → present
-        await api.sessionAttendances.create({ session_id: sessionId, employee_id: empId, present: true });
-      } else if (existing.present) {
-        // present → absent
-        await api.sessionAttendances.update(existing.id!, { present: false } as any);
-      } else {
-        // absent → none
-        await api.sessionAttendances.delete(existing.id!);
-      }
+      await setPresence(empId, !currentlyPresent);
       queryClient.invalidateQueries({ queryKey: ["session-attendances"] });
     } finally {
       setSavingIds((prev) => { const n = new Set(prev); n.delete(empId); return n; });
@@ -123,21 +149,11 @@ export default function SessionDetail() {
   }
 
   async function handleSelectAll() {
-    const toAdd    = filteredAtes.filter((e) => !attendanceMap.has(e.id!));
-    const toUpdate = filteredAtes.filter((e) => attendanceMap.get(e.id!)?.present === false);
-    if (toAdd.length === 0 && toUpdate.length === 0) return;
-    const ids = new Set([...toAdd.map((e) => e.id!), ...toUpdate.map((e) => e.id!)]);
-    setSavingIds((prev) => new Set([...prev, ...ids]));
+    const targets = filteredAtes.filter((e) => attendanceMap.get(e.id!)?.present !== true);
+    if (targets.length === 0) return;
+    setSavingIds((prev) => new Set([...prev, ...targets.map((e) => e.id!)]));
     try {
-      await Promise.all([
-        ...toAdd.map((e) =>
-          api.sessionAttendances.create({ session_id: sessionId, employee_id: e.id!, present: true })
-        ),
-        ...toUpdate.map((e) => {
-          const att = attendanceMap.get(e.id!);
-          return api.sessionAttendances.update(att!.id!, { present: true } as any);
-        }),
-      ]);
+      await Promise.all(targets.map((e) => setPresence(e.id!, true)));
       queryClient.invalidateQueries({ queryKey: ["session-attendances"] });
     } finally {
       setSavingIds(new Set());
@@ -145,29 +161,42 @@ export default function SessionDetail() {
   }
 
   async function handleDeselectAll() {
-    const toRemove = filteredAtes.filter((e) => attendanceMap.has(e.id!));
-    if (toRemove.length === 0) return;
-    const ids = new Set(toRemove.map((e) => e.id!));
-    setSavingIds((prev) => new Set([...prev, ...ids]));
+    const targets = filteredAtes.filter((e) => attendanceMap.get(e.id!)?.present === true);
+    if (targets.length === 0) return;
+    setSavingIds((prev) => new Set([...prev, ...targets.map((e) => e.id!)]));
     try {
-      await Promise.all(toRemove.map((e) => {
-        const existing = attendanceMap.get(e.id!);
-        return api.sessionAttendances.delete(existing!.id!);
-      }));
+      await Promise.all(targets.map((e) => setPresence(e.id!, false)));
       queryClient.invalidateQueries({ queryKey: ["session-attendances"] });
     } finally {
       setSavingIds(new Set());
     }
   }
 
+  // A session can only be completed once at least one proof has been uploaded.
   async function handleMarkCompleted() {
+    if (!session) return;
+    if (sessionProofs.length === 0) {
+      toast.error(t("errors.proofRequired"), { description: t("errors.proofRequiredDesc") });
+      return;
+    }
+    await api.sessions.update(session.id!, {
+      program_id: session.program_id,
+      teacher_id: session.teacher_id,
+      date: session.date,
+      status: "completed"
+    });
+    queryClient.invalidateQueries({ queryKey: ["session", sessionId] });
+    queryClient.invalidateQueries({ queryKey: ["sessions"] });
+  }
+
+  // Cancelling needs no proof.
+  async function handleCancel() {
     if (!session) return;
     await api.sessions.update(session.id!, {
       program_id: session.program_id,
-      duration_minutes: session.duration_minutes,
+      teacher_id: session.teacher_id,
       date: session.date,
-      session_order: session.session_order,
-      status: "completed"
+      status: "cancelled"
     });
     queryClient.invalidateQueries({ queryKey: ["session", sessionId] });
     queryClient.invalidateQueries({ queryKey: ["sessions"] });
@@ -256,6 +285,50 @@ export default function SessionDetail() {
   const dateYear  = dateParts[dateParts.length - 1];
 
   const allChecked = filteredAtes.length > 0 && filteredAtes.every((e) => attendanceMap.get(e.id!)?.present === true);
+  const hasProof = sessionProofs.length > 0;
+  const isLocked = session.status === "completed";
+
+  // One roster chip — works for both agent kinds. For non-assigned agents there
+  // is never a present=false row, so the state is only "present" or "none".
+  function renderAgentChip(emp: { id?: number; name: string }) {
+    const att      = attendanceMap.get(emp.id!);
+    const ateState = !att ? "none" : att.present ? "present" : "absent";
+    const isSaving = savingIds.has(emp.id!);
+
+    return (
+      <button
+        key={emp.id}
+        onClick={() => handleToggle(emp.id!)}
+        disabled={isSaving || isLocked}
+        className={`
+          flex items-center gap-2 px-3 py-2 rounded-lg
+          transition-all duration-200 text-left
+          ${ateState === "present" ? "bg-[var(--success)]/10 border border-[var(--success)]/25 hover:bg-[var(--success)]/15 cursor-pointer" : ""}
+          ${ateState === "absent"  ? "bg-[var(--danger)]/10  border border-[var(--danger)]/25  hover:bg-[var(--danger)]/15  cursor-pointer" : ""}
+          ${ateState === "none"    ? "bg-[var(--bg-elevated)] border border-[var(--border)] hover:bg-[var(--bg-hover)] cursor-pointer" : ""}
+          ${(isSaving || isLocked) ? "opacity-50 pointer-events-none" : ""}
+        `}
+      >
+        <div className={`
+          w-4 h-4 rounded flex items-center justify-center flex-shrink-0
+          transition-all duration-200 border
+          ${ateState === "present" ? "bg-[var(--success)] border-[var(--success)] text-white" : ""}
+          ${ateState === "absent"  ? "bg-[var(--danger)]  border-[var(--danger)]  text-white" : ""}
+          ${ateState === "none"    ? "bg-transparent border-[var(--border)]" : ""}
+        `}>
+          {isSaving ? (
+            <Loader2 size={10} className="animate-spin" />
+          ) : ateState === "present" ? (
+            <Check size={11} strokeWidth={3} />
+          ) : ateState === "absent" ? (
+            <X size={11} strokeWidth={3} />
+          ) : null}
+        </div>
+
+        <Text weight={600} className="text-[13px] leading-tight whitespace-nowrap">{emp.name}</Text>
+      </button>
+    );
+  }
 
   // ── render ─────────────────────────────────────────────────────────────────
 
@@ -282,7 +355,7 @@ export default function SessionDetail() {
 
               {/* Stats row */}
               <div className="grid grid-cols-4 gap-4">
-                <StatTile icon={<Clock size={14} />}  label={t("labels.duration")}  value={fmtDuration(session.duration_minutes)} />
+                <StatTile icon={<Clock size={14} />}  label={t("labels.duration")}  value={`${program?.hours ?? 0}h`} />
                 <StatTile icon={<Users size={14} />}  label={t("labels.present")}   value={String(atePresent.length)}   accent="var(--success)" />
                 <StatTile icon={<Users size={14} />}  label={t("labels.absent")}    value={String(ateAbsent.length)}    accent="var(--danger)" />
                 <StatTile icon={<Users size={14} />}  label={t("labels.ates")}    value={String(ateEmployees.length)} accent="var(--accent-crimson)" />
@@ -328,47 +401,35 @@ export default function SessionDetail() {
                     <Text variant="muted">{t("messages.noAtes")}</Text>
                   </div>
                 ) : (
-                  <div className="p-3 flex flex-wrap gap-2">
-                    {filteredAtes.map((emp) => {
-                      const att      = attendanceMap.get(emp.id!);
-                      const ateState = !att ? "none" : att.present ? "present" : "absent";
-                      const isSaving = savingIds.has(emp.id!);
-                      const isLocked = session.status === "completed";
+                  <div className="p-3 flex flex-col gap-3">
+                    {/* Assigned agents — chosen at creation, present by default */}
+                    {assignedAtes.length > 0 && (
+                      <div className="flex flex-col gap-2">
+                        <Text variant="small" weight={700} className="px-1 opacity-50 tracking-[0.12em] uppercase">
+                          {t("labels.assignedAgents")} · {assignedAtes.length}
+                        </Text>
+                        <div className="flex flex-wrap gap-2">
+                          {assignedAtes.map(renderAgentChip)}
+                        </div>
+                      </div>
+                    )}
 
-                      return (
-                        <button
-                          key={emp.id}
-                          onClick={() => handleToggle(emp.id!)}
-                          disabled={isSaving || isLocked}
-                          className={`
-                            flex items-center gap-2 px-3 py-2 rounded-lg
-                            transition-all duration-200 text-left
-                            ${ateState === "present" ? "bg-[var(--success)]/10 border border-[var(--success)]/25 hover:bg-[var(--success)]/15 cursor-pointer" : ""}
-                            ${ateState === "absent"  ? "bg-[var(--danger)]/10  border border-[var(--danger)]/25  hover:bg-[var(--danger)]/15  cursor-pointer" : ""}
-                            ${ateState === "none"    ? "bg-[var(--bg-elevated)] border border-[var(--border)] hover:bg-[var(--bg-hover)] cursor-pointer" : ""}
-                            ${(isSaving || isLocked) ? "opacity-50 pointer-events-none" : ""}
-                          `}
-                        >
-                          <div className={`
-                            w-4 h-4 rounded flex items-center justify-center flex-shrink-0
-                            transition-all duration-200 border
-                            ${ateState === "present" ? "bg-[var(--success)] border-[var(--success)] text-white" : ""}
-                            ${ateState === "absent"  ? "bg-[var(--danger)]  border-[var(--danger)]  text-white" : ""}
-                            ${ateState === "none"    ? "bg-transparent border-[var(--border)]" : ""}
-                          `}>
-                            {isSaving ? (
-                              <Loader2 size={10} className="animate-spin" />
-                            ) : ateState === "present" ? (
-                              <Check size={11} strokeWidth={3} />
-                            ) : ateState === "absent" ? (
-                              <X size={11} strokeWidth={3} />
-                            ) : null}
-                          </div>
+                    {/* Separator line between the two groups */}
+                    {assignedAtes.length > 0 && otherAtes.length > 0 && (
+                      <div className="h-px bg-[var(--border)] my-1" />
+                    )}
 
-                          <Text weight={600} className="text-[13px] leading-tight whitespace-nowrap">{emp.name}</Text>
-                        </button>
-                      );
-                    })}
+                    {/* Non-assigned agents — only recorded when present */}
+                    {otherAtes.length > 0 && (
+                      <div className="flex flex-col gap-2">
+                        <Text variant="small" weight={700} className="px-1 opacity-50 tracking-[0.12em] uppercase">
+                          {t("labels.otherAgents")} · {otherAtes.length}
+                        </Text>
+                        <div className="flex flex-wrap gap-2">
+                          {otherAtes.map(renderAgentChip)}
+                        </div>
+                      </div>
+                    )}
 
                     {filteredAtes.length === 0 && searchAte && (
                       <div className="py-8 text-center">
@@ -446,7 +507,7 @@ export default function SessionDetail() {
           <div className="w-full lg:flex-[5] h-full overflow-y-auto pr-2 custom-scrollbar">
             <Card theme="white" interactive={false} width="100%" height="fit-content">
               <div className="p-5 border-b border-[var(--border)]">
-                <Heading level={3}>{t("labels.session")} #{session.session_order}</Heading>
+                <Heading level={3}>{t("labels.session")} #{session.id}</Heading>
               </div>
               <div className="p-5">
                 <Stack gap={16}>
@@ -468,10 +529,7 @@ export default function SessionDetail() {
                     <Text weight={600}>{teacher?.name ?? "—"}</Text>
                   </MetaRow>
                   <MetaRow label={t("labels.duration")}>
-                    <Text weight={600} className="font-mono">{fmtDuration(session.duration_minutes)}</Text>
-                  </MetaRow>
-                  <MetaRow label={t("labels.order")}>
-                    <Text weight={600} className="font-mono">#{session.session_order}</Text>
+                    <Text weight={600} className="font-mono">{program?.hours ?? 0}h</Text>
                   </MetaRow>
                 </Stack>
               </div>
@@ -497,16 +555,40 @@ export default function SessionDetail() {
                   <span className="font-bold text-[12px] flex-1 text-left leading-tight">{t("actions.modify")}</span>
                 </button>
 
-                {session.status !== "completed" && session.date < new Date().toISOString().slice(0, 10) && (
-                  <button
-                    onClick={handleMarkCompleted}
-                    className="flex items-center gap-4 w-full p-3 px-4 rounded-xl transition-all duration-200 hover:bg-[var(--success)]/10 text-[var(--success)] whitespace-nowrap mt-2"
-                  >
-                    <div className="w-5 shrink-0 flex items-center justify-center">
-                      <CheckCircle2 size={14} />
-                    </div>
-                    <span className="font-bold text-[12px] flex-1 text-left leading-tight">{t("actions.markAsDone")}</span>
-                  </button>
+                {session.status === "scheduled" && (
+                  <>
+                    {/* Complete — gated on an uploaded proof */}
+                    <button
+                      onClick={handleMarkCompleted}
+                      disabled={!hasProof}
+                      title={!hasProof ? t("errors.proofRequiredHint") : undefined}
+                      className={`flex items-center gap-4 w-full p-3 px-4 rounded-xl transition-all duration-200 whitespace-nowrap mt-2
+                        ${hasProof
+                          ? "hover:bg-[var(--success)]/10 text-[var(--success)] cursor-pointer"
+                          : "opacity-40 cursor-not-allowed text-[var(--text-muted)]"}`}
+                    >
+                      <div className="w-5 shrink-0 flex items-center justify-center">
+                        <CheckCircle2 size={14} />
+                      </div>
+                      <span className="font-bold text-[12px] flex-1 text-left leading-tight">{t("actions.markAsDone")}</span>
+                    </button>
+                    {!hasProof && (
+                      <p className="px-4 pt-1 pb-1 text-[10px] leading-snug text-[var(--text-muted)] opacity-70 whitespace-normal">
+                        {t("errors.proofRequiredHint")}
+                      </p>
+                    )}
+
+                    {/* Cancel — always allowed */}
+                    <button
+                      onClick={handleCancel}
+                      className="flex items-center gap-4 w-full p-3 px-4 rounded-xl transition-all duration-200 hover:bg-[var(--color-warn)]/10 text-[var(--color-warn)] whitespace-nowrap mt-2"
+                    >
+                      <div className="w-5 shrink-0 flex items-center justify-center">
+                        <Ban size={14} />
+                      </div>
+                      <span className="font-bold text-[12px] flex-1 text-left leading-tight">{t("actions.cancelSession")}</span>
+                    </button>
+                  </>
                 )}
 
                 <button
@@ -666,8 +748,8 @@ function ProofViewer({ proof, onClose }: {
 // ─── EditPanel ────────────────────────────────────────────────────────────────
 
 function EditPanel({ session, programs, teachers, onClose, onSaved }: {
-  session: { id?: number; program_id: number; teacher_id?: number; date: string; duration_minutes: number; status: string; session_order: number };
-  programs: { id?: number; name: string }[];
+  session: { id?: number; program_id: number; teacher_id?: number; date: string; status: string };
+  programs: { id?: number; name: string; hours: number }[];
   teachers: { id?: number; name: string; is_active: boolean }[];
   onClose: () => void;
   onSaved: () => void;
@@ -678,11 +760,12 @@ function EditPanel({ session, programs, teachers, onClose, onSaved }: {
   const [programId, setProgramId] = useState<string | number>(session.program_id);
   const [teacherId, setTeacherId] = useState<string | number>(session.teacher_id ?? "");
   const [date,      setDate]      = useState(session.date);
-  const [duration,  setDuration]  = useState(String(session.duration_minutes));
   const [status,    setStatus]    = useState<string | number>(session.status);
-  const [order,     setOrder]     = useState(String(session.session_order));
   const [saving,    setSaving]    = useState(false);
   const [error,     setError]     = useState<string | null>(null);
+
+  // A session carries its program's full hours.
+  const programMinutes = (pid: number) => (programs.find(p => p.id === pid)?.hours ?? 0) * 60;
 
   const today = new Date().toISOString().slice(0, 10);
   const isPast = date < today;
@@ -701,17 +784,12 @@ function EditPanel({ session, programs, teachers, onClose, onSaved }: {
   }
 
   async function save() {
-    const durationNum = Number(duration) || 60;
+    const durationNum = programMinutes(Number(programId));
     const MAX = 360;
-
-    if (durationNum > MAX) {
-      toast.error(t("errors.sessionTooLong"), { description: t("errors.sessionTooLongDesc") });
-      return;
-    }
 
     if (teacherId) {
       const sameDayOthers = allSessions.filter(s => s.teacher_id === Number(teacherId) && s.date === date && s.id !== session.id);
-      const alreadyMinutes = sameDayOthers.reduce((sum, s) => sum + s.duration_minutes, 0);
+      const alreadyMinutes = sameDayOthers.reduce((sum, s) => sum + programMinutes(s.program_id), 0);
       if (alreadyMinutes + durationNum > MAX) {
         const remaining = MAX - alreadyMinutes;
         toast.error(t("errors.teacherDailyLimit"), { description: t("errors.teacherDailyLimitDesc", { remaining: Math.floor(remaining / 60) + "h" + (remaining % 60 > 0 ? String(remaining % 60).padStart(2, "0") : "") }) });
@@ -726,9 +804,7 @@ function EditPanel({ session, programs, teachers, onClose, onSaved }: {
         program_id:       Number(programId),
         teacher_id:       teacherId ? Number(teacherId) : undefined,
         date,
-        duration_minutes: durationNum,
         status:           status as "scheduled" | "completed" | "cancelled",
-        session_order:    Number(order) || 1,
       });
       onSaved();
     } catch (e) {
@@ -752,7 +828,7 @@ function EditPanel({ session, programs, teachers, onClose, onSaved }: {
         <div className="flex items-center justify-between p-8 pb-6 border-b border-[var(--border)] sticky top-0 bg-[var(--bg-main)] z-10">
           <div>
             <Text variant="small" weight={700} className="opacity-60 tracking-[0.15em] mb-1">{t("actions.modify")}</Text>
-            <Heading level={3}>{t("labels.session")} #{session.session_order}</Heading>
+            <Heading level={3}>{t("labels.session")} #{session.id}</Heading>
           </div>
           <Button variant="ghost" size="sm" onClick={onClose}><X size={16} /></Button>
         </div>
@@ -781,21 +857,12 @@ function EditPanel({ session, programs, teachers, onClose, onSaved }: {
               <FormGroup label={t("labels.date")}>
                 <DateInput value={date} onChange={handleDateChange} />
               </FormGroup>
-              <FormGroup label={`${t("labels.duration")} (min)`}>
-                <Input type="number" value={duration} onChange={(e) => setDuration(e.target.value)} min={1} />
-              </FormGroup>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
               <FormGroup label={t("labels.sessionStatus")}>
                 <Select
                   value={status}
                   onChange={setStatus}
                   options={statusOptions}
                 />
-              </FormGroup>
-              <FormGroup label={t("labels.order")}>
-                <Input type="number" value={order} onChange={(e) => setOrder(e.target.value)} min={1} />
               </FormGroup>
             </div>
 

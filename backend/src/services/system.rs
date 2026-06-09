@@ -216,8 +216,8 @@ pub async fn import_db(pool: &SqlitePool, backup: DbBackup) -> Result<()> {
             .execute(&mut *tx).await?;
     }
     for r in &backup.sessions {
-        sqlx::query("INSERT INTO sessions (id, program_id, teacher_id, date, duration_minutes, status, session_order) VALUES (?, ?, ?, ?, ?, ?, ?)")
-            .bind(r.id).bind(r.program_id).bind(r.teacher_id).bind(&r.date).bind(r.duration_minutes).bind(&r.status).bind(r.session_order)
+        sqlx::query("INSERT INTO sessions (id, program_id, teacher_id, date, status) VALUES (?, ?, ?, ?, ?)")
+            .bind(r.id).bind(r.program_id).bind(r.teacher_id).bind(&r.date).bind(&r.status)
             .execute(&mut *tx).await?;
     }
     for r in &backup.session_proofs {
@@ -226,8 +226,8 @@ pub async fn import_db(pool: &SqlitePool, backup: DbBackup) -> Result<()> {
             .execute(&mut *tx).await?;
     }
     for r in &backup.session_attendances {
-        sqlx::query("INSERT INTO session_attendances (id, session_id, employee_id, present) VALUES (?, ?, ?, ?)")
-            .bind(r.id).bind(r.session_id).bind(r.employee_id).bind(r.present)
+        sqlx::query("INSERT INTO session_attendances (id, session_id, employee_id, present, assigned) VALUES (?, ?, ?, ?, ?)")
+            .bind(r.id).bind(r.session_id).bind(r.employee_id).bind(r.present).bind(r.assigned)
             .execute(&mut *tx).await?;
     }
     for r in &backup.program_progress {

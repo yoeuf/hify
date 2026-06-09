@@ -202,9 +202,7 @@ pub struct Session {
     pub program_id: i64,
     pub teacher_id: Option<i64>,
     pub date: String,
-    pub duration_minutes: i32,
     pub status: SessionStatus,
-    pub session_order: i32,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, FromRow)]
@@ -213,6 +211,11 @@ pub struct SessionAttendance {
     pub session_id: i64,
     pub employee_id: i64,
     pub present: bool,
+    /// True when the agent was assigned at session creation. Assigned agents
+    /// keep their row even when marked absent; non-assigned agents only have a
+    /// row while present.
+    #[serde(default)]
+    pub assigned: bool,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, FromRow)]

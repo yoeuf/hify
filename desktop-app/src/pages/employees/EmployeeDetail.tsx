@@ -28,6 +28,25 @@ const OUTCOME_CONFIG = {
   partial:   { color: "#f59e0b", bg: "rgba(245,158,11,0.06)",  border: "rgba(245,158,11,0.18)", icon: AlertCircle,  labelKey: "statusPartial"   },
 };
 
+// Background color buckets for an ATE recurring program, based on its expiry date.
+const PROGRAM_STATUS_CONFIG = {
+  valid:    { color: "#22c55e", bg: "rgba(34,197,94,0.08)",  border: "rgba(34,197,94,0.22)",  labelKey: "statusValid"    },
+  expiring: { color: "#f59e0b", bg: "rgba(245,158,11,0.10)", border: "rgba(245,158,11,0.28)", labelKey: "statusExpiring" },
+  expired:  { color: "#ef4444", bg: "rgba(239,68,68,0.10)",  border: "rgba(239,68,68,0.28)",  labelKey: "statusExpired"  },
+};
+
+// Mirrors the ATE matrix thresholds: <0 days = expired, <180 days = expiring, else valid.
+function getProgramStatus(expiryDate?: string | null): keyof typeof PROGRAM_STATUS_CONFIG {
+  if (!expiryDate) return "valid";
+  const daysLeft = (new Date(expiryDate).getTime() - Date.now()) / 86_400_000;
+  if (daysLeft < 0)   return "expired";
+  if (daysLeft < 180) return "expiring";
+  return "valid";
+}
+
+// Display order: most urgent first — expired, then expiring, then valid.
+const PROGRAM_STATUS_ORDER: Record<keyof typeof PROGRAM_STATUS_CONFIG, number> = { expired: 0, expiring: 1, valid: 2 };
+
 const sectionLabel: React.CSSProperties = {
   fontFamily: mono, fontSize: 9, fontWeight: 800,
   textTransform: "uppercase", color: T.muted,
@@ -91,7 +110,11 @@ const EmployeeDetailPanel: React.FC<EmployeeDetailPanelProps> = ({ id: employeeI
   const empProgress = useMemo(() =>
     programProgress
       .filter(p => p.employee_id === employeeId)
-      .map(p => ({ ...p, program: programs.find(pr => pr.id === p.program_id) })),
+      .map(p => ({ ...p, program: programs.find(pr => pr.id === p.program_id) }))
+      .sort((a, b) =>
+        PROGRAM_STATUS_ORDER[getProgramStatus(a.expiry_date)] -
+        PROGRAM_STATUS_ORDER[getProgramStatus(b.expiry_date)]
+      ),
     [programProgress, programs, employeeId]
   );
 
@@ -237,17 +260,19 @@ const EmployeeDetailPanel: React.FC<EmployeeDetailPanelProps> = ({ id: employeeI
                     <Activity size={14} style={{ color: T.primary }} />
                     <span style={{ ...sectionLabel, marginBottom: 0 }}>{t("employees.atePerformance")}</span>
                   </div>
-                  <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                     {empProgress.map((p, i) => {
-                      const pct = Math.min(100, Math.round((p.hours_count / (p.program?.hours || 1)) * 100));
+                      const sc = PROGRAM_STATUS_CONFIG[getProgramStatus(p.expiry_date)];
                       return (
-                        <div key={i}>
-                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 7 }}>
-                            <span style={{ fontSize: 12, fontWeight: 700, color: T.ink }}>{p.program?.name}</span>
-                            <span style={{ fontFamily: mono, fontSize: 10, color: T.primary, fontWeight: 700, flexShrink: 0, marginLeft: 8 }}>{p.hours_count}h / {p.program?.hours}h</span>
-                          </div>
-                          <div style={{ height: 5, background: "rgba(0,0,0,0.07)", borderRadius: 3, overflow: "hidden" }}>
-                            <div style={{ width: `${pct}%`, height: "100%", background: pct >= 100 ? "#22c55e" : T.primary, borderRadius: 3 }} />
+                        <div
+                          key={i}
+                          style={{ padding: "11px 13px", background: sc.bg, borderRadius: 12, border: `1px solid ${sc.border}` }}
+                        >
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
+                            <span style={{ fontSize: 12, fontWeight: 700, color: T.ink, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.program?.name}</span>
+                            <span style={{ fontFamily: mono, fontSize: 8, fontWeight: 900, textTransform: "uppercase", letterSpacing: "0.06em", color: sc.color, flexShrink: 0 }}>
+                              {t(`employees.${sc.labelKey as any}`)}
+                            </span>
                           </div>
                           {p.expiry_date && (
                             <div style={{ fontSize: 9, color: T.muted, marginTop: 5, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em" }}>

@@ -1,6 +1,6 @@
 import React, { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarClock, Clock, User2, Calendar } from "lucide-react";
+import { CalendarClock, Clock, User2 } from "lucide-react";
 import { api } from "../../../lib/api";
 import { T, serif, sans, mono } from "../../../lib/tokens";
 import { Section } from "./TrainingSection";
@@ -76,8 +76,8 @@ export function SessionsSection() {
             const { day, month, year } = formatDate(s.date);
             const st = STATUS_COLORS[s.status] ?? STATUS_COLORS.scheduled;
             const stLabel = statusLabelKey[s.status] ? t(statusLabelKey[s.status]) : s.status;
-            const durationH = Math.floor(s.duration_minutes / 60);
-            const durationM = s.duration_minutes % 60;
+            // A session carries its program's full hours.
+            const durationH = prog?.hours ?? 0;
 
             return (
               <div key={s.id} style={{
@@ -110,10 +110,7 @@ export function SessionsSection() {
                     )}
                     <span style={{ display: "flex", alignItems: "center", gap: 4, fontFamily: sans, fontSize: 11, color: T.muted }}>
                       <Clock size={10} />
-                      {durationH > 0 ? `${durationH}h` : ""}{durationM > 0 ? `${durationM}min` : ""}
-                    </span>
-                    <span style={{ display: "flex", alignItems: "center", gap: 4, fontFamily: sans, fontSize: 11, color: T.muted }}>
-                      <Calendar size={10} /> {t("dashboard.sessionsSession")} {s.session_order}
+                      {durationH > 0 ? `${durationH}h` : ""}
                     </span>
                   </div>
                 </div>

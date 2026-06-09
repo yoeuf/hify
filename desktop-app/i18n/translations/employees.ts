@@ -63,6 +63,9 @@ type employeesTranslation = {
   tenure: string;
   atePerformance: string;
   expires: string;
+  statusValid: string;
+  statusExpiring: string;
+  statusExpired: string;
   agentNotCertified: string;
   statusCompleted: string;
   statusAbsent: string;
@@ -153,6 +156,9 @@ export const EMPLOYEES_EN: employeesTranslation = {
   tenure: "Tenure",
   atePerformance: "ATE Performance",
   expires: "Expires:",
+  statusValid: "Valid",
+  statusExpiring: "Expiring soon",
+  statusExpired: "Expired",
   agentNotCertified: "Agent not ATE certified",
   statusCompleted: "Completed",
   statusAbsent: "Absent",
@@ -243,6 +249,9 @@ export const EMPLOYEES_FR: employeesTranslation = {
   tenure: "Ancienneté",
   atePerformance: "Performance ATE",
   expires: "Expire le :",
+  statusValid: "Valide",
+  statusExpiring: "Expire bientôt",
+  statusExpired: "Expiré",
   agentNotCertified: "Agent non certifié ATE",
   statusCompleted: "Complété",
   statusAbsent: "Absent",

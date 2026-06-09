@@ -28,12 +28,6 @@ import { useTranslation } from "l_i18n";
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
 
-function fmtDuration(minutes: number) {
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  return h > 0 ? `${h}h${m > 0 ? String(m).padStart(2, "0") : ""}` : `${m}min`;
-}
-
 function splitName(name: string): [string, string] {
   const parts = name.trim().split(" ");
   if (parts.length === 1) return [parts[0], ""];
@@ -213,7 +207,7 @@ export default function TeacherProfile() {
                             </TableCell>
                             <TableCell>
                               <Text variant="muted" className="font-mono whitespace-nowrap">
-                                {fmtDuration(s.duration_minutes)}
+                                {prog ? `${prog.hours}h` : "—"}
                               </Text>
                             </TableCell>
                             <TableCell>

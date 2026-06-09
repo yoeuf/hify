@@ -4,7 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "predev": "kill-port 5174 || true",
+    "predev": "node scripts/free-port.mjs 5174",
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
@@ -40,7 +40,6 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.2",
     "globals": "^17.5.0",
-    "kill-port": "^2.0.1",
     "postcss": "^8.5.10",
     "tailwindcss": "^4.2.4",
     "tailwindcss-animate": "^1.0.7",

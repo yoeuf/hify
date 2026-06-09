@@ -115,9 +115,7 @@ export interface Session {
   program_id: number;
   teacher_id?: number;
   date: string;
-  duration_minutes: number;
   status: SessionStatus;
-  session_order: number;
 }
 
 export interface SessionAttendance {
@@ -125,6 +123,9 @@ export interface SessionAttendance {
   session_id: number;
   employee_id: number;
   present: boolean;
+  /** True when the agent was assigned at session creation. Assigned agents keep
+   *  their row even when absent; non-assigned agents only have a row while present. */
+  assigned: boolean;
 }
 
 export interface Teacher {

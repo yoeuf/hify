@@ -81,10 +81,15 @@ const isInNextMonth = (date: string) => {
   return date >= monthMin && date <= monthMax;
 };
 
-const teacherMonthlyMinutes = (teacherId: number, month: string, sessions: Session[]) =>
+const teacherMonthlyMinutes = (
+  teacherId: number,
+  month: string,
+  sessions: Session[],
+  minutesOf: (s: Session) => number,
+) =>
   sessions
     .filter((s) => s.teacher_id === teacherId && s.date.startsWith(month))
-    .reduce((sum, s) => sum + s.duration_minutes, 0);
+    .reduce((sum, s) => sum + minutesOf(s), 0);
 
 const getProgramTheme = (name: string) => {
   const hues = [345, 200, 160, 45, 280, 25, 120, 220];
@@ -158,7 +163,6 @@ export default function ATESessions() {
 
   function exportLedger() {
     const headers = [
-      t("export.ledgerHeaders.order"),
       t("export.ledgerHeaders.program"),
       t("export.ledgerHeaders.instructor"),
       t("export.ledgerHeaders.date"),
@@ -169,16 +173,15 @@ export default function ATESessions() {
       const prog = programMap.get(s.program_id);
       const teacher = s.teacher_id ? teacherMap.get(s.teacher_id) : null;
       return [
-        s.session_order,
         prog?.name ?? "—",
         teacher?.name ?? "—",
         s.date ? new Date(s.date).toLocaleDateString("fr-DZ") : "—",
-        s.duration_minutes,
+        prog ? `${prog.hours}h` : "—",
         s.status,
       ];
     });
     const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
-    ws["!cols"] = [{ wch: 6 }, { wch: 36 }, { wch: 28 }, { wch: 14 }, { wch: 14 }, { wch: 14 }];
+    ws["!cols"] = [{ wch: 36 }, { wch: 28 }, { wch: 14 }, { wch: 14 }, { wch: 14 }];
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, t("export.ledgerSheet"));
     XLSX.writeFile(wb, `grand_livre_ate_${new Date().toISOString().slice(0, 10)}.xlsx`);
@@ -379,7 +382,6 @@ function SessionRow({ session: s, program: p, teacher: tch, onClick, STATUS_CFG 
 
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-3 mb-1">
-            <Text weight={700} className="text-[10px] opacity-55 tracking-widest uppercase font-mono">#{s.session_order}</Text>
             <Badge variant="outline" className="text-[7px] font-black uppercase px-2">{p?.target_group}</Badge>
           </div>
           <Heading level={3} className="truncate text-xl">{p?.name || t("labels.unknownModule")}</Heading>
@@ -399,7 +401,7 @@ function SessionRow({ session: s, program: p, teacher: tch, onClick, STATUS_CFG 
           <div className="flex items-center gap-4">
             <Clock size={16} className="opacity-40" />
             <div>
-              <Text weight={700} className="text-sm font-mono">{fmtDuration(s.duration_minutes)}</Text>
+              <Text weight={700} className="text-sm font-mono">{p ? `${p.hours}h` : "—"}</Text>
               <Text weight={700} className="text-[10px] opacity-55 uppercase tracking-widest">{t("labels.duration")}</Text>
             </div>
           </div>
@@ -424,8 +426,12 @@ function CreateModal({ programs, teachers, onClose, onSaved, STATUS_CFG }: { pro
   const [programId, setProgramId] = useState<string | number>("");
   const [teacherId, setTeacherId] = useState<string | number>("");
   const [date,      setDate]      = useState(new Date().toISOString().slice(0, 10));
-  const [duration,  setDuration]  = useState("60");
   const [status,    setStatus]    = useState<string>("scheduled");
+
+  // A session carries its program's full hours (a program is 1–6h).
+  const programMap = useMemo(() => new Map(programs.map(p => [p.id, p])), [programs]);
+  const sessionMinutes = (s: Session) => (programMap.get(s.program_id)?.hours ?? 0) * 60;
+  const selectedMinutes = programId ? (programMap.get(Number(programId))?.hours ?? 0) * 60 : 0;
 
   const { monthMin, monthMax } = getCurrentMonthBounds();
   const today  = new Date().toISOString().slice(0, 10);
@@ -489,8 +495,8 @@ function CreateModal({ programs, teachers, onClose, onSaved, STATUS_CFG }: { pro
 
   const monthlyMinutes = useMemo(() => {
     if (!teacherId || !date) return 0;
-    return teacherMonthlyMinutes(Number(teacherId), monthKey(date), allSessions);
-  }, [teacherId, date, allSessions]);
+    return teacherMonthlyMinutes(Number(teacherId), monthKey(date), allSessions, sessionMinutes);
+  }, [teacherId, date, allSessions, programMap]);
 
   const proceedToSave = () => {
     if (attendees.length < 6) {
@@ -507,13 +513,12 @@ function CreateModal({ programs, teachers, onClose, onSaved, STATUS_CFG }: { pro
         program_id:       Number(programId),
         teacher_id:       teacherId ? Number(teacherId) : undefined,
         date,
-        duration_minutes: Number(duration),
         status:           status as any,
-        session_order:    1,
       });
       if (attendees.length > 0 && created.id) {
+        // Agents chosen at creation are "assigned" and start present.
         await Promise.all(attendees.map(a =>
-          api.sessionAttendances.create({ session_id: created.id!, employee_id: a.employee_id, present: a.present })
+          api.sessionAttendances.create({ session_id: created.id!, employee_id: a.employee_id, present: true, assigned: true })
         ));
       }
       onSaved();
@@ -532,7 +537,7 @@ function CreateModal({ programs, teachers, onClose, onSaved, STATUS_CFG }: { pro
       toast.warning(t("errors.nextMonthCounterNotReset"), { description: t("errors.nextMonthCounterNotResetDesc") });
     }
 
-    const durationNum = Number(duration);
+    const durationNum = selectedMinutes;
 
     if (durationNum > MAX_SESSION_MINUTES) {
       toast.error(t("errors.sessionTooLong"), { description: t("errors.sessionTooLongDesc") });
@@ -541,14 +546,14 @@ function CreateModal({ programs, teachers, onClose, onSaved, STATUS_CFG }: { pro
 
     if (teacherId) {
       const sameDayOthers = allSessions.filter(s => s.teacher_id === Number(teacherId) && s.date === date);
-      const alreadyMinutes = sameDayOthers.reduce((sum, s) => sum + s.duration_minutes, 0);
+      const alreadyMinutes = sameDayOthers.reduce((sum, s) => sum + sessionMinutes(s), 0);
       if (alreadyMinutes + durationNum > MAX_SESSION_MINUTES) {
         const remaining = MAX_SESSION_MINUTES - alreadyMinutes;
         toast.error(t("errors.teacherDailyLimit"), { description: t("errors.teacherDailyLimitDesc", { remaining: Math.floor(remaining / 60) + "h" + (remaining % 60 > 0 ? String(remaining % 60).padStart(2, "0") : "") }) });
         return;
       }
 
-      const monthTotal = teacherMonthlyMinutes(Number(teacherId), monthKey(date), allSessions);
+      const monthTotal = teacherMonthlyMinutes(Number(teacherId), monthKey(date), allSessions, sessionMinutes);
       if (monthTotal + durationNum > MAX_TEACHER_MONTHLY_MINUTES) {
         setMonthlyConfirmStep(1);
         return;
@@ -558,7 +563,7 @@ function CreateModal({ programs, teachers, onClose, onSaved, STATUS_CFG }: { pro
     proceedToSave();
   };
 
-  const monthlyAfterMinutes = monthlyMinutes + (Number(duration) || 0);
+  const monthlyAfterMinutes = monthlyMinutes + selectedMinutes;
 
   const SectionDivider = ({ label }: { label: string }) => (
     <div className="flex items-center gap-4">
@@ -629,27 +634,17 @@ function CreateModal({ programs, teachers, onClose, onSaved, STATUS_CFG }: { pro
                 </div>
               )}
 
-              <SectionDivider label={`${t("labels.date")} · ${t("labels.duration")}`} />
-              <div className="grid grid-cols-2 gap-4">
-                <FormGroup label={t("labels.date")}>
-                  <DateInput
-                    value={date}
-                    onChange={d => {
-                      setDate(d);
-                      if (d < today && status === "scheduled") setStatus("completed");
-                      if (d >= today && status !== "scheduled") setStatus("scheduled");
-                    }}
-                  />
-                </FormGroup>
-                <FormGroup label={`${t("labels.duration")} (min)`}>
-                  <Input
-                    type="number"
-                    value={duration}
-                    onChange={e => setDuration(e.target.value)}
-                    className="h-13 font-bold text-center"
-                  />
-                </FormGroup>
-              </div>
+              <SectionDivider label={t("labels.date")} />
+              <FormGroup label={t("labels.date")}>
+                <DateInput
+                  value={date}
+                  onChange={d => {
+                    setDate(d);
+                    if (d < today && status === "scheduled") setStatus("completed");
+                    if (d >= today && status !== "scheduled") setStatus("scheduled");
+                  }}
+                />
+              </FormGroup>
 
               <FormGroup label={t("labels.sessionStatus")}>
                 <Select

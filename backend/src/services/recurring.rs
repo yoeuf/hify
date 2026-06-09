@@ -85,16 +85,16 @@ pub async fn create_session(pool: &SqlitePool, session: Session) -> Result<Sessi
             ));
         }
     }
-    let res = sqlx::query("INSERT INTO sessions (program_id, teacher_id, date, duration_minutes, status, session_order) VALUES (?, ?, ?, ?, ?, ?)")
-        .bind(session.program_id).bind(session.teacher_id).bind(&session.date).bind(session.duration_minutes).bind(&session.status).bind(session.session_order)
+    let res = sqlx::query("INSERT INTO sessions (program_id, teacher_id, date, status) VALUES (?, ?, ?, ?)")
+        .bind(session.program_id).bind(session.teacher_id).bind(&session.date).bind(&session.status)
         .execute(pool).await?;
     let created = Session { id: Some(res.last_insert_rowid()), ..session };
     write_log(pool, LogType::Audit, "Session", created.id, "created", json!({"program_id": created.program_id, "date": created.date})).await;
     Ok(created)
 }
 pub async fn update_session(pool: &SqlitePool, id: i64, session: Session) -> Result<Session> {
-    sqlx::query("UPDATE sessions SET program_id = ?, teacher_id = ?, date = ?, duration_minutes = ?, status = ?, session_order = ? WHERE id = ?")
-        .bind(session.program_id).bind(session.teacher_id).bind(&session.date).bind(session.duration_minutes).bind(&session.status).bind(session.session_order).bind(id)
+    sqlx::query("UPDATE sessions SET program_id = ?, teacher_id = ?, date = ?, status = ? WHERE id = ?")
+        .bind(session.program_id).bind(session.teacher_id).bind(&session.date).bind(&session.status).bind(id)
         .execute(pool).await?;
     write_log(pool, LogType::Audit, "Session", Some(id), "updated", json!({"date": session.date, "status": format!("{:?}", session.status)})).await;
     Ok(Session { id: Some(id), ..session })
@@ -115,8 +115,8 @@ pub async fn get_session_attendance(pool: &SqlitePool, id: i64) -> Result<Sessio
     Ok(sqlx::query_as::<_, SessionAttendance>("SELECT * FROM session_attendances WHERE id = ?").bind(id).fetch_one(pool).await?)
 }
 pub async fn create_session_attendance(pool: &SqlitePool, sa: SessionAttendance) -> Result<SessionAttendance> {
-    let res = sqlx::query("INSERT INTO session_attendances (session_id, employee_id, present) VALUES (?, ?, ?)")
-        .bind(sa.session_id).bind(sa.employee_id).bind(sa.present)
+    let res = sqlx::query("INSERT INTO session_attendances (session_id, employee_id, present, assigned) VALUES (?, ?, ?, ?)")
+        .bind(sa.session_id).bind(sa.employee_id).bind(sa.present).bind(sa.assigned)
         .execute(pool).await?;
     let created = SessionAttendance { id: Some(res.last_insert_rowid()), ..sa };
     if let Some(program_id) = program_id_of_session(pool, created.session_id).await? {
@@ -127,8 +127,8 @@ pub async fn create_session_attendance(pool: &SqlitePool, sa: SessionAttendance)
     Ok(created)
 }
 pub async fn update_session_attendance(pool: &SqlitePool, id: i64, sa: SessionAttendance) -> Result<SessionAttendance> {
-    sqlx::query("UPDATE session_attendances SET session_id = ?, employee_id = ?, present = ? WHERE id = ?")
-        .bind(sa.session_id).bind(sa.employee_id).bind(sa.present).bind(id)
+    sqlx::query("UPDATE session_attendances SET session_id = ?, employee_id = ?, present = ?, assigned = ? WHERE id = ?")
+        .bind(sa.session_id).bind(sa.employee_id).bind(sa.present).bind(sa.assigned).bind(id)
         .execute(pool).await?;
     let updated = SessionAttendance { id: Some(id), ..sa };
     if let Some(program_id) = program_id_of_session(pool, updated.session_id).await? {
@@ -237,40 +237,34 @@ async fn program_id_of_session(pool: &SqlitePool, session_id: i64) -> Result<Opt
     Ok(row.map(|r| r.0))
 }
 
-/// Replays all attended, completed sessions for (employee, program) in date order,
-/// accumulating hours. Each time the running total reaches `program.hours`,
-/// marks a completed cycle: is_current=true, expiry = session_date + recurrence_months,
-/// resets hours_count to 0. Final state is upserted into program_progress.
+/// Each session is a single "refresh" that carries the program's full hours, so
+/// one attended + completed session certifies the employee for the program. The
+/// most recent such session sets is_current=true, expiry = session_date +
+/// recurrence_months, hours_count = program.hours. No qualifying session leaves
+/// the employee not-current with 0 hours. Final state is upserted.
 pub async fn recompute_employee_program(pool: &SqlitePool, employee_id: i64, program_id: i64) -> Result<ProgramProgress> {
     let program: Option<RecurringProgram> = sqlx::query_as("SELECT * FROM recurring_programs WHERE id = ?")
         .bind(program_id).fetch_optional(pool).await?;
     let program = program.ok_or_else(|| anyhow!("program not found: {program_id}"))?;
-    let threshold = program.hours as f64;
     let recurrence = program.recurrence_months;
 
-    let rows: Vec<(String, i32)> = sqlx::query_as(
-        "SELECT s.date, s.duration_minutes
+    // Most recent completed session the employee actually attended.
+    let latest: Option<(String,)> = sqlx::query_as(
+        "SELECT s.date
          FROM session_attendances sa
          JOIN sessions s ON s.id = sa.session_id
          WHERE sa.employee_id = ? AND s.program_id = ?
            AND sa.present = 1 AND s.status = 'completed'
-         ORDER BY s.date ASC, s.id ASC",
+         ORDER BY s.date DESC, s.id DESC
+         LIMIT 1",
     )
     .bind(employee_id).bind(program_id)
-    .fetch_all(pool).await?;
+    .fetch_optional(pool).await?;
 
-    let mut hours: f64 = 0.0;
-    let mut is_current = false;
-    let mut expiry: Option<String> = None;
-
-    for (date_str, minutes) in rows {
-        hours += (minutes as f64) / 60.0;
-        if hours >= threshold && threshold > 0.0 {
-            is_current = true;
-            expiry = add_months(&date_str, recurrence);
-            hours = 0.0;
-        }
-    }
+    let (is_current, expiry, hours) = match latest {
+        Some((date_str,)) => (true, add_months(&date_str, recurrence), program.hours as f64),
+        None => (false, None, 0.0),
+    };
 
     // Upsert
     sqlx::query(
