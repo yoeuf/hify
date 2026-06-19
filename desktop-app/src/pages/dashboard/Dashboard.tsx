@@ -10,6 +10,7 @@ import { TrainingSection } from "./sections/TrainingSection";
 import { RecurringSection } from "./sections/RecurringSection";
 import { SessionsSection } from "./sections/SessionsSection";
 import { PeopleSection } from "./sections/PeopleSection";
+import { QuickAccessSection } from "./sections/QuickAccessSection";
 import { TrainingRecapSection, DeptPerformanceSection, BudgetRecapSection } from "./sections/PastYearSections";
 import { useTranslation } from "l_i18n";
 
@@ -86,14 +87,18 @@ export default function Dashboard() {
         {/* === Scrollable Content Area === */}
         <div className="flex-1 overflow-y-auto pr-6 custom-scrollbar">
           {!resolvedYear ? (
-            <div className="py-32 text-center">
-              <Stack gap={16}>
-                <Heading level={2}>{t("dashboard.noFiscalYear")}</Heading>
-                <Text variant="muted">{t("dashboard.importHint")}</Text>
-              </Stack>
-            </div>
+            <Stack gap={48}>
+              <QuickAccessSection />
+              <div className="py-16 text-center">
+                <Stack gap={16}>
+                  <Heading level={2}>{t("dashboard.noFiscalYear")}</Heading>
+                  <Text variant="muted">{t("dashboard.importHint")}</Text>
+                </Stack>
+              </div>
+            </Stack>
           ) : (
             <Stack gap={48}>
+              <QuickAccessSection />
               {/* Subtle Section Divider Info */}
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">

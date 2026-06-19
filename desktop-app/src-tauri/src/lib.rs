@@ -62,6 +62,18 @@ fn open_url(url: String) -> Result<(), String> {
     open::that(&url).map_err(|e| e.to_string())
 }
 
+#[tauri::command]
+fn open_docs(app: tauri::AppHandle) -> Result<(), String> {
+    let path = if cfg!(debug_assertions) {
+        std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../docs/hify.html")
+    } else {
+        app.path()
+            .resolve("_up_/_up_/docs/hify.html", BaseDirectory::Resource)
+            .map_err(|e| e.to_string())?
+    };
+    open::that(&path).map_err(|e| e.to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
   tauri::Builder::default()
@@ -141,7 +153,7 @@ pub fn run() {
 
       Ok(())
     })
-    .invoke_handler(tauri::generate_handler![toggle_web_app, open_url])
+    .invoke_handler(tauri::generate_handler![toggle_web_app, open_url, open_docs])
     .run(tauri::generate_context!())
     .expect("error while running tauri application");
 }

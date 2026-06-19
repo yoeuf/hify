@@ -14,7 +14,7 @@
       {
         "title": "Hify Admin",
         "resizable": true,
-        "fullscreen": true
+        "fullscreen": false
       }
     ],
     "security": {
@@ -23,10 +23,14 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["msi", "nsis"],
+    "targets": [
+      "msi",
+      "nsis"
+    ],
     "resources": [
       "hify.db",
-      "../../frontend-browser/dist/**/*"
+      "../../frontend-browser/dist/**/*",
+      "../../docs/**/*"
     ],
     "icon": [
       "icons/32x32.png",

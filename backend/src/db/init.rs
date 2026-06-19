@@ -1,5 +1,6 @@
 // backend/src/db/init.rs
 use anyhow::Result;
+use chrono::{Datelike, Utc};
 use sqlx::{sqlite::{SqliteConnectOptions, SqlitePoolOptions}, SqlitePool};
 use std::str::FromStr;
 use bcrypt;
@@ -26,10 +27,15 @@ pub async fn run_migrations(pool: &SqlitePool) -> Result<()> {
     // Run schema
     sqlx::migrate!("./migrations").run(pool).await?;
 
-    // Seed example data if empty
+    // First launch: create the current fiscal year so the dashboard has something to show
     let count: (i64,) = sqlx::query_as("SELECT COUNT(*) FROM years").fetch_one(pool).await?;
     if count.0 == 0 {
-        tracing::info!("🌱 Skipping example data seeding (removed by request)");
+        let current_year = Utc::now().year();
+        sqlx::query("INSERT INTO years (value) VALUES (?)")
+            .bind(current_year)
+            .execute(pool)
+            .await?;
+        tracing::info!("🗓️ Created fiscal year {} (first launch)", current_year);
     }
 
     // Ensure a root department exists so the manager FK is satisfied (idempotent)

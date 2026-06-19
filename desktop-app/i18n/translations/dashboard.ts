@@ -8,6 +8,17 @@ type DashboardTranslation = {
   noFiscalYear: string;
   importHint: string;
 
+  // QuickAccessSection
+  quickAccessTitle: string;
+  quickAccessSubtitle: string;
+  quickDepartments: string;
+  quickEmployees: string;
+  quickFormation: string;
+  quickRealisation: string;
+  quickReports: string;
+  quickAte: string;
+  quickSettings: string;
+
   // TrainingSection
   trainingTitle: string;
   trainingSubtitle: string;
@@ -109,6 +120,16 @@ export const DASHBOARD_EN: DashboardTranslation = {
   noFiscalYear: "No fiscal year",
   importHint: "Import a training plan to create a fiscal year.",
 
+  quickAccessTitle: "Quick access",
+  quickAccessSubtitle: "Jump to any section of the app",
+  quickDepartments: "Departments",
+  quickEmployees: "Employees",
+  quickFormation: "Training Plan",
+  quickRealisation: "Realisation",
+  quickReports: "Reports",
+  quickAte: "ATE",
+  quickSettings: "Settings",
+
   trainingTitle: "Trainings",
   trainingSubtitle: "Annual training plan",
   trainingAssigned: "Assigned actions",
@@ -195,6 +216,16 @@ export const DASHBOARD_FR: DashboardTranslation = {
   lastUpdated: "Dernière mise à jour",
   noFiscalYear: "Aucun exercice fiscal",
   importHint: "Importez un plan de formation pour créer un exercice.",
+
+  quickAccessTitle: "Accès rapide",
+  quickAccessSubtitle: "Accédez directement à chaque section",
+  quickDepartments: "Départements",
+  quickEmployees: "Employés",
+  quickFormation: "Plan de formation",
+  quickRealisation: "Réalisation",
+  quickReports: "Rapports",
+  quickAte: "ATE",
+  quickSettings: "Paramètres",
 
   trainingTitle: "Formations",
   trainingSubtitle: "Plan de formation annuel",

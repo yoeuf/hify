@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hify — User Guide</title>
+<style>
+  :root{
+    --primary:#E3121E;
+    --primary-soft:rgba(227,18,30,0.08);
+    --bg:#ffffff;
+    --surface:#fafafa;
+    --border:rgba(0,0,0,0.11);
+    --text:#0f172a;
+    --text2:#334155;
+    --muted:#64748b;
+    --ok:#16a34a;
+    --warn:#d97706;
+    --sans: 'Manrope','Inter',-apple-system,BlinkMacSystemFont,sans-serif;
+    --serif: 'Iowan Old Style', Georgia, serif;
+    --mono: ui-monospace, 'JetBrains Mono', monospace;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:var(--sans);
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--primary); text-decoration:none;}
+
+  /* ── Top bar ───────────────────────────────────────────── */
+  .topbar{
+    position:sticky; top:0; z-index:50;
+    display:flex; align-items:center; gap:14px;
+    padding:14px 28px;
+    background:rgba(255,255,255,0.92);
+    backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--border);
+  }
+  .topbar .word{
+    font-weight:900; font-size:18px; letter-spacing:0.18em;
+  }
+  .topbar .word span{color:var(--primary);}
+  .topbar .tag{
+    font-size:11px; font-weight:700; text-transform:uppercase;
+    letter-spacing:0.12em; color:var(--muted);
+    padding:3px 10px; border-radius:99px; border:1px solid var(--border);
+  }
+
+  /* ── Layout ────────────────────────────────────────────── */
+  .layout{
+    display:grid; grid-template-columns:260px 1fr;
+    max-width:1180px; margin:0 auto;
+  }
+  .sidebar{
+    position:sticky; top:57px; align-self:start;
+    height:calc(100vh - 57px); overflow-y:auto;
+    padding:24px 16px 60px;
+    border-right:1px solid var(--border);
+  }
+  .sidebar h4{
+    font-size:10px; font-weight:800; text-transform:uppercase;
+    letter-spacing:0.14em; color:var(--muted);
+    margin:22px 10px 8px;
+  }
+  .sidebar h4:first-child{margin-top:4px;}
+  .sidebar ul{list-style:none; margin:0; padding:0;}
+  .sidebar li a{
+    display:flex; align-items:center; gap:8px;
+    padding:7px 10px; border-radius:8px;
+    font-size:13px; font-weight:600; color:var(--text2);
+  }
+  .sidebar li a:hover{background:var(--primary-soft); color:var(--primary);}
+  .sidebar li a.active{background:var(--primary-soft); color:var(--primary);}
+  .dot{width:6px; height:6px; border-radius:50%; flex-shrink:0; background:var(--border);}
+  .dot.done{background:var(--ok);}
+  .dot.todo{background:var(--warn);}
+
+  .content{padding:36px 40px 120px; min-width:0;}
+
+  /* ── Sections ──────────────────────────────────────────── */
+  section{margin-bottom:64px; scroll-margin-top:80px;}
+  section h2{
+    font-family:var(--serif); font-weight:400; font-size:30px;
+    margin:0 0 6px;
+  }
+  .section-intro{
+    color:var(--text2); font-size:14.5px; line-height:1.65;
+    max-width:680px; margin:0 0 26px;
+  }
+  .badge{
+    display:inline-flex; align-items:center; gap:6px;
+    font-size:10.5px; font-weight:800; text-transform:uppercase;
+    letter-spacing:0.1em; padding:4px 10px; border-radius:99px;
+    margin-bottom:14px;
+  }
+  .badge.done{background:rgba(22,163,74,0.1); color:var(--ok);}
+  .badge.todo{background:rgba(217,119,6,0.1); color:var(--warn);}
+
+  /* ── Feature blocks (text + gif) ──────────────────────── */
+  .feature{
+    display:grid; grid-template-columns:1fr 1fr; gap:28px;
+    align-items:start;
+    padding:22px 0; border-top:1px solid var(--border);
+  }
+  .feature:first-of-type{border-top:none;}
+  .feature h3{font-size:15.5px; font-weight:800; margin:0 0 8px;}
+  .feature p{font-size:13.5px; line-height:1.6; color:var(--text2); margin:0 0 10px;}
+  .feature ul{margin:0 0 10px; padding-left:18px;}
+  .feature li{font-size:13.5px; line-height:1.6; color:var(--text2); margin-bottom:4px;}
+
+  figure.gif-frame{margin:0;}
+  .gif-img{
+    width:100%; aspect-ratio:16/10; object-fit:cover;
+    border:1px dashed var(--border); border-radius:14px;
+    background:
+      repeating-linear-gradient(45deg, #f6f6f7 0 10px, #fafafa 10px 20px);
+    display:block;
+  }
+  figcaption{
+    margin-top:8px; font-size:11.5px; color:var(--muted);
+    font-family:var(--mono);
+  }
+  figcaption code{
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:5px; padding:1px 6px; font-size:11px;
+  }
+
+  @media (max-width:840px){
+    .layout{grid-template-columns:1fr;}
+    .sidebar{position:static; height:auto; border-right:none; border-bottom:1px solid var(--border);}
+    .feature{grid-template-columns:1fr;}
+  }
+
+  .stub-note{
+    font-size:13px; color:var(--muted); font-style:italic;
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <span class="word">HIFY<span>.</span></span>
+  <span class="tag">User Guide</span>
+</header>
+
+<div class="layout">
+
+  <nav class="sidebar" id="sidebar">
+    <h4>Desktop App</h4>
+    <ul>
+      <li><a href="#getting-started"><span class="dot todo"></span>Getting Started</a></li>
+      <li><a href="#dashboard"><span class="dot done"></span>Dashboard</a></li>
+      <li><a href="#departments"><span class="dot todo"></span>Departments</a></li>
+      <li><a href="#employees"><span class="dot todo"></span>Employees</a></li>
+      <li><a href="#training-plan"><span class="dot todo"></span>Plan de Formation</a></li>
+      <li><a href="#realisation"><span class="dot todo"></span>Réalisation</a></li>
+      <li><a href="#reports"><span class="dot todo"></span>Reports</a></li>
+      <li><a href="#ate-matrix"><span class="dot todo"></span>ATE — Compliance Matrix</a></li>
+      <li><a href="#ate-sessions"><span class="dot todo"></span>ATE — Sessions &amp; Attendance</a></li>
+      <li><a href="#ate-teachers"><span class="dot todo"></span>ATE — Teachers</a></li>
+      <li><a href="#data-import"><span class="dot todo"></span>Data Import</a></li>
+      <li><a href="#settings"><span class="dot todo"></span>Settings</a></li>
+    </ul>
+    <h4>Web Portal (Browser)</h4>
+    <ul>
+      <li><a href="#web-login"><span class="dot todo"></span>Manager Login</a></li>
+      <li><a href="#web-view"><span class="dot todo"></span>Manager View</a></li>
+    </ul>
+  </nav>
+
+  <main class="content">
+
+    <section id="intro">
+      <h2>Welcome to Hify</h2>
+      <p class="section-intro">
+        Hify is the training management platform used to plan, budget, and track employee training —
+        including recurring compliance programs (ATE). It comes in two parts:
+      </p>
+      <ul style="max-width:680px; padding-left:20px; color:var(--text2); font-size:13.5px; line-height:1.7;">
+        <li><strong>Desktop app</strong> — the full administrative interface. Create and edit everything: employees, training plans, budgets, sessions, reports.</li>
+        <li><strong>Web portal</strong> — a read-only view opened in a browser, scoped to one department. Department managers use it to check their team's training status without admin access.</li>
+      </ul>
+      <p class="section-intro">This guide walks through every page, what it's for, and how to perform the key actions on it.</p>
+    </section>
+
+    <!-- ════════════════════ GETTING STARTED (stub) ════════════════════ -->
+    <section id="getting-started">
+      <span class="badge todo">🚧 Coming soon</span>
+      <h2>Getting Started</h2>
+      <p class="section-intro stub-note">Will cover: launching the desktop app, the login screen, and the home navigation hub.</p>
+    </section>
+
+    <!-- ════════════════════ DASHBOARD ════════════════════ -->
+    <section id="dashboard">
+      <span class="badge done">✅ Documented</span>
+      <h2>Dashboard</h2>
+      <p class="section-intro">
+        The Dashboard is the first screen you land on after logging in. It gives a live snapshot of the
+        selected fiscal year — headcount, the training plan, upcoming sessions, and ATE compliance — and
+        is also the fastest way to jump to any other section of the app.
+      </p>
+
+      <div class="feature">
+        <div>
+          <h3>1. Switching the fiscal year</h3>
+          <p>
+            The pills in the top-right corner of the header list every fiscal year that exists in the
+            database. Click a year to switch the whole dashboard to that year. The current calendar year
+            is marked with an <strong>"Active Year"</strong> badge next to the page title.
+          </p>
+          <p>
+            On first launch, Hify automatically creates a year entry for the current calendar year, so the
+            dashboard is never empty.
+          </p>
+        </div>
+        <figure class="gif-frame">
+          <img class="gif-img" src="gifs/dashboard-year-switch.gif" alt="Switching the fiscal year on the dashboard" loading="lazy">
+          <figcaption>Record: click between two year pills and show the badge / content change. File: <code>gifs/dashboard-year-switch.gif</code></figcaption>
+        </figure>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>2. Quick access shortcuts</h3>
+          <p>
+            Right below the header, the <strong>Quick access</strong> panel lists a shortcut card for every
+            major section of the app: Departments, Employees, Plan de Formation, Réalisation, Reports, ATE,
+            and Settings. Click any card to navigate straight there — no need to go through the home hub.
+          </p>
+        </div>
+        <figure class="gif-frame">
+          <img class="gif-img" src="gifs/dashboard-quick-access.gif" alt="Using the quick access shortcuts" loading="lazy">
+          <figcaption>Record: hover and click 2–3 quick access cards, show the page navigating. File: <code>gifs/dashboard-quick-access.gif</code></figcaption>
+        </figure>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>3. Trainings tile</h3>
+          <p>
+            Shows the total number of training actions assigned for the year, how many are completed, how
+            many distinct trainings are involved, and the overall completion rate as a circular gauge.
+          </p>
+          <ul>
+            <li>Status chips break the count down by <em>planned / ongoing / completed</em>.</li>
+            <li>The right-hand list highlights trainings that are currently planned or ongoing.</li>
+          </ul>
+        </div>
+        <figure class="gif-frame">
+          <img class="gif-img" src="gifs/dashboard-training-tile.gif" alt="Trainings tile on the dashboard" loading="lazy">
+          <figcaption>Record: scroll through the Trainings tile, point at the gauge and status chips. File: <code>gifs/dashboard-training-tile.gif</code></figcaption>
+        </figure>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>4. ATE Programs tile</h3>
+          <p>
+            Tracks recurring compliance programs across all ATE employees: how many qualifications are
+            valid, expiring within 6 months, or already expired.
+          </p>
+          <p>
+            Use the <strong>Expired / &lt; 6 months</strong> toggle at the top of the tile to switch the
+            list between employees with expired qualifications and employees expiring soon. Employees are
+            grouped so each person appears once, with the count of affected programs.
+          </p>
+        </div>
+        <figure class="gif-frame">
+          <img class="gif-img" src="gifs/dashboard-recurring-tile.gif" alt="ATE Programs tile, toggling between expired and expiring soon" loading="lazy">
+          <figcaption>Record: click the Expired / &lt;6 months toggle, show the list change. File: <code>gifs/dashboard-recurring-tile.gif</code></figcaption>
+        </figure>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>5. Scheduled Sessions tile</h3>
+          <p>
+            Lists upcoming ATE sessions (status <em>scheduled</em>, date in the future), closest first —
+            each card shows the date, program name, assigned teacher, and duration.
+          </p>
+        </div>
+        <figure class="gif-frame">
+          <img class="gif-img" src="gifs/dashboard-sessions-tile.gif" alt="Scheduled sessions tile" loading="lazy">
+          <figcaption>Record: scroll the upcoming sessions list. File: <code>gifs/dashboard-sessions-tile.gif</code></figcaption>
+        </figure>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>6. Personnel tile</h3>
+          <p>
+            Shows employees who started during the selected year (new arrivals), with their grade and
+            speciality. On the current year, a second panel lists the most recently created web portal
+            accounts, so you can see who has manager access at a glance.
+          </p>
+        </div>
+        <figure class="gif-frame">
+          <img class="gif-img" src="gifs/dashboard-people-tile.gif" alt="Personnel tile showing new arrivals and web access" loading="lazy">
+          <figcaption>Record: point at a new-employee row, then the web-access panel. File: <code>gifs/dashboard-people-tile.gif</code></figcaption>
+        </figure>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>7. Viewing a past year</h3>
+          <p>
+            Selecting a year other than the current one switches the dashboard into a recap view:
+          </p>
+          <ul>
+            <li><strong>Training recap</strong> — completion rate, reallocations, and outcomes (completed / absent / partial) for that year.</li>
+            <li><strong>Department performance</strong> — departments ranked by completion rate.</li>
+            <li><strong>Budget summary</strong> — planned vs. realized budget, utilization rate, and a breakdown of direct trainings vs. reallocations received.</li>
+          </ul>
+        </div>
+        <figure class="gif-frame">
+          <img class="gif-img" src="gifs/dashboard-past-year.gif" alt="Dashboard recap view for a past year" loading="lazy">
+          <figcaption>Record: switch to a past year pill and scroll through the recap tiles. File: <code>gifs/dashboard-past-year.gif</code></figcaption>
+        </figure>
+      </div>
+
+    </section>
+
+    <!-- ════════════════════ Remaining sections (stubs) ════════════════════ -->
+    <section id="departments">
+      <span class="badge todo">🚧 Coming soon</span>
+      <h2>Departments</h2>
+      <p class="section-intro stub-note">Will cover: department list, opening a department, viewing its employees.</p>
+    </section>
+
+    <section id="employees">
+      <span class="badge todo">🚧 Coming soon</span>
+      <h2>Employees</h2>
+      <p class="section-intro stub-note">Will cover: employee list, filters, creating an employee, ATE status, employee profile &amp; training history.</p>
+    </section>
+
+    <section id="training-plan">
+      <span class="badge todo">🚧 Coming soon</span>
+      <h2>Plan de Formation (Training Budget)</h2>
+      <p class="section-intro stub-note">Will cover: training catalog, creating an assignment, changing status, recording realized costs.</p>
+    </section>
+
+    <section id="realisation">
+      <span class="badge todo">🚧 Coming soon</span>
+      <h2>Réalisation</h2>
+      <p class="section-intro stub-note">Will cover: period filters (monthly/quarterly/annual), cost breakdown, budget conformance.</p>
+    </section>
+
+    <section id="reports">
+      <span class="badge todo">🚧 Coming soon</span>
+      <h2>Reports</h2>
+      <p class="section-intro stub-note">Will cover: filtering by year/department, exporting a PDF report.</p>
+    </section>
+
+    <section id="ate-matrix">
+      <span class="badge todo">🚧 Coming soon</span>
+      <h2>ATE — Compliance Matrix</h2>
+      <p class="section-intro stub-note">Will cover: reading the matrix, cell statuses, filtering OVERDUE / EXPIRING, fullscreen view.</p>
+    </section>
+
+    <section id="ate-sessions">
+      <span class="badge todo">🚧 Coming soon</span>
+      <h2>ATE — Sessions &amp; Attendance</h2>
+      <p class="section-intro stub-note">Will cover: scheduling a session, recording attendance, uploading session proofs.</p>
+    </section>
+
+    <section id="ate-teachers">
+      <span class="badge todo">🚧 Coming soon</span>
+      <h2>ATE — Teachers</h2>
+      <p class="section-intro stub-note">Will cover: internal vs external teachers, linking a teacher to programs.</p>
+    </section>
+
+    <section id="data-import">
+      <span class="badge todo">🚧 Coming soon</span>
+      <h2>Data Import</h2>
+      <p class="section-intro stub-note">Will cover: the 4 Excel importers, column mapping, handling rejected rows.</p>
+    </section>
+
+    <section id="settings">
+      <span class="badge todo">🚧 Coming soon</span>
+      <h2>Settings</h2>
+      <p class="section-intro stub-note">Will cover: language toggle, managing the web portal &amp; web users, budget profiles, backup export/import, system logs.</p>
+    </section>
+
+    <section id="web-login">
+      <span class="badge todo">🚧 Coming soon</span>
+      <h2>Web Portal — Manager Login</h2>
+      <p class="section-intro stub-note">Will cover: opening the web portal URL and logging in as a department manager.</p>
+    </section>
+
+    <section id="web-view">
+      <span class="badge todo">🚧 Coming soon</span>
+      <h2>Web Portal — Manager View</h2>
+      <p class="section-intro stub-note">Will cover: the read-only employee &amp; training views scoped to one department.</p>
+    </section>
+
+  </main>
+</div>
+
+<script>
+  // Highlight the active sidebar link as sections scroll into view
+  const links = Array.from(document.querySelectorAll('.sidebar a'));
+  const sections = links
+    .map(a => document.querySelector(a.getAttribute('href')))
+    .filter(Boolean);
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      const id = '#' + entry.target.id;
+      const link = links.find(a => a.getAttribute('href') === id);
+      if (!link) return;
+      if (entry.isIntersecting) {
+        links.forEach(a => a.classList.remove('active'));
+        link.classList.add('active');
+      }
+    });
+  }, { rootMargin: '-20% 0px -70% 0px' });
+
+  sections.forEach(s => observer.observe(s));
+</script>
+
+</body>
+</html>

@@ -15,6 +15,10 @@ type settingsTranslation = {
   budgetProfiles: string;
   budgetProfilesDesc: string;
   configure: string;
+  help: string;
+  userGuide: string;
+  userGuideDesc: string;
+  openGuide: string;
   account: string;
   roleAdmin: string;
   roleManager: string;
@@ -202,6 +206,10 @@ export const SETTINGS_EN: settingsTranslation = {
   budgetProfiles: "Budget Profiles",
   budgetProfilesDesc: "Per diem rates, mission fees and transport profiles.",
   configure: "Configure",
+  help: "Help",
+  userGuide: "User Guide",
+  userGuideDesc: "Open the documentation in your browser.",
+  openGuide: "Open",
   account: "Account",
   roleAdmin: "Role: Administrator",
   roleManager: "Role: Manager",
@@ -389,6 +397,10 @@ export const SETTINGS_FR: settingsTranslation = {
   budgetProfiles: "Profils budgétaires",
   budgetProfilesDesc: "Taux de per diem, frais de mission et profils de transport.",
   configure: "Configurer",
+  help: "Aide",
+  userGuide: "Guide d'utilisation",
+  userGuideDesc: "Ouvre la documentation dans votre navigateur.",
+  openGuide: "Ouvrir",
   account: "Compte",
   roleAdmin: "Rôle : Administrateur",
   roleManager: "Rôle : Gestionnaire",

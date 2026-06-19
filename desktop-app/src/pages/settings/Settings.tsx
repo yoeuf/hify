@@ -6,7 +6,7 @@ import {
   LayoutDashboard, Clapperboard, RefreshCw,
   Globe, ChevronRight, Server, Wallet, Languages,
   Download, Upload, LogIn, ScrollText, EyeOff,
-  Lock, Eye,
+  Lock, Eye, BookOpen,
 } from "lucide-react";
 import { PageWrapper } from "../../components/layout/PageWrapper";
 import { Stack } from "../../components/layout/Stack";
@@ -148,6 +148,15 @@ export default function SettingsPage() {
       URL.revokeObjectURL(url);
     } finally {
       setExporting(false);
+    }
+  }
+
+  async function handleOpenDocs() {
+    try {
+      const { invoke } = await import("@tauri-apps/api/core");
+      await invoke("open_docs");
+    } catch (e) {
+      console.error("Failed to open docs", e);
     }
   }
 
@@ -323,6 +332,29 @@ export default function SettingsPage() {
                       onClick={() => navigate("/settings/logs")}
                     >
                       View
+                    </Button>
+                  }
+                />
+              </Card>
+            </Stack>
+
+            {/* ── Aide ──────────────────────────────────────────────────── */}
+            <Stack gap={16}>
+              <SectionLabel>{t("help")}</SectionLabel>
+              <Card variant="normal">
+                <SettingRow
+                  noBorder
+                  icon={<BookOpen size={16} />}
+                  label={t("userGuide")}
+                  description={t("userGuideDesc")}
+                  action={
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      leftIcon={<BookOpen size={13} />}
+                      onClick={handleOpenDocs}
+                    >
+                      {t("openGuide")}
                     </Button>
                   }
                 />
