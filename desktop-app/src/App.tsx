@@ -9,7 +9,6 @@ import { useSettingsStore } from "./store/settings";
 import { TranslationProvider } from "l_i18n";
 import { TRANSLATION_CONFIG, MODULES } from "../i18n/lt.config";
 
-const NavigationHub   = lazy(() => import("./pages/dashboard/NavigationHub"));
 const Dashboard       = lazy(() => import("./pages/dashboard/Dashboard"));
 const Budget          = lazy(() => import("./pages/finance/Budget"));
 const DepartmentsOverview = lazy(() => import("./pages/departments/DepartmentsOverview"));
@@ -38,12 +37,6 @@ const queryClient = new QueryClient({
     },
   },
 });
-
-function LandingRoute() {
-  const landingPage = useSettingsStore(s => s.landingPage);
-  if (landingPage === "dashboard") return <Navigate to="/dashboard" replace />;
-  return <NavigationHub />;
-}
 
 function DepartmentDetailWrapper() {
   const { id } = useParams();
@@ -194,7 +187,7 @@ function AppContent() {
             <Route path="/login" element={<LoginPage />} />
 
             <Route element={token ? <Outlet /> : <Navigate to="/login" replace />}>
-              <Route path="/" element={<LandingRoute />} />
+              <Route path="/" element={<Navigate to="/dashboard" replace />} />
 
               <Route element={<Layout />}>
                 <Route path="/dashboard" element={<Dashboard />} />

@@ -14,6 +14,7 @@ import {
   LayoutGrid,
   List,
   Repeat,
+  Pencil,
 } from "lucide-react";
 import { api } from "../../lib/api";
 import { PageWrapper } from "../../components/layout/PageWrapper";
@@ -40,6 +41,7 @@ export default function ATEBudget() {
   const [selected, setSelected] = useState<RecurringProgram | null>(null);
   const [viewMode, setViewMode] = useState<"row" | "card">("card");
   const [createOpen, setCreateOpen] = useState(false);
+  const [editing, setEditing] = useState<RecurringProgram | null>(null);
 
   const STATUS_CFG: Record<string, { label: string; color: string }> = useMemo(() => ({
     planned:   { label: t("status.planned"),   color: "var(--color-warn)" },
@@ -153,6 +155,7 @@ export default function ATEBudget() {
                       program={p}
                       sessionCount={sessions.filter((s) => s.program_id === p.id).length}
                       onClick={() => setSelected(p)}
+                      onEdit={() => setEditing(p)}
                     />
                   ) : (
                     <ProgramCard
@@ -161,6 +164,7 @@ export default function ATEBudget() {
                       program={p}
                       sessionCount={sessions.filter((s) => s.program_id === p.id).length}
                       onClick={() => setSelected(p)}
+                      onEdit={() => setEditing(p)}
                     />
                   )
                 ))}
@@ -170,10 +174,15 @@ export default function ATEBudget() {
         </div>
       </Stack>
 
-      {createOpen && (
-        <CreateModuleModal
-          onClose={() => setCreateOpen(false)}
-          onCreated={() => { qc.invalidateQueries({ queryKey: ["recurring-programs"] }); setCreateOpen(false); }}
+      {(createOpen || editing) && (
+        <ModuleModal
+          program={editing}
+          onClose={() => { setCreateOpen(false); setEditing(null); }}
+          onSaved={() => {
+            qc.invalidateQueries({ queryKey: ["recurring-programs"] });
+            setCreateOpen(false);
+            setEditing(null);
+          }}
         />
       )}
 
@@ -184,6 +193,7 @@ export default function ATEBudget() {
           teachers={teachers}
           teacherPrograms={teacherPrograms.filter((tp) => tp.program_id === selected.id)}
           onClose={() => setSelected(null)}
+          onEdit={() => { setEditing(selected); setSelected(null); }}
           STATUS_CFG={STATUS_CFG}
         />
       )}
@@ -202,9 +212,14 @@ function StatTile({ label, value, color = "text-[var(--text-main)]" }: { label: 
   );
 }
 
-function CreateModuleModal({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
+function ModuleModal({ program, onClose, onSaved }: { program?: RecurringProgram | null; onClose: () => void; onSaved: () => void }) {
   const { t } = useTranslation("ate");
-  const [form, setForm] = useState({ name: "", hours: "" });
+  const isEdit = !!program;
+  const [form, setForm] = useState({
+    name: program?.name ?? "",
+    hours: program ? String(program.hours) : "",
+    recurrence: program ? String(program.recurrence_months) : "36",
+  });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -216,11 +231,22 @@ function CreateModuleModal({ onClose, onCreated }: { onClose: () => void; onCrea
     if (!form.name.trim()) { setError(t("messages.nameRequired")); return; }
     const hours = parseFloat(form.hours);
     if (!hours || hours <= 0) { setError(t("labels.hoursPositive")); return; }
+    const recurrence = parseInt(form.recurrence, 10);
+    if (!recurrence || recurrence <= 0) { setError(t("labels.hoursPositive")); return; }
     setSaving(true);
     setError("");
     try {
-      await api.recurringPrograms.create({ name: form.name.trim(), target_group: "ATE", hours, recurrence_months: 36 });
-      onCreated();
+      if (isEdit && program?.id) {
+        await api.recurringPrograms.update(program.id, {
+          ...program,
+          name: form.name.trim(),
+          hours,
+          recurrence_months: recurrence,
+        });
+      } else {
+        await api.recurringPrograms.create({ name: form.name.trim(), target_group: "ATE", hours, recurrence_months: recurrence });
+      }
+      onSaved();
     } catch {
       setError(t("actions.saveError"));
       setSaving(false);
@@ -235,9 +261,9 @@ function CreateModuleModal({ onClose, onCreated }: { onClose: () => void; onCrea
           <div className="flex items-center justify-between mb-8">
             <div className="flex items-center gap-4">
               <div className="w-11 h-11 rounded-2xl bg-[var(--accent-crimson)] flex items-center justify-center text-white">
-                <Repeat size={22} />
+                {isEdit ? <Pencil size={20} /> : <Repeat size={22} />}
               </div>
-              <Heading level={2} className="text-xl">{t("labels.newModuleTitle")}</Heading>
+              <Heading level={2} className="text-xl">{isEdit ? t("labels.editModuleTitle") : t("labels.newModuleTitle")}</Heading>
             </div>
             <button type="button" onClick={onClose} className="text-black/20 hover:text-black transition-colors"><X size={20} /></button>
           </div>
@@ -249,6 +275,9 @@ function CreateModuleModal({ onClose, onCreated }: { onClose: () => void; onCrea
             <Field label={t("labels.hours")} required>
               <Input type="number" min="1" step="0.5" value={form.hours} onChange={set("hours")} placeholder={t("labels.hoursExample")} className="h-12" />
             </Field>
+            <Field label={t("labels.recurrenceMonths")} required>
+              <Input type="number" min="1" step="1" value={form.recurrence} onChange={set("recurrence")} className="h-12" />
+            </Field>
 
             {error && <Text variant="small" className="text-[var(--danger)]">{error}</Text>}
 
@@ -257,7 +286,7 @@ function CreateModuleModal({ onClose, onCreated }: { onClose: () => void; onCrea
                 {t("actions.cancel")}
               </button>
               <button type="submit" disabled={saving} className="flex-1 h-12 rounded-2xl bg-[var(--accent-crimson)] text-white text-[11px] font-black uppercase tracking-[0.15em] hover:opacity-90 disabled:opacity-50 transition-all">
-                {saving ? t("actions.processing") : t("actions.createModule")}
+                {saving ? t("actions.processing") : isEdit ? t("actions.save") : t("actions.createModule")}
               </button>
             </div>
           </Stack>
@@ -278,15 +307,22 @@ function Field({ label, required, children }: { label: string; required?: boolea
   );
 }
 
-function ProgramCard({ program: p, sessionCount, onClick, index }: { program: RecurringProgram; sessionCount: number; onClick: () => void; index: number }) {
+function ProgramCard({ program: p, sessionCount, onClick, onEdit, index }: { program: RecurringProgram; sessionCount: number; onClick: () => void; onEdit: () => void; index: number }) {
   const { t } = useTranslation("ate");
   return (
     <Card
       width="100%"
       height={260}
       onClick={onClick}
-      className="group cursor-pointer"
+      className="group cursor-pointer relative"
     >
+      <button
+        onClick={(e) => { e.stopPropagation(); onEdit(); }}
+        title={t("labels.editModuleTitle")}
+        className="absolute top-5 right-5 z-10 w-9 h-9 rounded-xl flex items-center justify-center bg-black/5 text-black/40 opacity-0 group-hover:opacity-100 hover:bg-[var(--accent-crimson)] hover:text-white transition-all"
+      >
+        <Pencil size={15} />
+      </button>
       <div className="flex flex-col h-full p-8">
         <div className="flex items-start gap-5 mb-8">
           <div className="w-12 h-12 rounded-2xl bg-black/5 flex items-center justify-center text-[var(--accent-crimson)] group-hover:scale-110 transition-transform">
@@ -333,7 +369,7 @@ function ProgramCard({ program: p, sessionCount, onClick, index }: { program: Re
   );
 }
 
-function ProgramRow({ program: p, sessionCount, onClick }: { program: RecurringProgram; sessionCount: number; onClick: () => void }) {
+function ProgramRow({ program: p, sessionCount, onClick, onEdit }: { program: RecurringProgram; sessionCount: number; onClick: () => void; onEdit: () => void }) {
   const { t } = useTranslation("ate");
   return (
     <Row height={84} onClick={onClick}>
@@ -376,13 +412,21 @@ function ProgramRow({ program: p, sessionCount, onClick }: { program: RecurringP
           </div>
         </div>
 
-        <ChevronRight size={18} className="opacity-40 ml-4 shrink-0" />
+        <button
+          onClick={(e) => { e.stopPropagation(); onEdit(); }}
+          title={t("labels.editModuleTitle")}
+          className="w-9 h-9 rounded-xl flex items-center justify-center bg-black/5 text-black/40 ml-4 shrink-0 hover:bg-[var(--accent-crimson)] hover:text-white transition-all"
+        >
+          <Pencil size={15} />
+        </button>
+
+        <ChevronRight size={18} className="opacity-40 ml-2 shrink-0" />
       </div>
     </Row>
   );
 }
 
-function DetailModal({ program, sessions, teachers, teacherPrograms, onClose, STATUS_CFG }: { program: RecurringProgram; sessions: Session[]; teachers: Teacher[]; teacherPrograms: TeacherProgram[]; onClose: () => void; STATUS_CFG: any }) {
+function DetailModal({ program, sessions, teachers, teacherPrograms, onClose, onEdit, STATUS_CFG }: { program: RecurringProgram; sessions: Session[]; teachers: Teacher[]; teacherPrograms: TeacherProgram[]; onClose: () => void; onEdit: () => void; STATUS_CFG: any }) {
   const { t, language } = useTranslation("ate");
   const teacherMap = useMemo(() => new Map(teachers.map((t) => [t.id, t])), [teachers]);
 
@@ -414,7 +458,10 @@ function DetailModal({ program, sessions, teachers, teacherPrograms, onClose, ST
                 <Heading level={2} className="text-2xl">{program.name}</Heading>
               </div>
             </div>
-            <Button variant="ghost" onClick={onClose} className="text-black/20 hover:text-black transition-colors"><X size={24} /></Button>
+            <div className="flex items-center gap-1">
+              <Button variant="ghost" onClick={onEdit} title={t("labels.editModuleTitle")} className="text-black/30 hover:text-[var(--accent-crimson)] transition-colors"><Pencil size={20} /></Button>
+              <Button variant="ghost" onClick={onClose} className="text-black/20 hover:text-black transition-colors"><X size={24} /></Button>
+            </div>
           </div>
 
           <Stack gap={32}>

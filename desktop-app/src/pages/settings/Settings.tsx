@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import {
   AlertTriangle, Trash2, Loader2, Check, X,
-  LayoutDashboard, Clapperboard, RefreshCw,
+  RefreshCw,
   Globe, ChevronRight, Server, Wallet, Languages,
   Download, Upload, LogIn, ScrollText, EyeOff,
   Lock, Eye, BookOpen,
@@ -110,8 +110,8 @@ export default function SettingsPage() {
   const navigate  = useNavigate();
   const logout    = useAuthStore(s => s.logout);
   const user      = useAuthStore(s => s.user);
-  const { landingPage, autoRefresh, language: storeLanguage, sessionMode, blurMoney,
-          setLandingPage, setAutoRefresh, setLanguage: setStoreLanguage, setSessionMode, setBlurMoney } = useSettingsStore();
+  const { autoRefresh, language: storeLanguage, sessionMode, blurMoney,
+          setAutoRefresh, setLanguage: setStoreLanguage, setSessionMode, setBlurMoney } = useSettingsStore();
   const { t, changeLanguage, lang: currentLang } = useTranslation("settings");
 
   const [wipeOpen,          setWipeOpen]          = useState(false);
@@ -207,29 +207,6 @@ export default function SettingsPage() {
         {/* ── Scrollable body ───────────────────────────────────────────── */}
         <div className="flex-1 overflow-y-auto pr-4 custom-scrollbar">
           <Stack gap={32}>
-
-            {/* ── Navigation ────────────────────────────────────────────── */}
-            <Stack gap={16}>
-              <SectionLabel>{t("navigation")}</SectionLabel>
-              <Card variant="normal">
-                <SettingRow
-                  noBorder
-                  icon={<Clapperboard size={16} />}
-                  label={t("homePage")}
-                  description={t("homePageDesc")}
-                  action={
-                    <SegmentedPick
-                      value={landingPage}
-                      onChange={v => setLandingPage(v as "hub" | "dashboard")}
-                      options={[
-                        { val: "hub",       label: t("landingHub"),       icon: <Clapperboard size={11} /> },
-                        { val: "dashboard", label: t("landingDashboard"), icon: <LayoutDashboard size={11} /> },
-                      ]}
-                    />
-                  }
-                />
-              </Card>
-            </Stack>
 
             {/* ── Données & Langue ──────────────────────────────────────── */}
             <Stack gap={16}>

@@ -39,16 +39,29 @@ import { useToast } from "../../components/ui/toast-tsx";
 
 // ─── Statics & Logic ─────────────────────────────────────────────────────────
 
-const fmtDuration = (min: number) => {
-  const h = Math.floor(min / 60);
-  const m = min % 60;
-  return h > 0 ? `${h}h${m > 0 ? String(m).padStart(2, "0") : ""}` : `${m}min`;
+
+// Compliance status of an employee for a given program (same logic as the ATE matrix).
+type AteStatus = "certified" | "expiring" | "overdue" | "norecord";
+function getAteStatus(progress: { expiry_date?: string | null; is_current?: boolean; hours_count?: number } | undefined): AteStatus {
+  if (!progress) return "norecord";
+  if (progress.expiry_date) {
+    const daysLeft = (new Date(progress.expiry_date).getTime() - Date.now()) / 86_400_000;
+    if (daysLeft < 0) return "overdue";
+    if (daysLeft < 180) return "expiring";
+    return "certified";
+  }
+  if (progress.is_current) return "certified";
+  if ((progress.hours_count ?? 0) > 0) return "overdue";
+  return "norecord";
+}
+
+// Background tint per status — green / yellow / red at 0.2 opacity.
+const ATE_STATUS_TINT: Record<AteStatus, string | undefined> = {
+  certified: "rgba(51, 168, 102, 0.2)",
+  expiring:  "rgba(232, 162, 61, 0.2)",
+  overdue:   "rgba(223, 91, 79, 0.2)",
+  norecord:  undefined,
 };
-
-const MAX_SESSION_MINUTES = 360;
-const MAX_TEACHER_MONTHLY_MINUTES = 40 * 60;
-
-const monthKey = (date: string) => date.slice(0, 7);
 
 const getCurrentMonthBounds = () => {
   const now = new Date();
@@ -80,16 +93,6 @@ const isInNextMonth = (date: string) => {
   const { monthMin, monthMax } = getNextMonthBounds();
   return date >= monthMin && date <= monthMax;
 };
-
-const teacherMonthlyMinutes = (
-  teacherId: number,
-  month: string,
-  sessions: Session[],
-  minutesOf: (s: Session) => number,
-) =>
-  sessions
-    .filter((s) => s.teacher_id === teacherId && s.date.startsWith(month))
-    .reduce((sum, s) => sum + minutesOf(s), 0);
 
 const getProgramTheme = (name: string) => {
   const hues = [345, 200, 160, 45, 280, 25, 120, 220];
@@ -422,18 +425,12 @@ type AttendeeEntry = { employee_id: number; present: boolean };
 function CreateModal({ programs, teachers, onClose, onSaved, STATUS_CFG }: { programs: RecurringProgram[]; teachers: Teacher[]; onClose: () => void; onSaved: () => void; STATUS_CFG: any }) {
   const { t } = useTranslation("ate");
   const toast = useToast();
-  const { data: allSessions = [] } = useQuery({ queryKey: ["sessions"], queryFn: api.sessions.list });
+  const qc = useQueryClient();
   const [programId, setProgramId] = useState<string | number>("");
   const [teacherId, setTeacherId] = useState<string | number>("");
   const [date,      setDate]      = useState(new Date().toISOString().slice(0, 10));
   const [status,    setStatus]    = useState<string>("scheduled");
 
-  // A session carries its program's full hours (a program is 1–6h).
-  const programMap = useMemo(() => new Map(programs.map(p => [p.id, p])), [programs]);
-  const sessionMinutes = (s: Session) => (programMap.get(s.program_id)?.hours ?? 0) * 60;
-  const selectedMinutes = programId ? (programMap.get(Number(programId))?.hours ?? 0) * 60 : 0;
-
-  const { monthMin, monthMax } = getCurrentMonthBounds();
   const today  = new Date().toISOString().slice(0, 10);
   const isPast = date < today;
   // Future/today → only "scheduled" makes sense; past → completed or cancelled only
@@ -453,6 +450,25 @@ function CreateModal({ programs, teachers, onClose, onSaved, STATUS_CFG }: { pro
     const linked = new Set(teacherPrograms.filter(tp => tp.program_id === Number(programId)).map(tp => tp.teacher_id));
     return teachers.filter(t => linked.has(t.id!) && t.is_active);
   }, [programId, teacherPrograms, teachers]);
+
+  // Create a trainer on the go from the instructor field and link them to the program.
+  const handleCreateTeacher = async (name: string) => {
+    if (!programId) return;
+    try {
+      const created = await api.teachers.create({ name, is_external: true, is_active: true });
+      if (created.id) {
+        await api.teacherPrograms.create({ teacher_id: created.id, program_id: Number(programId) });
+        await Promise.all([
+          qc.invalidateQueries({ queryKey: ["teachers"] }),
+          qc.invalidateQueries({ queryKey: ["teacher-programs"] }),
+        ]);
+        setTeacherId(created.id);
+        toast.success(t("messages.instructorCreated"), { description: name });
+      }
+    } catch {
+      toast.error(t("actions.saveError"));
+    }
+  };
 
   const attendeeIds   = useMemo(() => new Set(attendees.map(a => a.employee_id)), [attendees]);
   const teacherEmpIds = useMemo(() => new Set(teachers.map(t => t.employee_id)), [teachers]);
@@ -491,12 +507,6 @@ function CreateModal({ programs, teachers, onClose, onSaved, STATUS_CFG }: { pro
   const employeeMap = useMemo(() => new Map(employees.map(e => [e.id!, e])), [employees]);
 
   const [lowAttendanceConfirm, setLowAttendanceConfirm] = useState(false);
-  const [monthlyConfirmStep, setMonthlyConfirmStep] = useState<0 | 1 | 2>(0);
-
-  const monthlyMinutes = useMemo(() => {
-    if (!teacherId || !date) return 0;
-    return teacherMonthlyMinutes(Number(teacherId), monthKey(date), allSessions, sessionMinutes);
-  }, [teacherId, date, allSessions, programMap]);
 
   const proceedToSave = () => {
     if (attendees.length < 6) {
@@ -537,33 +547,8 @@ function CreateModal({ programs, teachers, onClose, onSaved, STATUS_CFG }: { pro
       toast.warning(t("errors.nextMonthCounterNotReset"), { description: t("errors.nextMonthCounterNotResetDesc") });
     }
 
-    const durationNum = selectedMinutes;
-
-    if (durationNum > MAX_SESSION_MINUTES) {
-      toast.error(t("errors.sessionTooLong"), { description: t("errors.sessionTooLongDesc") });
-      return;
-    }
-
-    if (teacherId) {
-      const sameDayOthers = allSessions.filter(s => s.teacher_id === Number(teacherId) && s.date === date);
-      const alreadyMinutes = sameDayOthers.reduce((sum, s) => sum + sessionMinutes(s), 0);
-      if (alreadyMinutes + durationNum > MAX_SESSION_MINUTES) {
-        const remaining = MAX_SESSION_MINUTES - alreadyMinutes;
-        toast.error(t("errors.teacherDailyLimit"), { description: t("errors.teacherDailyLimitDesc", { remaining: Math.floor(remaining / 60) + "h" + (remaining % 60 > 0 ? String(remaining % 60).padStart(2, "0") : "") }) });
-        return;
-      }
-
-      const monthTotal = teacherMonthlyMinutes(Number(teacherId), monthKey(date), allSessions, sessionMinutes);
-      if (monthTotal + durationNum > MAX_TEACHER_MONTHLY_MINUTES) {
-        setMonthlyConfirmStep(1);
-        return;
-      }
-    }
-
     proceedToSave();
   };
-
-  const monthlyAfterMinutes = monthlyMinutes + selectedMinutes;
 
   const SectionDivider = ({ label }: { label: string }) => (
     <div className="flex items-center gap-4">
@@ -622,18 +607,9 @@ function CreateModal({ programs, teachers, onClose, onSaved, STATUS_CFG }: { pro
                 placeholder={programId ? t("messages.selectInstructor") : t("messages.selectProgram")}
                 options={eligibleTeachers.map(tc => ({ value: tc.id!, label: tc.name }))}
                 disabled={!programId}
+                onCreate={handleCreateTeacher}
+                createLabel={t("actions.createInstructorNamed")}
               />
-              {teacherId && (
-                <div className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-black/[0.03] border border-black/[0.05]">
-                  <div className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{
-                    background: monthlyAfterMinutes > MAX_TEACHER_MONTHLY_MINUTES ? "var(--accent-crimson)" : "var(--color-ok)"
-                  }} />
-                  <Text weight={700} className={`text-[10px] ${monthlyAfterMinutes > MAX_TEACHER_MONTHLY_MINUTES ? "text-[var(--accent-crimson)]" : "opacity-50"}`}>
-                    {t("labels.teacherMonthlyHours", { current: fmtDuration(monthlyMinutes), max: "40h" })}
-                  </Text>
-                </div>
-              )}
-
               <SectionDivider label={t("labels.date")} />
               <FormGroup label={t("labels.date")}>
                 <DateInput
@@ -664,7 +640,9 @@ function CreateModal({ programs, teachers, onClose, onSaved, STATUS_CFG }: { pro
                 )}
               </div>
 
-              {allEligibleEmps.length === 0 ? (
+              {!programId ? (
+                <p className="text-[11px] italic opacity-30 text-center py-3">{t("messages.selectProgram")}</p>
+              ) : allEligibleEmps.length === 0 ? (
                 <p className="text-[11px] italic opacity-30 text-center py-3">{t("messages.selectProgram")}</p>
               ) : (
                 <div className="flex flex-col gap-1.5">
@@ -676,10 +654,12 @@ function CreateModal({ programs, teachers, onClose, onSaved, STATUS_CFG }: { pro
                     const expiry = prog?.expiry_date
                       ? new Date(prog.expiry_date).toLocaleDateString("fr-DZ", { day: "2-digit", month: "short", year: "2-digit" })
                       : null;
+                    const tint = ATE_STATUS_TINT[getAteStatus(prog)];
                     return (
                       <button
                         key={emp.id}
                         onClick={() => toggleAttendee(emp.id!)}
+                        style={tint ? { backgroundColor: tint } : undefined}
                         className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl border-2 text-left transition-all duration-150
                           ${isSelected
                             ? "bg-white shadow-md border-[var(--accent-crimson)]"
@@ -727,46 +707,6 @@ function CreateModal({ programs, teachers, onClose, onSaved, STATUS_CFG }: { pro
           </Button>
         </div>
       </Card>
-
-      {monthlyConfirmStep === 1 && (
-        <div className="fixed inset-0 z-[5000] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setMonthlyConfirmStep(0)} />
-          <div className="relative z-10 bg-white rounded-[28px] p-8 w-full max-w-[400px] shadow-2xl animate-in zoom-in-95 duration-200">
-            <Text weight={700} className="text-[10px] uppercase tracking-[0.2em] opacity-50 mb-3">{t("errors.teacherMonthlyLimitTitle")}</Text>
-            <p className="text-[15px] font-medium leading-relaxed text-[var(--text-main)] mb-8">
-              {t("errors.teacherMonthlyLimitDesc", { total: fmtDuration(monthlyMinutes), after: fmtDuration(monthlyAfterMinutes) })}
-            </p>
-            <div className="flex gap-3">
-              <Button variant="ghost" className="flex-1 h-12" onClick={() => setMonthlyConfirmStep(0)}>
-                {t("actions.cancel")}
-              </Button>
-              <Button variant="primary" className="flex-[2] h-12" onClick={() => setMonthlyConfirmStep(2)}>
-                {t("errors.teacherMonthlyLimitConfirm")}
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {monthlyConfirmStep === 2 && (
-        <div className="fixed inset-0 z-[5000] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setMonthlyConfirmStep(0)} />
-          <div className="relative z-10 bg-white rounded-[28px] p-8 w-full max-w-[400px] shadow-2xl animate-in zoom-in-95 duration-200">
-            <Text weight={700} className="text-[10px] uppercase tracking-[0.2em] text-[var(--accent-crimson)] mb-3">{t("errors.teacherMonthlyLimitFinalTitle")}</Text>
-            <p className="text-[15px] font-medium leading-relaxed text-[var(--text-main)] mb-8">
-              {t("errors.teacherMonthlyLimitFinalDesc")}
-            </p>
-            <div className="flex gap-3">
-              <Button variant="ghost" className="flex-1 h-12" onClick={() => setMonthlyConfirmStep(0)}>
-                {t("actions.cancel")}
-              </Button>
-              <Button variant="primary" className="flex-[2] h-12" onClick={() => { setMonthlyConfirmStep(0); proceedToSave(); }}>
-                {t("actions.registerSession")}
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {lowAttendanceConfirm && (
         <div className="fixed inset-0 z-[5000] flex items-center justify-center p-4">

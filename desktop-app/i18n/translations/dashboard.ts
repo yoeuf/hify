@@ -7,6 +7,13 @@ type DashboardTranslation = {
   lastUpdated: string;
   noFiscalYear: string;
   importHint: string;
+  createYearTitle: string;
+  createYearBadge: string;
+  createYearConfirm: string;
+  createYearAction: string;
+  createYearCancel: string;
+  createYearSuccess: string;
+  createYearError: string;
 
   // QuickAccessSection
   quickAccessTitle: string;
@@ -119,6 +126,13 @@ export const DASHBOARD_EN: DashboardTranslation = {
   lastUpdated: "Last updated",
   noFiscalYear: "No fiscal year",
   importHint: "Import a training plan to create a fiscal year.",
+  createYearTitle: "Create fiscal year",
+  createYearBadge: "New year",
+  createYearConfirm: "Create fiscal year {year}? A new empty year will be added.",
+  createYearAction: "Create {year}",
+  createYearCancel: "Cancel",
+  createYearSuccess: "Fiscal year {year} created",
+  createYearError: "Could not create the fiscal year",
 
   quickAccessTitle: "Quick access",
   quickAccessSubtitle: "Jump to any section of the app",
@@ -216,6 +230,13 @@ export const DASHBOARD_FR: DashboardTranslation = {
   lastUpdated: "Dernière mise à jour",
   noFiscalYear: "Aucun exercice fiscal",
   importHint: "Importez un plan de formation pour créer un exercice.",
+  createYearTitle: "Créer un exercice",
+  createYearBadge: "Nouvel exercice",
+  createYearConfirm: "Créer l'exercice {year} ? Une nouvelle année vide sera ajoutée.",
+  createYearAction: "Créer {year}",
+  createYearCancel: "Annuler",
+  createYearSuccess: "Exercice {year} créé",
+  createYearError: "Impossible de créer l'exercice",
 
   quickAccessTitle: "Accès rapide",
   quickAccessSubtitle: "Accédez directement à chaque section",

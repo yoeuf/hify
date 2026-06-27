@@ -66,7 +66,7 @@ const getShortcut = (name: string) => {
 
 // ── Main Page ─────────────────────────────────────────────────────────────────
 export default function ATE() {
-  const { t, language } = useTranslation("ate");
+  const { t } = useTranslation("ate");
   const queryClient = useQueryClient();
   const toast = useToast();
   const autoRefresh = useSettingsStore((s) => s.autoRefresh);
@@ -343,9 +343,9 @@ export default function ATE() {
 
                         const expiryDate = p?.expiry_date ? new Date(p.expiry_date) : null;
                         const dateDayMonth = expiryDate
-                          ? `${String(expiryDate.getDate()).padStart(2, "0")} ${expiryDate.toLocaleDateString(language === "fr" ? "fr-FR" : "en-US", { month: "short" })}`
+                          ? `${String(expiryDate.getDate()).padStart(2, "0")}/${String(expiryDate.getMonth() + 1).padStart(2, "0")}`
                           : "—";
-                        const dateYear = expiryDate ? `'${String(expiryDate.getFullYear()).slice(-2)}` : "";
+                        const dateYear = expiryDate ? String(expiryDate.getFullYear()) : "";
 
                         return (
                           <td key={prog.id} className="p-[3px] text-center align-middle">
@@ -360,12 +360,12 @@ export default function ATE() {
                               }
                             >
                               {visible && (
-                                <>
+                                <div className="flex flex-col items-center justify-center leading-none">
                                   <Text weight={800} className="text-[10px] leading-none tracking-tight tabular-nums" style={{ color: cfg.cellText }}>{dateDayMonth}</Text>
                                   {dateYear && (
-                                    <span className="absolute bottom-[2px] right-[4px] text-[7px] font-bold tabular-nums leading-none" style={{ color: cfg.cellText, opacity: 0.6 }}>{dateYear}</span>
+                                    <span className="mt-[2px] text-[9px] font-bold tabular-nums leading-none" style={{ color: cfg.cellText, opacity: 0.7 }}>{dateYear}</span>
                                   )}
-                                </>
+                                </div>
                               )}
                             </button>
                           </td>

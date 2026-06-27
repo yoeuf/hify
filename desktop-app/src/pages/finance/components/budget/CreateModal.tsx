@@ -63,6 +63,10 @@ export const CreateModal: React.FC<CreateModalProps> = (p) => {
   const selectedDepts = p.assignmentForm.department_ids;
   const durationDays = parseInt(p.assignmentForm.duration_days || "0", 10) || 0;
 
+  // Budget profiles (mission/transport per-diem rates) only apply to external
+  // trainings — internal trainings carry no travel costs, so no theoretical cost.
+  const isExternalTraining = !!selectedTraining && !selectedTraining.is_internal;
+
   const currentDeptId = step >= 0 ? selectedDepts[step] : null;
   const currentDept = p.departments.find(d => d.id === currentDeptId);
   const currentData = currentDeptId ? p.assignmentForm.deptData[currentDeptId] : null;
@@ -78,10 +82,11 @@ export const CreateModal: React.FC<CreateModalProps> = (p) => {
   }, [p.assignmentForm.department_ids]);
 
   const theoCost = useMemo(() => {
+    if (!isExternalTraining) return null;
     if (!currentDeptId || !currentData || durationDays <= 0) return null;
     return computeTheoreticalCost(currentData, durationDays, p.employees, p.budgetProfiles, p.defaultBudgetProfileId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentDeptId, p.assignmentForm.deptData, durationDays, p.employees, p.budgetProfiles]);
+  }, [isExternalTraining, currentDeptId, p.assignmentForm.deptData, durationDays, p.employees, p.budgetProfiles]);
 
   useEffect(() => {
     if (!currentDeptId || !theoCost) return;
@@ -322,38 +327,42 @@ export const CreateModal: React.FC<CreateModalProps> = (p) => {
                         })}
                       </div>
 
-                      {/* Theoretical cost */}
-                      <SectionDivider label={t("labels.theoreticalTotal")} />
-                      <div className="rounded-2xl border border-[var(--border)] bg-black/[0.015] overflow-hidden">
-                        <div className="p-5 flex flex-col gap-2.5">
-                          {GRADES.map(grade => {
-                            const row = theoCost?.byGrade[grade];
-                            if (!row || row.count <= 0) return null;
-                            return (
-                              <div key={grade} className="flex items-center justify-between">
-                                <div className="flex items-center gap-2">
-                                  <div className="w-1.5 h-1.5 rounded-full" style={{ background: GRADE_CFG[grade].color }} />
-                                  <span className="text-[12px] opacity-60">
-                                    {row.count} {t(`grades.${grade}`)} × <Money>{fmt(row.ratePerDay)} {t("labels.da")}</Money>/j × {durationDays}j
-                                  </span>
+                      {/* Theoretical cost — budget profiles apply to external trainings only */}
+                      {isExternalTraining && (
+                        <>
+                          <SectionDivider label={t("labels.theoreticalTotal")} />
+                          <div className="rounded-2xl border border-[var(--border)] bg-black/[0.015] overflow-hidden">
+                            <div className="p-5 flex flex-col gap-2.5">
+                              {GRADES.map(grade => {
+                                const row = theoCost?.byGrade[grade];
+                                if (!row || row.count <= 0) return null;
+                                return (
+                                  <div key={grade} className="flex items-center justify-between">
+                                    <div className="flex items-center gap-2">
+                                      <div className="w-1.5 h-1.5 rounded-full" style={{ background: GRADE_CFG[grade].color }} />
+                                      <span className="text-[12px] opacity-60">
+                                        {row.count} {t(`grades.${grade}`)} × <Money>{fmt(row.ratePerDay)} {t("labels.da")}</Money>/j × {durationDays}j
+                                      </span>
+                                    </div>
+                                    <span className="text-[12px] font-bold font-mono"><Money>{fmt(row.total)} {t("labels.da")}</Money></span>
+                                  </div>
+                                );
+                              })}
+                              {(!theoCost || Object.values(theoCost.byGrade).every(r => r.count <= 0)) && (
+                                <p className="text-[11px] italic opacity-30 text-center py-2">
+                                  {t("messages.projectedCostDzd")}
+                                </p>
+                              )}
+                              {theoCost && Object.values(theoCost.byGrade).some(r => r.count > 0) && (
+                                <div className="pt-3 border-t border-[var(--border)] flex justify-between items-center">
+                                  <span className="text-[10px] font-black uppercase tracking-widest opacity-50">{t("labels.theoreticalTotal")}</span>
+                                  <span className="font-mono font-black text-lg text-[var(--accent-crimson)]"><Money>{fmt(theoCost.total)} {t("labels.da")}</Money></span>
                                 </div>
-                                <span className="text-[12px] font-bold font-mono"><Money>{fmt(row.total)} {t("labels.da")}</Money></span>
-                              </div>
-                            );
-                          })}
-                          {(!theoCost || Object.values(theoCost.byGrade).every(r => r.count <= 0)) && (
-                            <p className="text-[11px] italic opacity-30 text-center py-2">
-                              {t("messages.projectedCostDzd")}
-                            </p>
-                          )}
-                          {theoCost && Object.values(theoCost.byGrade).some(r => r.count > 0) && (
-                            <div className="pt-3 border-t border-[var(--border)] flex justify-between items-center">
-                              <span className="text-[10px] font-black uppercase tracking-widest opacity-50">{t("labels.theoreticalTotal")}</span>
-                              <span className="font-mono font-black text-lg text-[var(--accent-crimson)]"><Money>{fmt(theoCost.total)} {t("labels.da")}</Money></span>
+                              )}
                             </div>
-                          )}
-                        </div>
-                      </div>
+                          </div>
+                        </>
+                      )}
 
                       {/* Notified budget */}
                       <SectionDivider label={t("labels.costBreakdown")} />

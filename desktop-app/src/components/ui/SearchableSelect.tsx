@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { normalize } from '../../utils/normalize';
 import { createPortal } from 'react-dom';
-import { ChevronDown, Check, Search } from 'lucide-react';
+import { ChevronDown, Check, Search, Plus } from 'lucide-react';
 
 interface SelectOption {
   value: string | number;
@@ -18,6 +18,10 @@ interface SearchableSelectProps {
   isError?: boolean;
   disabled?: boolean;
   style?: React.CSSProperties;
+  /** When provided, typing a name with no exact match shows a row to create it. */
+  onCreate?: (label: string) => void;
+  /** Prefix label for the create row, e.g. "Create". */
+  createLabel?: string;
 }
 
 export const SearchableSelect: React.FC<SearchableSelectProps> = ({
@@ -30,6 +34,8 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
   isError = false,
   disabled = false,
   style,
+  onCreate,
+  createLabel = 'Create',
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -138,7 +144,22 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
       </div>
 
       <div className="max-h-[240px] overflow-y-auto custom-scrollbar p-2">
-        {filtered.length === 0 ? (
+        {(() => {
+          const trimmed = search.trim();
+          const canCreate = !!onCreate && !!trimmed &&
+            !options.some(o => normalize(o.label) === normalize(trimmed));
+          if (!canCreate) return null;
+          return (
+            <div
+              onClick={() => { onCreate!(trimmed); close(); }}
+              className="flex items-center gap-2 px-5 py-3 mb-1 rounded-[10px] cursor-pointer text-[13px] font-bold text-[var(--accent-crimson)] bg-[var(--primary-soft)] hover:brightness-95 transition-all whitespace-nowrap leading-tight"
+            >
+              <Plus size={14} className="shrink-0" />
+              <span className="truncate">{createLabel} «&nbsp;{trimmed}&nbsp;»</span>
+            </div>
+          );
+        })()}
+        {filtered.length === 0 && !(onCreate && search.trim()) ? (
           <div className="px-5 py-4 text-[13px] text-[var(--text-muted)] text-center italic">
             Aucun résultat
           </div>
