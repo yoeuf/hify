@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Hify — User Guide</title>
+<title>Hify — Guide d'utilisation</title>
 <style>
   :root{
     --primary:#E3121E;
@@ -98,10 +98,9 @@
   .badge.done{background:rgba(22,163,74,0.1); color:var(--ok);}
   .badge.todo{background:rgba(217,119,6,0.1); color:var(--warn);}
 
-  /* ── Feature blocks (text + gif) ──────────────────────── */
+  /* ── Feature blocks ───────────────────────────────────── */
   .feature{
-    display:grid; grid-template-columns:1fr 1fr; gap:28px;
-    align-items:start;
+    max-width:760px;
     padding:22px 0; border-top:1px solid var(--border);
   }
   .feature:first-of-type{border-top:none;}
@@ -110,27 +109,33 @@
   .feature ul{margin:0 0 10px; padding-left:18px;}
   .feature li{font-size:13.5px; line-height:1.6; color:var(--text2); margin-bottom:4px;}
 
-  figure.gif-frame{margin:0;}
-  .gif-img{
-    width:100%; aspect-ratio:16/10; object-fit:cover;
-    border:1px dashed var(--border); border-radius:14px;
-    background:
-      repeating-linear-gradient(45deg, #f6f6f7 0 10px, #fafafa 10px 20px);
-    display:block;
-  }
-  figcaption{
-    margin-top:8px; font-size:11.5px; color:var(--muted);
-    font-family:var(--mono);
-  }
-  figcaption code{
-    background:var(--surface); border:1px solid var(--border);
-    border-radius:5px; padding:1px 6px; font-size:11px;
-  }
-
+  /* ── Responsive ───────────────────────────────────────── */
   @media (max-width:840px){
     .layout{grid-template-columns:1fr;}
-    .sidebar{position:static; height:auto; border-right:none; border-bottom:1px solid var(--border);}
-    .feature{grid-template-columns:1fr;}
+    /* Sidebar collapses into a horizontal, scrollable nav bar */
+    .sidebar{
+      position:static; height:auto;
+      overflow-x:auto; -webkit-overflow-scrolling:touch;
+      padding:12px 16px;
+      border-right:none; border-bottom:1px solid var(--border);
+    }
+    .sidebar h4{margin:10px 6px 6px;}
+    .sidebar h4:first-child{margin-top:0;}
+    .sidebar ul{display:flex; flex-wrap:wrap; gap:4px;}
+    .sidebar li a{padding:6px 10px; white-space:nowrap;}
+    .content{padding:28px 24px 90px;}
+    section{margin-bottom:48px;}
+    section h2{font-size:26px;}
+  }
+
+  @media (max-width:560px){
+    .topbar{padding:12px 18px;}
+    .topbar .tag{display:none;}
+    .content{padding:22px 16px 72px;}
+    section h2{font-size:23px;}
+    .section-intro{font-size:14px;}
+    .feature{padding:18px 0;}
+    .sidebar ul{flex-wrap:nowrap; overflow-x:auto; padding-bottom:4px;}
   }
 
   .stub-note{
@@ -142,264 +147,1082 @@
 
 <header class="topbar">
   <span class="word">HIFY<span>.</span></span>
-  <span class="tag">User Guide</span>
+  <span class="tag">Guide d'utilisation</span>
 </header>
 
 <div class="layout">
 
   <nav class="sidebar" id="sidebar">
-    <h4>Desktop App</h4>
+    <h4>Application Bureau</h4>
     <ul>
-      <li><a href="#getting-started"><span class="dot todo"></span>Getting Started</a></li>
-      <li><a href="#dashboard"><span class="dot done"></span>Dashboard</a></li>
-      <li><a href="#departments"><span class="dot todo"></span>Departments</a></li>
-      <li><a href="#employees"><span class="dot todo"></span>Employees</a></li>
-      <li><a href="#training-plan"><span class="dot todo"></span>Plan de Formation</a></li>
-      <li><a href="#realisation"><span class="dot todo"></span>Réalisation</a></li>
-      <li><a href="#reports"><span class="dot todo"></span>Reports</a></li>
-      <li><a href="#ate-matrix"><span class="dot todo"></span>ATE — Compliance Matrix</a></li>
-      <li><a href="#ate-sessions"><span class="dot todo"></span>ATE — Sessions &amp; Attendance</a></li>
-      <li><a href="#ate-teachers"><span class="dot todo"></span>ATE — Teachers</a></li>
-      <li><a href="#data-import"><span class="dot todo"></span>Data Import</a></li>
-      <li><a href="#settings"><span class="dot todo"></span>Settings</a></li>
+      <li><a href="#dashboard"><span class="dot done"></span>Tableau de bord</a></li>
+      <li><a href="#departments"><span class="dot done"></span>Départements</a></li>
+      <li><a href="#employees"><span class="dot done"></span>Employés</a></li>
+      <li><a href="#training-plan"><span class="dot done"></span>Plan de Formation</a></li>
+      <li><a href="#realisation"><span class="dot done"></span>Réalisation</a></li>
+      <li><a href="#reports"><span class="dot done"></span>Rapports</a></li>
+      <li><a href="#ate-matrix"><span class="dot done"></span>ATE — Matrice de conformité</a></li>
+      <li><a href="#ate-sessions"><span class="dot done"></span>ATE — Sessions &amp; présence</a></li>
+      <li><a href="#ate-teachers"><span class="dot done"></span>ATE — Formateurs</a></li>
+      <li><a href="#data-import"><span class="dot done"></span>Import de données</a></li>
+      <li><a href="#settings"><span class="dot done"></span>Paramètres</a></li>
     </ul>
-    <h4>Web Portal (Browser)</h4>
+    <h4>Portail Web (Navigateur)</h4>
     <ul>
-      <li><a href="#web-login"><span class="dot todo"></span>Manager Login</a></li>
-      <li><a href="#web-view"><span class="dot todo"></span>Manager View</a></li>
+      <li><a href="#web-login"><span class="dot done"></span>Connexion responsable</a></li>
+      <li><a href="#web-view"><span class="dot done"></span>Vue responsable</a></li>
     </ul>
   </nav>
 
   <main class="content">
 
     <section id="intro">
-      <h2>Welcome to Hify</h2>
+      <h2>Bienvenue sur Hify</h2>
       <p class="section-intro">
-        Hify is the training management platform used to plan, budget, and track employee training —
-        including recurring compliance programs (ATE). It comes in two parts:
+        Hify est la plateforme de gestion de la formation utilisée pour planifier, budgétiser et suivre la
+        formation des employés — y compris les programmes de conformité récurrents (ATE). Elle se compose de
+        deux parties&nbsp;:
       </p>
       <ul style="max-width:680px; padding-left:20px; color:var(--text2); font-size:13.5px; line-height:1.7;">
-        <li><strong>Desktop app</strong> — the full administrative interface. Create and edit everything: employees, training plans, budgets, sessions, reports.</li>
-        <li><strong>Web portal</strong> — a read-only view opened in a browser, scoped to one department. Department managers use it to check their team's training status without admin access.</li>
+        <li><strong>Application Bureau</strong> — l'interface d'administration complète. Créez et modifiez tout&nbsp;: employés, plans de formation, budgets, sessions, rapports.</li>
+        <li><strong>Portail Web</strong> — une vue en lecture seule ouverte dans un navigateur, limitée à un seul département. Les responsables de département l'utilisent pour consulter l'état de formation de leur équipe sans accès administrateur.</li>
       </ul>
-      <p class="section-intro">This guide walks through every page, what it's for, and how to perform the key actions on it.</p>
+      <p class="section-intro">Ce guide parcourt chaque page, son objectif et la manière d'y réaliser les actions clés.</p>
     </section>
 
-    <!-- ════════════════════ GETTING STARTED (stub) ════════════════════ -->
-    <section id="getting-started">
-      <span class="badge todo">🚧 Coming soon</span>
-      <h2>Getting Started</h2>
-      <p class="section-intro stub-note">Will cover: launching the desktop app, the login screen, and the home navigation hub.</p>
-    </section>
-
-    <!-- ════════════════════ DASHBOARD ════════════════════ -->
+    <!-- ════════════════════ TABLEAU DE BORD ════════════════════ -->
     <section id="dashboard">
-      <span class="badge done">✅ Documented</span>
-      <h2>Dashboard</h2>
+      <span class="badge done">✅ Documenté</span>
+      <h2>Tableau de bord</h2>
       <p class="section-intro">
-        The Dashboard is the first screen you land on after logging in. It gives a live snapshot of the
-        selected fiscal year — headcount, the training plan, upcoming sessions, and ATE compliance — and
-        is also the fastest way to jump to any other section of the app.
+        Le Tableau de bord est le premier écran affiché après la connexion. Il offre un aperçu en temps réel
+        de l'exercice sélectionné — effectif, plan de formation, sessions à venir et conformité ATE — et c'est
+        aussi le moyen le plus rapide d'accéder à n'importe quelle autre section de l'application.
       </p>
 
       <div class="feature">
         <div>
-          <h3>1. Switching the fiscal year</h3>
+          <h3>1. Changer d'exercice (année fiscale)</h3>
           <p>
-            The pills in the top-right corner of the header list every fiscal year that exists in the
-            database. Click a year to switch the whole dashboard to that year. The current calendar year
-            is marked with an <strong>"Active Year"</strong> badge next to the page title.
+            Les pastilles dans le coin supérieur droit de l'en-tête listent chaque exercice présent dans la
+            base de données. Cliquez sur une année pour basculer tout le tableau de bord sur cette année.
+            L'année calendaire en cours est signalée par un badge <strong>«&nbsp;Année active&nbsp;»</strong>
+            à côté du titre de la page.
           </p>
           <p>
-            On first launch, Hify automatically creates a year entry for the current calendar year, so the
-            dashboard is never empty.
+            Au premier lancement, Hify crée automatiquement une entrée pour l'année calendaire en cours, de
+            sorte que le tableau de bord n'est jamais vide.
           </p>
         </div>
-        <figure class="gif-frame">
-          <img class="gif-img" src="gifs/dashboard-year-switch.gif" alt="Switching the fiscal year on the dashboard" loading="lazy">
-          <figcaption>Record: click between two year pills and show the badge / content change. File: <code>gifs/dashboard-year-switch.gif</code></figcaption>
-        </figure>
       </div>
 
       <div class="feature">
         <div>
-          <h3>2. Quick access shortcuts</h3>
+          <h3>2. Raccourcis d'accès rapide</h3>
           <p>
-            Right below the header, the <strong>Quick access</strong> panel lists a shortcut card for every
-            major section of the app: Departments, Employees, Plan de Formation, Réalisation, Reports, ATE,
-            and Settings. Click any card to navigate straight there — no need to go through the home hub.
+            Juste sous l'en-tête, le panneau <strong>Accès rapide</strong> propose une carte-raccourci vers
+            chaque section majeure de l'application&nbsp;: Départements, Employés, Plan de Formation,
+            Réalisation, Rapports, ATE et Paramètres. Cliquez sur une carte pour vous y rendre directement —
+            sans passer par le hub d'accueil.
           </p>
         </div>
-        <figure class="gif-frame">
-          <img class="gif-img" src="gifs/dashboard-quick-access.gif" alt="Using the quick access shortcuts" loading="lazy">
-          <figcaption>Record: hover and click 2–3 quick access cards, show the page navigating. File: <code>gifs/dashboard-quick-access.gif</code></figcaption>
-        </figure>
       </div>
 
       <div class="feature">
         <div>
-          <h3>3. Trainings tile</h3>
+          <h3>3. Tuile Formations</h3>
           <p>
-            Shows the total number of training actions assigned for the year, how many are completed, how
-            many distinct trainings are involved, and the overall completion rate as a circular gauge.
+            Affiche le nombre total d'actions de formation prévues pour l'année, combien sont achevées,
+            combien de formations distinctes sont concernées, et le taux d'achèvement global sous forme de
+            jauge circulaire.
           </p>
           <ul>
-            <li>Status chips break the count down by <em>planned / ongoing / completed</em>.</li>
-            <li>The right-hand list highlights trainings that are currently planned or ongoing.</li>
+            <li>Des puces de statut répartissent le total entre <em>planifiée / en cours / achevée</em>.</li>
+            <li>La liste de droite met en avant les formations actuellement planifiées ou en cours.</li>
           </ul>
         </div>
-        <figure class="gif-frame">
-          <img class="gif-img" src="gifs/dashboard-training-tile.gif" alt="Trainings tile on the dashboard" loading="lazy">
-          <figcaption>Record: scroll through the Trainings tile, point at the gauge and status chips. File: <code>gifs/dashboard-training-tile.gif</code></figcaption>
-        </figure>
       </div>
 
       <div class="feature">
         <div>
-          <h3>4. ATE Programs tile</h3>
+          <h3>4. Tuile Programmes ATE</h3>
           <p>
-            Tracks recurring compliance programs across all ATE employees: how many qualifications are
-            valid, expiring within 6 months, or already expired.
+            Suit les programmes de conformité récurrents sur l'ensemble des employés ATE&nbsp;: combien de
+            qualifications sont valides, expirent dans les 6 mois, ou sont déjà expirées.
           </p>
           <p>
-            Use the <strong>Expired / &lt; 6 months</strong> toggle at the top of the tile to switch the
-            list between employees with expired qualifications and employees expiring soon. Employees are
-            grouped so each person appears once, with the count of affected programs.
+            Utilisez le commutateur <strong>Expirées / &lt; 6 mois</strong> en haut de la tuile pour basculer
+            la liste entre les employés ayant des qualifications expirées et ceux dont les qualifications
+            expirent bientôt. Les employés sont regroupés pour que chacun n'apparaisse qu'une fois, avec le
+            nombre de programmes concernés.
           </p>
         </div>
-        <figure class="gif-frame">
-          <img class="gif-img" src="gifs/dashboard-recurring-tile.gif" alt="ATE Programs tile, toggling between expired and expiring soon" loading="lazy">
-          <figcaption>Record: click the Expired / &lt;6 months toggle, show the list change. File: <code>gifs/dashboard-recurring-tile.gif</code></figcaption>
-        </figure>
       </div>
 
       <div class="feature">
         <div>
-          <h3>5. Scheduled Sessions tile</h3>
+          <h3>5. Tuile Sessions programmées</h3>
           <p>
-            Lists upcoming ATE sessions (status <em>scheduled</em>, date in the future), closest first —
-            each card shows the date, program name, assigned teacher, and duration.
+            Liste les sessions ATE à venir (statut <em>programmée</em>, date future), de la plus proche à la
+            plus lointaine — chaque carte indique la date, le nom du programme, le formateur assigné et la
+            durée.
           </p>
         </div>
-        <figure class="gif-frame">
-          <img class="gif-img" src="gifs/dashboard-sessions-tile.gif" alt="Scheduled sessions tile" loading="lazy">
-          <figcaption>Record: scroll the upcoming sessions list. File: <code>gifs/dashboard-sessions-tile.gif</code></figcaption>
-        </figure>
       </div>
 
       <div class="feature">
         <div>
-          <h3>6. Personnel tile</h3>
+          <h3>6. Tuile Personnel</h3>
           <p>
-            Shows employees who started during the selected year (new arrivals), with their grade and
-            speciality. On the current year, a second panel lists the most recently created web portal
-            accounts, so you can see who has manager access at a glance.
+            Affiche les employés ayant débuté pendant l'année sélectionnée (nouvelles arrivées), avec leur
+            grade et leur spécialité. Pour l'année en cours, un second panneau liste les comptes du portail
+            Web créés le plus récemment, afin de voir d'un coup d'œil qui dispose d'un accès responsable.
           </p>
         </div>
-        <figure class="gif-frame">
-          <img class="gif-img" src="gifs/dashboard-people-tile.gif" alt="Personnel tile showing new arrivals and web access" loading="lazy">
-          <figcaption>Record: point at a new-employee row, then the web-access panel. File: <code>gifs/dashboard-people-tile.gif</code></figcaption>
-        </figure>
       </div>
 
       <div class="feature">
         <div>
-          <h3>7. Viewing a past year</h3>
+          <h3>7. Consulter une année passée</h3>
           <p>
-            Selecting a year other than the current one switches the dashboard into a recap view:
+            Sélectionner une année autre que l'année en cours bascule le tableau de bord en vue récapitulative&nbsp;:
           </p>
           <ul>
-            <li><strong>Training recap</strong> — completion rate, reallocations, and outcomes (completed / absent / partial) for that year.</li>
-            <li><strong>Department performance</strong> — departments ranked by completion rate.</li>
-            <li><strong>Budget summary</strong> — planned vs. realized budget, utilization rate, and a breakdown of direct trainings vs. reallocations received.</li>
+            <li><strong>Récapitulatif des formations</strong> — taux d'achèvement, réaffectations et résultats (achevée / absent / partiel) pour cette année.</li>
+            <li><strong>Performance des départements</strong> — départements classés par taux d'achèvement.</li>
+            <li><strong>Synthèse budgétaire</strong> — budget prévu vs. réalisé, taux d'utilisation et répartition entre formations directes et réaffectations reçues.</li>
           </ul>
         </div>
-        <figure class="gif-frame">
-          <img class="gif-img" src="gifs/dashboard-past-year.gif" alt="Dashboard recap view for a past year" loading="lazy">
-          <figcaption>Record: switch to a past year pill and scroll through the recap tiles. File: <code>gifs/dashboard-past-year.gif</code></figcaption>
-        </figure>
       </div>
 
     </section>
 
-    <!-- ════════════════════ Remaining sections (stubs) ════════════════════ -->
+    <!-- ════════════════════ DÉPARTEMENTS ════════════════════ -->
     <section id="departments">
-      <span class="badge todo">🚧 Coming soon</span>
-      <h2>Departments</h2>
-      <p class="section-intro stub-note">Will cover: department list, opening a department, viewing its employees.</p>
+      <span class="badge done">✅ Documenté</span>
+      <h2>Départements</h2>
+      <p class="section-intro">
+        La page Départements liste chaque unité organisationnelle (appelée <em>direction</em>) et résume,
+        pour chacune, son effectif, l'avancement des formations et l'exécution budgétaire de l'année active.
+        Ouvrez un département pour accéder à ses analyses complètes et à son personnel.
+      </p>
+
+      <div class="feature">
+        <div>
+          <h3>1. Lire les statistiques d'en-tête</h3>
+          <p>
+            En haut à droite de la page, trois compteurs en temps réel pour l'exercice actif&nbsp;:
+          </p>
+          <ul>
+            <li><strong>Unités</strong> — le nombre de départements actuellement listés.</li>
+            <li><strong>Employés</strong> — l'effectif total tous départements confondus.</li>
+            <li><strong>Réalisations</strong> — les formations achevées cette année.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>2. Rechercher &amp; changer de vue</h3>
+          <p>
+            La barre d'outils comporte un champ de recherche en direct qui filtre les départements par nom au
+            fur et à mesure de la frappe (cliquez sur le <strong>×</strong> pour l'effacer). Les deux icônes à
+            droite basculent entre une <strong>vue liste</strong> (une ligne par département) et une
+            <strong>grille de cartes</strong> — les mêmes données, présentées différemment. Choisissez celle
+            que vous préférez.
+          </p>
+        </div>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>3. Lire une ligne de département</h3>
+          <p>
+            Chaque ligne (ou carte) regroupe les chiffres clés du département d'un coup d'œil&nbsp;:
+          </p>
+          <ul>
+            <li><strong>Effectif</strong> — nombre d'employés dans l'unité.</li>
+            <li><strong>Réalisé</strong> — formations achevées sur le total prévu (ex. <em>3/8</em>).</li>
+            <li><strong>Barre de budget</strong> — montant consommé vs. alloué, avec un pourcentage. La barre
+              passe au vert dès que l'exécution atteint 100&nbsp;%.</li>
+            <li>Un badge <strong>Système</strong> signale les départements officiels issus de la base de
+              données (par opposition à ceux que vous ajoutez manuellement).</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>4. Ajouter un département</h3>
+          <p>
+            Cliquez sur le bouton rouge <strong>+</strong> à droite de la barre d'outils pour ouvrir la
+            boîte de dialogue d'ajout et créer une nouvelle unité. Les départements ajoutés manuellement
+            peuvent ensuite être renommés ou supprimés depuis leur panneau de détail.
+          </p>
+        </div>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>5. Le panneau de détail du département</h3>
+          <p>
+            Cliquer sur un département ouvre un panneau d'analyse plein écran (appuyez sur <strong>Échap</strong>
+            ou cliquez à l'extérieur pour fermer). Le côté gauche couvre les <strong>opérations</strong>&nbsp;:
+          </p>
+          <ul>
+            <li><strong>Exécution budgétaire</strong> — budget consommé vs. consolidé, avec un pourcentage de
+              consommation.</li>
+            <li>Trois indicateurs&nbsp;: taux d'<strong>exécution</strong> du plan, nombre d'employés
+              <strong>ATE actifs</strong>, et formations actuellement <strong>en cours</strong>.</li>
+            <li><strong>Sessions de formation</strong> — les affectations de l'année avec leur statut
+              (planifiée / en cours / achevée / réaffectée).</li>
+          </ul>
+          <p>
+            Le côté droit couvre le <strong>personnel</strong>&nbsp;: effectif total avec une répartition par
+            grade (Cadre / Maîtrise / Exécution), et une liste cliquable de tous les employés de l'unité.
+          </p>
+        </div>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>6. Renommer, supprimer &amp; accéder à un employé</h3>
+          <p>
+            Dans l'en-tête du panneau de détail, l'icône <strong>crayon</strong> permet de renommer le
+            département en ligne (Entrée pour enregistrer, Échap pour annuler) et l'icône <strong>corbeille</strong>
+            le supprime. Un département qui contient encore des employés ou des affectations de formation ne
+            peut pas être supprimé — Hify l'en empêche et explique pourquoi. Depuis la liste du personnel,
+            cliquez sur un employé pour ouvrir directement son profil.
+          </p>
+        </div>
+      </div>
     </section>
 
+    <!-- ════════════════════ EMPLOYÉS ════════════════════ -->
     <section id="employees">
-      <span class="badge todo">🚧 Coming soon</span>
-      <h2>Employees</h2>
-      <p class="section-intro stub-note">Will cover: employee list, filters, creating an employee, ATE status, employee profile &amp; training history.</p>
+      <span class="badge done">✅ Documenté</span>
+      <h2>Employés</h2>
+      <p class="section-intro">
+        La page Employés est l'annuaire du personnel à l'échelle de l'entreprise. Vous pouvez rechercher et
+        filtrer l'ensemble des effectifs, créer de nouveaux employés et ouvrir le profil de chacun pour voir
+        son historique de formation et sa conformité ATE.
+      </p>
+
+      <div class="feature">
+        <div>
+          <h3>1. Filtrer les effectifs</h3>
+          <p>
+            La barre d'outils combine plusieurs filtres qui agissent ensemble&nbsp;:
+          </p>
+          <ul>
+            <li><strong>Recherche</strong> — porte sur le nom <em>ou</em> la spécialité.</li>
+            <li><strong>Grade</strong> — Tous / Cadre / Maîtrise / Exécution.</li>
+            <li><strong>ATE</strong> — un commutateur vert qui n'affiche que les employés inscrits aux
+              programmes ATE.</li>
+            <li><strong>Directions</strong> — une sélection multiple pour limiter la liste à un ou plusieurs
+              départements.</li>
+          </ul>
+          <p>
+            Les deux compteurs de l'en-tête indiquent le <strong>total des agents</strong> et combien
+            <strong>correspondent</strong> actuellement à vos filtres actifs. Utilisez <em>Effacer les filtres</em>
+            dans l'état vide pour tout réinitialiser.
+          </p>
+        </div>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>2. Lire une ligne d'employé</h3>
+          <p>
+            Chaque ligne affiche l'identifiant de l'employé, son nom, son grade (pastille de couleur), son
+            unité et sa spécialité. L'inscription ATE est signalée par un badge&nbsp;: <strong>ATE</strong> vert
+            pour actif, <strong>ATE inactif</strong> ambre pour inscrit mais échu. Basculez entre la liste et
+            la grille de cartes avec le sélecteur de vue, comme sur la page Départements.
+          </p>
+        </div>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>3. Créer un employé</h3>
+          <p>
+            Cliquez sur le bouton rouge <strong>+</strong> pour ouvrir le formulaire de création. Vous
+            renseignez l'identifiant de l'employé, son nom, son grade, son département, sa spécialité, des
+            informations personnelles facultatives (intitulé de poste, dates, diplôme) et son statut ATE. À
+            l'enregistrement, le nouvel employé apparaît immédiatement dans la liste.
+          </p>
+          <p>
+            Définir le statut ATE sur <em>actif</em> ou <em>inactif</em> inscrit l'employé à tous les
+            programmes de conformité récurrents, de sorte qu'il apparaît aussitôt dans la matrice ATE.
+          </p>
+        </div>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>4. Le profil de l'employé</h3>
+          <p>
+            Cliquer sur un employé ouvre son panneau de profil (Échap ou clic à l'extérieur pour fermer).
+            L'en-tête affiche le grade, la certification ATE, l'intitulé de poste et le département. La barre
+            latérale gauche contient&nbsp;:
+          </p>
+          <ul>
+            <li><strong>Statistiques</strong> — nombre de stages achevés, type de certification et ancienneté
+              en années.</li>
+            <li><strong>Informations personnelles</strong> — poste, sous-département, dates d'entrée/naissance,
+              diplôme (affichés uniquement si renseignés).</li>
+            <li><strong>Performance ATE</strong> — chaque programme récurrent avec une puce de statut
+              (Valide / Expire bientôt / Expiré) et sa date d'expiration, du plus urgent au moins urgent.</li>
+          </ul>
+          <p>
+            La zone principale est l'<strong>historique de formation</strong>&nbsp;: chaque formation passée
+            avec son résultat — Achevée, Absent ou Partiel — et la date d'achèvement.
+          </p>
+        </div>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>5. Modifier un employé</h3>
+          <p>
+            L'icône <strong>crayon</strong> dans l'en-tête du profil ouvre le même formulaire en mode édition.
+            Les modifications sont enregistrées instantanément et se répercutent partout où l'employé apparaît.
+            Remarque&nbsp;: faire passer une personne en ATE ici initialise également ses fiches de programmes
+            récurrents, exactement comme à la création.
+          </p>
+        </div>
+      </div>
     </section>
 
+    <!-- ════════════════════ PLAN DE FORMATION ════════════════════ -->
     <section id="training-plan">
-      <span class="badge todo">🚧 Coming soon</span>
-      <h2>Plan de Formation (Training Budget)</h2>
-      <p class="section-intro stub-note">Will cover: training catalog, creating an assignment, changing status, recording realized costs.</p>
+      <span class="badge done">✅ Documenté</span>
+      <h2>Plan de Formation (Budget)</h2>
+      <p class="section-intro">
+        C'est l'espace de planification central. La page s'articule autour des <strong>instances</strong> —
+        une exécution unique d'une formation pour une année donnée, regroupant chaque département qui y
+        participe. De là, vous planifiez les quotas par département, inscrivez les participants, suivez le
+        statut et enregistrez le coût réel de chaque formation.
+      </p>
+      <p class="section-intro">
+        Deux notions à bien distinguer&nbsp;: une <strong>Formation</strong> est une entrée de catalogue (un
+        intitulé, avec une catégorie et un type interne/externe). Une <strong>Affectation</strong> rattache
+        cette formation à un département pour une année, avec ses propres quotas par grade et son budget. La
+        page n'affiche que les instances de l'<strong>année en cours</strong>.
+      </p>
+
+      <div class="feature">
+        <div>
+          <h3>1. Statistiques d'en-tête &amp; barre de budget</h3>
+          <p>
+            Les compteurs d'en-tête résument la portée courante&nbsp;: nombre d'<strong>instances</strong>,
+            total des <strong>quotas</strong> (places prévues) et total <strong>affecté</strong> (places
+            pourvues). Juste en dessous, la <strong>barre de budget</strong> visualise les dépenses
+            réparties par catégorie et par type.
+          </p>
+          <p>
+            Remarque&nbsp;: la barre et les compteurs réagissent aux filtres catégorie / type / département
+            mais <em>pas</em> à la recherche textuelle — ils reflètent donc toujours la portée sélectionnée,
+            et non un mot-clé passager.
+          </p>
+        </div>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>2. Filtrer les instances</h3>
+          <p>
+            Les filtres de la barre d'outils agissent ensemble&nbsp;:
+          </p>
+          <ul>
+            <li><strong>Recherche</strong> — par intitulé de formation.</li>
+            <li><strong>Catégorie</strong> — Toutes / Commune / Spécifique.</li>
+            <li><strong>Type</strong> — Tous / Interne / Externe.</li>
+            <li><strong>Directions</strong> — limiter à un ou plusieurs départements.</li>
+          </ul>
+          <p>Le sélecteur de vue à droite bascule entre la grille de cartes et la disposition en liste (lignes).</p>
+        </div>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>3. Lire une carte d'instance</h3>
+          <p>
+            Chaque carte/ligne affiche l'intitulé et l'année de la formation, deux badges (catégorie et
+            interne/externe), un lieu facultatif, le nombre de départements participants, le budget total
+            (lorsqu'il est défini) et une barre de progression des places <strong>affectées / quota</strong>
+            avec un pourcentage. La couleur d'accent est dérivée de la catégorie de la formation.
+          </p>
+        </div>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>4. Créer une formation ou une affectation</h3>
+          <p>
+            Le <strong>+</strong> rouge ouvre une fenêtre de création avec deux modes&nbsp;:
+          </p>
+          <ul>
+            <li><strong>Nouvelle formation</strong> — ajouter une entrée de catalogue&nbsp;: intitulé, lieu
+              facultatif, catégorie (commune / spécifique) et type interne / externe.</li>
+            <li><strong>Nouvelle affectation</strong> — choisir une formation existante et une année (vous
+              pouvez ajouter une année à la volée), sélectionner un ou plusieurs départements et une durée,
+              puis parcourir chaque département pour définir ses quotas par grade (Cadre / Maîtrise /
+              Exécution) et son budget.</li>
+          </ul>
+          <p>
+            Pour les formations <strong>externes</strong>, Hify pré-calcule un budget théorique à partir du
+            profil budgétaire actif (taux journaliers de mission / hébergement × participants × jours)&nbsp;;
+            les formations internes n'entraînent aucun frais de déplacement.
+          </p>
+        </div>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>5. Le panneau de détail de l'instance</h3>
+          <p>
+            Cliquer sur une instance ouvre un large panneau (Échap pour fermer). La colonne de gauche affiche
+            les statistiques de l'instance (année, nombre de directions, budget, % de consolidation global) et
+            une carte par département, chacune avec son statut, ses puces de quotas par grade et sa progression
+            de remplissage. Cliquez sur la carte d'un département pour charger son affectation à droite.
+          </p>
+        </div>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>6. Inscrire les participants &amp; changer le statut</h3>
+          <p>
+            À droite, chaque grade (Cadre / Maîtrise / Exécution) dispose d'une carte listant les employés
+            éligibles du département sélectionné. Cliquez sur un employé pour l'inscrire ou le retirer&nbsp;;
+            chaque grade se remplit jusqu'à son quota puis se verrouille. Le menu déroulant de statut fait
+            passer l'affectation par <em>planifiée → en cours → achevée</em> (ou annulée).
+          </p>
+          <p>
+            Vous ne pouvez pas passer une affectation à <strong>en cours</strong> ou <strong>achevée</strong>
+            sans aucun participant — Hify bloque l'enregistrement et en indique la raison.
+          </p>
+        </div>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>7. Enregistrer le budget réalisé</h3>
+          <p>
+            Passer une affectation à <strong>achevée</strong> ouvre une boîte de dialogue de confirmation du
+            budget. Saisissez la date d'achèvement et les coûts réels — frais de stage, frais de mission,
+            frais d'hébergement — et Hify les additionne et compare le total au budget notifié (prévu), en
+            indiquant si vous êtes <strong>en deçà</strong> ou <strong>au-delà</strong> du budget. Une fois
+            achevée (ou annulée), l'affectation est <strong>verrouillée</strong>&nbsp;: sa liste de
+            participants ne peut plus être modifiée.
+          </p>
+        </div>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>8. Réaffectation &amp; suppression</h3>
+          <p>
+            Le bouton <strong>Réaffecter</strong> de l'en-tête ouvre l'outil de réaffectation, utilisé pour
+            déplacer un budget inutilisé entre formations ou départements. Dans le panneau de détail, vous
+            pouvez retirer l'affectation d'un seul département (icône corbeille sur sa carte) ou décommissionner
+            l'instance entière — les deux demandent une confirmation, et Hify nettoie pour vous les fiches de
+            participation associées.
+          </p>
+        </div>
+      </div>
     </section>
 
     <section id="realisation">
-      <span class="badge todo">🚧 Coming soon</span>
+      <span class="badge done">✅ Documenté</span>
       <h2>Réalisation</h2>
-      <p class="section-intro stub-note">Will cover: period filters (monthly/quarterly/annual), cost breakdown, budget conformance.</p>
+      <p class="section-intro">
+        La page Réalisation est la vue du suivi des dépenses réelles. Elle ne présente que les formations
+        dont la date de fin a été enregistrée, et compare pour chacune le budget estimé au coût réellement
+        engagé. C'est ici que l'on lit le bilan financier des formations effectivement réalisées.
+      </p>
+
+      <div class="feature">
+        <div>
+          <h3>1. Choisir la période</h3>
+          <p>
+            Les onglets en haut découpent l'année selon la granularité voulue&nbsp;: <strong>Mois</strong>,
+            <strong>Trimestre</strong>, <strong>Semestre</strong>, <strong>Année</strong> ou
+            <strong>Personnalisé</strong>. À côté, un sélecteur d'<strong>année</strong> permet de changer
+            d'exercice. En mode <em>Personnalisé</em>, deux listes <em>De</em> / <em>À</em> définissent une
+            plage de mois sur mesure.
+          </p>
+        </div>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>2. Filtrer par type de formation</h3>
+          <p>
+            Sous les onglets de période, un filtre de <strong>type</strong> restreint l'affichage&nbsp;:
+            <strong>Toutes</strong>, <strong>Spécifique</strong> ou <strong>Commune</strong>. Le nombre de
+            formations correspondantes s'affiche entre parenthèses sur l'onglet actif.
+          </p>
+        </div>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>3. La barre de synthèse</h3>
+          <p>
+            Quatre cartes résument la portée sélectionnée&nbsp;:
+          </p>
+          <ul>
+            <li><strong>Formations</strong> — nombre de formations réalisées sur la période.</li>
+            <li><strong>Budget estimé</strong> — total des budgets prévus.</li>
+            <li><strong>Budget réalisé</strong> — total des coûts réels saisis.</li>
+            <li><strong>Écart global</strong> — différence entre réalisé et estimé, en vert si l'on est en
+              deçà, en rouge si l'on dépasse.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>4. Lire les périodes &amp; les départements</h3>
+          <p>
+            En mode Mois / Trimestre / Semestre, chaque période est un <strong>accordéon</strong>&nbsp;:
+            l'en-tête affiche le nombre de formations, l'estimé et le réalisé&nbsp;; cliquez pour le déplier.
+            En mode Année / Personnalisé, l'affichage est <strong>continu</strong>, regroupé par mois. Dans
+            tous les cas, les formations sont regroupées par <strong>département</strong>, avec le total
+            estimé et réalisé de chaque département.
+          </p>
+        </div>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>5. Le détail des coûts d'une formation</h3>
+          <p>
+            Chaque ligne de formation détaille la ventilation des coûts réels — <strong>frais de stage</strong>,
+            <strong>frais de mission</strong>, <strong>frais d'hébergement</strong> — dont la somme constitue
+            les <strong>frais de formation</strong>. À droite, le budget <strong>estimé</strong> et l'<strong>écart</strong>
+            (avec flèche de tendance) sont confrontés, accompagnés d'une étiquette de conformité&nbsp;:
+          </p>
+          <ul>
+            <li><strong>Budget conforme</strong> (vert) — écart de 20&nbsp;% ou moins.</li>
+            <li><strong>Sous le budget</strong> (bleu) — plus de 20&nbsp;% en dessous.</li>
+            <li><strong>Dépassement</strong> (rouge) — plus de 20&nbsp;% au-dessus.</li>
+          </ul>
+          <p>Lorsqu'aucun coût n'a été saisi, la ligne indique simplement que le budget n'est pas renseigné.</p>
+        </div>
+      </div>
     </section>
 
     <section id="reports">
-      <span class="badge todo">🚧 Coming soon</span>
-      <h2>Reports</h2>
-      <p class="section-intro stub-note">Will cover: filtering by year/department, exporting a PDF report.</p>
+      <span class="badge done">✅ Documenté</span>
+      <h2>Rapports</h2>
+      <p class="section-intro">
+        La page Rapports sert à composer puis exporter un rapport de formation au format PDF. Vous
+        sélectionnez les formations d'une année, l'application les compare à l'année précédente (N&nbsp;vs
+        N-1) en participants et en budget, puis génère un document prêt à imprimer.
+      </p>
+
+      <div class="feature">
+        <div>
+          <h3>1. Filtrer les formations à inclure</h3>
+          <p>
+            La barre de filtres permet de choisir l'<strong>année</strong> du rapport, le <strong>type</strong>
+            de formation (Toutes / Spécifique / Commune) et de <strong>rechercher</strong> une formation par
+            son intitulé. Seules les formations correspondant aux filtres sont proposées à la sélection.
+          </p>
+        </div>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>2. Sélectionner les formations</h3>
+          <p>
+            Cochez les formations à faire figurer dans le rapport. Une barre de sélection indique le nombre
+            de formations retenues sur le total filtré, avec un bouton <strong>Tout sélectionner</strong> /
+            <strong>Tout effacer</strong>. Les formations sont regroupées par <strong>département</strong>,
+            chaque groupe pouvant être sélectionné en bloc.
+          </p>
+        </div>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>3. Le récapitulatif &amp; la comparaison N-1</h3>
+          <p>
+            Le panneau de droite résume ce qui sera généré&nbsp;: l'<strong>année</strong> du rapport, l'<strong>année
+            précédente</strong> utilisée pour la comparaison, le <strong>nombre de formations</strong> et de
+            <strong>départements</strong> sélectionnés. Si aucune année précédente n'est disponible, un
+            avertissement le signale — le rapport reste générable, mais sans comparatif.
+          </p>
+        </div>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>4. Générer le PDF</h3>
+          <p>
+            Le bouton <strong>Générer</strong> produit un PDF paysage (en-tête «&nbsp;Air Algérie&nbsp;»)
+            comprenant, par formation, le nombre de participants N et N-1 et leur écart, ainsi que le budget
+            estimé, le réalisé N, le réalisé N-1 et l'écart budgétaire. Une page de <strong>synthèse</strong>
+            agrège les totaux (formations, participants, budget estimé et réalisé) avec leur variation. Le
+            fichier est enregistré sous le nom <em>rapport-&lt;année&gt;.pdf</em>.
+          </p>
+        </div>
+      </div>
     </section>
 
     <section id="ate-matrix">
-      <span class="badge todo">🚧 Coming soon</span>
-      <h2>ATE — Compliance Matrix</h2>
-      <p class="section-intro stub-note">Will cover: reading the matrix, cell statuses, filtering OVERDUE / EXPIRING, fullscreen view.</p>
+      <span class="badge done">✅ Documenté</span>
+      <h2>ATE — Matrice de conformité</h2>
+      <p class="section-intro">
+        La matrice ATE est la vue d'ensemble de la conformité réglementaire. Il s'agit d'un tableau croisé&nbsp;:
+        chaque <strong>ligne</strong> est un technicien ATE, chaque <strong>colonne</strong> un programme
+        récurrent (module). Chaque cellule indique, par sa couleur et sa date, où en est ce technicien pour ce
+        programme. Les employés enregistrés comme formateurs n'apparaissent pas dans la matrice.
+      </p>
+
+      <div class="feature">
+        <div>
+          <h3>1. Les indicateurs d'en-tête</h3>
+          <p>
+            Trois compteurs résument l'état global&nbsp;: le nombre de <strong>techniciens</strong> ATE, le
+            taux de <strong>conformité</strong> (part des qualifications valides, en vert) et le nombre de
+            qualifications <strong>échues</strong> (en rouge).
+          </p>
+        </div>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>2. Lire une cellule</h3>
+          <p>
+            La couleur de fond donne le statut, et la date affichée est l'échéance&nbsp;:
+          </p>
+          <ul>
+            <li><strong>Vert — Certifié</strong>&nbsp;: valide (échéance à plus de 6 mois).</li>
+            <li><strong>Orange — Expire bientôt</strong>&nbsp;: échéance dans moins de 6 mois.</li>
+            <li><strong>Rouge — Échu</strong>&nbsp;: échéance dépassée.</li>
+            <li><strong>Gris — Aucun relevé</strong>&nbsp;: pas de qualification enregistrée.</li>
+          </ul>
+          <p>Une légende rappelle ce code couleur en bas de la matrice.</p>
+        </div>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>3. Rechercher &amp; filtrer</h3>
+          <p>
+            Le champ de recherche filtre les techniciens par nom. Les boutons de filtre n'affichent que les
+            cellules d'un statut donné&nbsp;: <strong>Toutes</strong>, <strong>Échu</strong>,
+            <strong>Expire bientôt</strong> ou <strong>Certifié</strong> — pratique pour repérer rapidement
+            les non-conformités.
+          </p>
+        </div>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>4. Vue plein écran</h3>
+          <p>
+            Le bouton <strong>Plein écran</strong> agrandit la matrice pour une lecture confortable des grands
+            effectifs (la première colonne et l'en-tête restent figés au défilement). Appuyez sur
+            <strong>Échap</strong> ou sur <em>Quitter le plein écran</em> pour revenir.
+          </p>
+        </div>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>5. Consulter &amp; mettre à jour une cellule</h3>
+          <p>
+            Cliquer sur une cellule ouvre une fiche de détail&nbsp;: le technicien, le module, le statut, la
+            date d'<strong>expiration</strong> et l'avancement en heures. Le bouton <strong>Modifier</strong>
+            permet de saisir une nouvelle date d'échéance&nbsp;; à l'enregistrement, la qualification est
+            marquée comme à jour et la matrice se recolore en conséquence.
+          </p>
+        </div>
+      </div>
     </section>
 
     <section id="ate-sessions">
-      <span class="badge todo">🚧 Coming soon</span>
-      <h2>ATE — Sessions &amp; Attendance</h2>
-      <p class="section-intro stub-note">Will cover: scheduling a session, recording attendance, uploading session proofs.</p>
+      <span class="badge done">✅ Documenté</span>
+      <h2>ATE — Sessions &amp; présence</h2>
+      <p class="section-intro">
+        Cette page est le <strong>grand livre</strong> des sessions ATE&nbsp;: chaque session rattache un
+        programme récurrent à une date et à un formateur. C'est ici que l'on programme les sessions, que l'on
+        relève la présence et que l'on téléverse les justificatifs qui valident la formation.
+      </p>
+
+      <div class="feature">
+        <div>
+          <h3>1. Les indicateurs d'en-tête</h3>
+          <p>
+            Trois compteurs&nbsp;: nombre <strong>total</strong> de sessions, sessions <strong>réalisées</strong>
+            (achevées, en vert) et sessions <strong>en attente</strong> (programmées, en orange).
+          </p>
+        </div>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>2. Rechercher &amp; filtrer les sessions</h3>
+          <p>
+            La barre d'outils permet de rechercher par programme ou par formateur, et de filtrer par
+            <strong>programme</strong>, par <strong>formateur</strong> et par <strong>statut</strong>
+            (Toutes / Programmée / Achevée / Annulée). Les sessions sont triées de la plus récente à la plus
+            ancienne&nbsp;; chaque ligne affiche la date, le programme, le formateur, la durée et le statut.
+          </p>
+        </div>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>3. Programmer une session</h3>
+          <p>
+            Le bouton <strong>+</strong> ouvre le formulaire de création&nbsp;: choisissez le
+            <strong>programme</strong>, le <strong>formateur</strong> (vous pouvez créer un formateur externe
+            à la volée) et la <strong>date</strong>. La date doit se situer dans le <strong>mois en cours ou
+            le mois suivant</strong>. À la création, les techniciens ATE sont pré-inscrits comme présents,
+            prêts à être ajustés.
+          </p>
+        </div>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>4. Relever la présence</h3>
+          <p>
+            Ouvrir une session affiche la liste des techniciens ATE, répartis entre <strong>présents</strong>
+            et <strong>absents</strong>. Cliquez sur un technicien pour basculer son statut, ou utilisez les
+            actions groupées pour tout marquer présent / absent. La liste distingue les agents
+            <strong>convoqués</strong> des autres.
+          </p>
+        </div>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>5. Justificatifs &amp; clôture</h3>
+          <p>
+            Vous pouvez <strong>téléverser des justificatifs</strong> (feuilles d'émargement, attestations…),
+            les ouvrir ou les supprimer. Une session ne peut être passée à <strong>Achevée</strong> qu'après
+            le téléversement d'<strong>au moins un justificatif</strong>&nbsp;; l'<strong>annulation</strong>,
+            elle, n'en exige aucun. Clôturer une session met à jour la conformité des techniciens présents,
+            qui se reflète aussitôt dans la matrice ATE.
+          </p>
+        </div>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>6. Exporter le grand livre</h3>
+          <p>
+            Les sessions filtrées peuvent être exportées vers un fichier Excel
+            (<em>grand_livre_ate_&lt;date&gt;.xlsx</em>) reprenant programme, formateur, date, durée et statut.
+          </p>
+        </div>
+      </div>
     </section>
 
     <section id="ate-teachers">
-      <span class="badge todo">🚧 Coming soon</span>
-      <h2>ATE — Teachers</h2>
-      <p class="section-intro stub-note">Will cover: internal vs external teachers, linking a teacher to programs.</p>
+      <span class="badge done">✅ Documenté</span>
+      <h2>ATE — Formateurs</h2>
+      <p class="section-intro">
+        Cette page est l'annuaire des formateurs habilités à animer les sessions ATE. On y distingue les
+        formateurs <strong>internes</strong> (issus du personnel) des formateurs <strong>externes</strong>, et
+        on associe chaque formateur aux programmes qu'il peut dispenser.
+      </p>
+
+      <div class="feature">
+        <div>
+          <h3>1. Les indicateurs d'en-tête</h3>
+          <p>
+            Trois compteurs&nbsp;: nombre <strong>total</strong> de formateurs, nombre d'<strong>externes</strong>
+            et nombre d'<strong>actifs</strong>.
+          </p>
+        </div>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>2. Rechercher, filtrer &amp; changer de vue</h3>
+          <p>
+            La recherche porte sur le nom ou l'e-mail. Le filtre de <strong>type</strong> restreint à
+            Tous / Internes / Externes, et un commutateur permet de n'afficher que les formateurs
+            <strong>actifs</strong>. Le sélecteur de vue bascule entre une <strong>table</strong> et une
+            <strong>grille de cartes</strong>.
+          </p>
+        </div>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>3. Lire une fiche formateur</h3>
+          <p>
+            Chaque entrée affiche le nom du formateur, son e-mail, son téléphone, son type (interne / externe)
+            et son état (actif ou non).
+          </p>
+        </div>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>4. Ajouter &amp; associer aux programmes</h3>
+          <p>
+            Le bouton <strong>+</strong> crée un nouveau formateur. En ouvrant le détail d'un formateur, vous
+            l'<strong>associez aux programmes</strong> qu'il est habilité à animer — ce sont ces associations
+            qui déterminent quels formateurs sont proposés lors de la programmation d'une session.
+          </p>
+        </div>
+      </div>
     </section>
 
     <section id="data-import">
-      <span class="badge todo">🚧 Coming soon</span>
-      <h2>Data Import</h2>
-      <p class="section-intro stub-note">Will cover: the 4 Excel importers, column mapping, handling rejected rows.</p>
+      <span class="badge done">✅ Documenté</span>
+      <h2>Import de données</h2>
+      <p class="section-intro">
+        La page Import de données permet d'alimenter Hify en masse à partir de fichiers Excel. Elle se
+        déroule en deux étapes — <strong>Configuration</strong> puis <strong>Importation</strong> — et couvre
+        quatre types de données distincts.
+      </p>
+
+      <div class="feature">
+        <div>
+          <h3>1. Choisir le type d'import</h3>
+          <p>
+            Le menu de droite propose quatre importateurs&nbsp;:
+          </p>
+          <ul>
+            <li><strong>Plan de formation</strong> — intitulés, lieux, durées, quotas par grade, budgets.</li>
+            <li><strong>Personnel</strong> — employés (identifiant, nom, grade, département, statut ATE,
+              dates, diplôme…).</li>
+            <li><strong>Formateurs</strong> — nom, e-mail, téléphone.</li>
+            <li><strong>Programmes récurrents</strong> — nom, heures, récurrence, groupe cible.</li>
+          </ul>
+          <p>Une pastille verte signale les types dont la correspondance des colonnes est déjà valide.</p>
+        </div>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>2. Étape Configuration — la correspondance des colonnes</h3>
+          <p>
+            Pour chaque champ interne de Hify, indiquez le nom de la <strong>colonne Excel</strong>
+            correspondante dans votre fichier. Hify fournit des valeurs par défaut, et le bouton
+            <strong>Réinitialiser</strong> les restaure. La saisie est validée en direct&nbsp;: une colonne
+            <strong>vide</strong> ou utilisée <strong>en double</strong> est signalée en rouge et empêche de
+            continuer. Les correspondances sont mémorisées localement d'une session à l'autre.
+          </p>
+        </div>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>3. Aperçu &amp; validation</h3>
+          <p>
+            La colonne d'<strong>aperçu</strong> montre les premières correspondances champ&nbsp;↔&nbsp;colonne.
+            Une fois la correspondance valide, le bouton <strong>Valider la correspondance</strong> devient
+            actif et fait passer à l'étape d'importation. Tant qu'elle est invalide, le bouton reste désactivé.
+          </p>
+        </div>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>4. Étape Importation</h3>
+          <p>
+            Cette étape ouvre l'importateur du type choisi, où vous téléversez le fichier Excel&nbsp;; Hify
+            applique la correspondance définie et traite les lignes. Le bouton <strong>Retour à la configuration</strong>
+            permet de revenir ajuster la correspondance à tout moment.
+          </p>
+        </div>
+      </div>
     </section>
 
     <section id="settings">
-      <span class="badge todo">🚧 Coming soon</span>
-      <h2>Settings</h2>
-      <p class="section-intro stub-note">Will cover: language toggle, managing the web portal &amp; web users, budget profiles, backup export/import, system logs.</p>
+      <span class="badge done">✅ Documenté</span>
+      <h2>Paramètres</h2>
+      <p class="section-intro">
+        La page Paramètres regroupe les préférences de l'application, l'accès aux modules d'infrastructure,
+        la sauvegarde des données et les opérations sensibles. Elle est organisée en plusieurs sections.
+      </p>
+
+      <div class="feature">
+        <div>
+          <h3>1. Préférences</h3>
+          <ul>
+            <li><strong>Rafraîchissement automatique</strong> — actualise périodiquement les données affichées.</li>
+            <li><strong>Langue de l'interface</strong> — bascule entre <strong>Français</strong> et
+              <strong>Anglais</strong>.</li>
+            <li><strong>Mode de session</strong> — détermine la fréquence de reconnexion (à chaque lancement,
+              une fois par jour…).</li>
+            <li><strong>Masquer les montants</strong> — floute les valeurs monétaires à l'écran (utile en
+              présentation).</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>2. Infrastructure</h3>
+          <p>Des raccourcis vers les modules de configuration avancée&nbsp;:</p>
+          <ul>
+            <li><strong>Portail Web</strong> — bouton <em>Gérer</em> pour administrer le portail et ses
+              utilisateurs (les comptes responsables de département).</li>
+            <li><strong>Profils budgétaires</strong> — bouton <em>Configurer</em> pour gérer les taux
+              journaliers (mission, hébergement) servant au calcul des budgets théoriques.</li>
+            <li><strong>Journaux système</strong> — accès à l'historique des opérations.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>3. Aide &amp; Compte</h3>
+          <p>
+            La section <strong>Aide</strong> ouvre ce guide d'utilisation. La section <strong>Compte</strong>
+            affiche l'utilisateur connecté et son rôle (administrateur ou responsable), avec un bouton de
+            <strong>déconnexion</strong>.
+          </p>
+        </div>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>4. Sauvegarde &amp; restauration</h3>
+          <p>
+            <strong>Exporter la base de données</strong> télécharge une sauvegarde complète de toutes les
+            données. <strong>Restaurer une sauvegarde</strong> recharge l'application à partir d'un fichier
+            exporté précédemment. Les deux opérations demandent une confirmation.
+          </p>
+        </div>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>5. Zone dangereuse</h3>
+          <p>
+            <strong>Réinitialiser la base de données</strong> supprime définitivement toutes les données.
+            L'action est irréversible&nbsp;: une boîte de dialogue de confirmation exige de saisir une phrase
+            exacte avant d'autoriser la suppression. À n'utiliser qu'en toute connaissance de cause —
+            pensez à exporter une sauvegarde au préalable.
+          </p>
+        </div>
+      </div>
     </section>
 
     <section id="web-login">
-      <span class="badge todo">🚧 Coming soon</span>
-      <h2>Web Portal — Manager Login</h2>
-      <p class="section-intro stub-note">Will cover: opening the web portal URL and logging in as a department manager.</p>
+      <span class="badge done">✅ Documenté</span>
+      <h2>Portail Web — Connexion responsable</h2>
+      <p class="section-intro">
+        Le Portail Web est la version navigateur de Hify, destinée aux responsables de département. Il
+        s'ouvre dans un navigateur web ordinaire, ne nécessite aucune installation, et donne une vue en
+        <strong>lecture seule</strong> limitée au département du responsable connecté.
+      </p>
+
+      <div class="feature">
+        <div>
+          <h3>1. Ouvrir le portail</h3>
+          <p>
+            Le responsable accède au portail via l'<strong>adresse (URL)</strong> fournie par l'administrateur.
+            Cette adresse, ainsi que l'activation du portail, se gèrent côté application Bureau dans
+            <em>Paramètres → Portail Web → Gérer</em>.
+          </p>
+        </div>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>2. Se connecter</h3>
+          <p>
+            L'écran de connexion demande un <strong>nom d'utilisateur</strong> et un <strong>mot de passe</strong>.
+            Ces identifiants sont créés par l'administrateur dans l'application Bureau (gestion des utilisateurs
+            Web) et rattachés à un département précis. En cas d'identifiants erronés, un message d'erreur
+            s'affiche.
+          </p>
+        </div>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>3. Portée &amp; sécurité</h3>
+          <p>
+            Une fois connecté, le responsable ne voit que les données de <strong>son département</strong> —
+            aucun accès administrateur, aucune possibilité de modification. Si son compte est désactivé côté
+            Bureau, sa session est automatiquement fermée. Le bouton de <strong>déconnexion</strong> est
+            toujours disponible dans l'en-tête.
+          </p>
+        </div>
+      </div>
     </section>
 
     <section id="web-view">
-      <span class="badge todo">🚧 Coming soon</span>
-      <h2>Web Portal — Manager View</h2>
-      <p class="section-intro stub-note">Will cover: the read-only employee &amp; training views scoped to one department.</p>
+      <span class="badge done">✅ Documenté</span>
+      <h2>Portail Web — Vue responsable</h2>
+      <p class="section-intro">
+        Après connexion, le portail propose deux pages, accessibles depuis l'en-tête&nbsp;: <strong>Personnel</strong>
+        et <strong>Formations</strong>. Toutes deux sont en lecture seule et limitées au département du
+        responsable. L'en-tête affiche également son nom et le bouton de déconnexion.
+      </p>
+
+      <div class="feature">
+        <div>
+          <h3>1. Page Personnel</h3>
+          <p>
+            Liste les employés du département. Deux compteurs indiquent le <strong>total</strong> et le nombre
+            de résultats <strong>filtrés</strong>. Les outils disponibles&nbsp;:
+          </p>
+          <ul>
+            <li><strong>Recherche</strong> — par nom ou spécialité.</li>
+            <li><strong>Grade</strong> — filtre Cadre / Maîtrise / Exécution.</li>
+            <li><strong>Filtre ATE</strong> — n'affiche que les agents ATE actifs.</li>
+            <li><strong>Vue</strong> — bascule entre table et cartes.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>2. Fiche employé</h3>
+          <p>
+            Cliquer sur un employé ouvre sa fiche en lecture seule&nbsp;: informations personnelles, grade,
+            statut ATE et historique de formation — la même information que côté Bureau, sans les actions de
+            modification.
+          </p>
+        </div>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>3. Page Formations</h3>
+          <p>
+            Présente l'activité de formation du département via deux onglets&nbsp;: les <strong>formations
+            planifiées</strong> (avec leur statut&nbsp;: planifiée / en cours / achevée…) et l'<strong>historique
+            de réalisation</strong> (par agent, avec le résultat&nbsp;: achevée / absent / partiel). Des
+            compteurs résument le total, les formations réalisées et celles en cours.
+          </p>
+        </div>
+      </div>
+
+      <div class="feature">
+        <div>
+          <h3>4. Rechercher &amp; filtrer</h3>
+          <p>
+            Chaque onglet dispose de sa propre recherche (par intitulé de formation, ou par agent dans
+            l'historique) et d'un filtre de <strong>statut</strong> / <strong>résultat</strong>. Un compteur
+            indique en permanence le nombre de résultats affichés sur le total.
+          </p>
+        </div>
+      </div>
     </section>
 
   </main>
 </div>
 
 <script>
-  // Highlight the active sidebar link as sections scroll into view
+  // Met en surbrillance le lien actif de la barre latérale au défilement
   const links = Array.from(document.querySelectorAll('.sidebar a'));
   const sections = links
     .map(a => document.querySelector(a.getAttribute('href')))

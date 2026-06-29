@@ -129,6 +129,7 @@ const DepartmentDetailPanel: React.FC<DepartmentDetailPanelProps> = ({ id, onClo
     const internalCount     = deptAssignments.filter(a => trainingById.get(a.training_id)?.is_internal).length;
     const internalizationRatio = totalPlanned > 0 ? (internalCount / totalPlanned) * 100 : 0;
     const ongoingCount      = deptAssignments.filter(a => a.status === "ongoing").length;
+    const plannedCount      = deptAssignments.filter(a => a.status === "planned").length;
     const consolidatedBudget = deptAssignments.reduce((s, a) => s + (a.budget_override || 0), 0);
     const usedBudget         = deptAssignments.filter(a => a.status === "completed").reduce((s, a) => s + (a.budget_override || 0), 0);
     const budgetBurnRate     = consolidatedBudget > 0 ? (usedBudget / consolidatedBudget) * 100 : 0;
@@ -138,7 +139,7 @@ const DepartmentDetailPanel: React.FC<DepartmentDetailPanelProps> = ({ id, onClo
 
     return {
       deptEmployees, totalHeadcount, ateActive, planExecutionRate, internalizationRatio,
-      ongoingCount, consolidatedBudget, usedBudget, budgetBurnRate, gradeCounts,
+      ongoingCount, plannedCount, consolidatedBudget, usedBudget, budgetBurnRate, gradeCounts,
       recentAssignments: deptAssignments.map(a => ({ ...a, training: trainingById.get(a.training_id) })),
     };
   }, [id, employees, assignments, trainings, activeYear]);
@@ -273,8 +274,8 @@ const DepartmentDetailPanel: React.FC<DepartmentDetailPanelProps> = ({ id, onClo
               {/* KPI row */}
               <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 12 }}>
                 <KpiCard icon={<TrendingUp size={15} />} label={t("execution")}  value={`${Math.round(stats?.planExecutionRate || 0)}%`} />
-                <KpiCard icon={<UserCheck  size={15} />} label={t("ateActive")}  value={String(stats?.ateActive || 0)} />
-                <KpiCard icon={<Flame      size={15} />} label={t("ongoing")}    value={String(stats?.ongoingCount || 0)} />
+                <KpiCard icon={<UserCheck  size={15} />} label={t("ate")}      value={String(stats?.ateActive || 0)} />
+                <KpiCard icon={<Flame      size={15} />} label={t("planned")}  value={String(stats?.plannedCount || 0)} />
               </div>
 
               {/* Training sessions */}
@@ -351,7 +352,7 @@ const DepartmentDetailPanel: React.FC<DepartmentDetailPanelProps> = ({ id, onClo
                 {(stats?.ateActive ?? 0) > 0 && (
                   <div style={{ marginTop: 12, paddingTop: 12, borderTop: "1px solid rgba(0,0,0,0.05)", display: "flex", alignItems: "center", gap: 7 }}>
                     <ShieldCheck size={12} style={{ color: "#22c55e" }} />
-                    <span style={{ fontFamily: mono, fontSize: 9, fontWeight: 800, textTransform: "uppercase", color: "#22c55e", letterSpacing: "0.06em" }}>{stats!.ateActive} {t("ateActive")}</span>
+                    <span style={{ fontFamily: mono, fontSize: 9, fontWeight: 800, textTransform: "uppercase", color: "#22c55e", letterSpacing: "0.06em" }}>{stats!.ateActive} {t("ate")}</span>
                   </div>
                 )}
               </div>

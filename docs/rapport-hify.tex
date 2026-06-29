@@ -1,0 +1,650 @@
+% =====================================================================
+%  Rapport Hify — Air Algérie
+%  Compilation :  xelatex rapport-hify.tex   (deux passes pour les renvois)
+% =====================================================================
+\documentclass[11pt,a4paper]{article}
+
+% --- Moteur Unicode + français -------------------------------------
+\usepackage{fontspec}
+\usepackage{polyglossia}
+\setmainlanguage{french}
+% Guillemets « … » (babel fournit \og/\fg, pas polyglossia)
+\providecommand{\og}{«\,}
+\providecommand{\fg}{\,»}
+
+% --- Mise en page ---------------------------------------------------
+\usepackage[a4paper,margin=2.3cm,headsep=14pt]{geometry}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{colortbl}
+\usepackage{ragged2e}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[most]{tcolorbox}
+\usepackage{fontawesome5}
+\usepackage{xcolor}
+\usepackage{hyperref}
+
+% --- Palette Air Algérie -------------------------------------------
+\definecolor{aaRed}{HTML}{E3121E}
+\definecolor{aaRedSoft}{HTML}{FCE7E8}
+\definecolor{aaInk}{HTML}{0F172A}
+\definecolor{aaSlate}{HTML}{334155}
+\definecolor{aaMuted}{HTML}{64748B}
+\definecolor{aaGreen}{HTML}{16A34A}
+\definecolor{aaGreenSoft}{HTML}{E7F6EC}
+\definecolor{aaBlue}{HTML}{1D4ED8}
+\definecolor{aaBlueSoft}{HTML}{E8EEFB}
+\definecolor{aaGraySoft}{HTML}{F1F5F9}
+\definecolor{aaLine}{HTML}{E2E8F0}
+\arrayrulecolor{aaLine}
+
+\hypersetup{
+  colorlinks=true, linkcolor=aaRed, urlcolor=aaRed,
+  pdftitle={Hify — Rapport de présentation}, pdfauthor={Hify}}
+
+% --- Titres de sections --------------------------------------------
+\titleformat{\section}
+  {\Large\bfseries\color{aaRed}}{\thesection.}{0.5em}{}
+\titleformat{\subsection}
+  {\large\bfseries\color{aaInk}}{\thesubsection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{22pt}{8pt}
+\titlespacing*{\subsection}{0pt}{16pt}{6pt}
+
+% --- En-tête / pied de page ----------------------------------------
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{aaLine}\leaders\hrule height \headrulewidth\hfill}}
+\lhead{\footnotesize\textbf{\color{aaRed}HIFY} \textcolor{aaMuted}{\textbar{} Air Algérie}}
+\rhead{\footnotesize\color{aaMuted}Rapport de présentation}
+\cfoot{\footnotesize\color{aaMuted}\thepage}
+
+\setlist[itemize]{leftmargin=1.3em,itemsep=2pt,topsep=3pt}
+\setlist[enumerate]{leftmargin=1.5em,itemsep=3pt,topsep=3pt}
+
+% --- Boîtes « Avant / Avec Hify / Le gain » ------------------------
+\newtcolorbox{boxavant}{enhanced,breakable,sharp corners=downhill,
+  colback=aaGraySoft,colframe=aaMuted,boxrule=0pt,leftrule=3pt,arc=2pt,
+  left=10pt,right=10pt,top=7pt,bottom=7pt,
+  fonttitle=\bfseries\color{white},coltitle=white,
+  title={\faClock\hspace{0.5em}Avant}}
+\newtcolorbox{boxhify}{enhanced,breakable,sharp corners=downhill,
+  colback=aaRedSoft,colframe=aaRed,boxrule=0pt,leftrule=3pt,arc=2pt,
+  left=10pt,right=10pt,top=7pt,bottom=7pt,
+  fonttitle=\bfseries\color{white},coltitle=white,
+  title={\faBolt\hspace{0.5em}Avec Hify}}
+\newtcolorbox{boxgain}{enhanced,breakable,sharp corners=downhill,
+  colback=aaGreenSoft,colframe=aaGreen,boxrule=0pt,leftrule=3pt,arc=2pt,
+  left=10pt,right=10pt,top=7pt,bottom=7pt,
+  fonttitle=\bfseries\color{white},coltitle=white,
+  title={\faCheckCircle\hspace{0.5em}Le gain}}
+
+% --- Boîte « En pratique » (scénario) ------------------------------
+\newtcolorbox{boxscenario}{enhanced,breakable,sharp corners=downhill,
+  colback=aaBlueSoft,colframe=aaBlue,boxrule=0pt,leftrule=3pt,arc=2pt,
+  left=10pt,right=10pt,top=7pt,bottom=7pt,
+  fonttitle=\bfseries\color{white},coltitle=white,
+  title={\faPlayCircle\hspace{0.5em}En pratique}}
+
+% --- Encadré « point clé » -----------------------------------------
+\newtcolorbox{keybox}{enhanced,breakable,colback=white,colframe=aaLine,
+  boxrule=0.8pt,arc=3pt,left=12pt,right=12pt,top=9pt,bottom=9pt}
+
+% --- En-tête de tableau --------------------------------------------
+\newcommand{\hc}[1]{{\color{white}\bfseries #1}}
+\newcommand{\hrow}{\rowcolor{aaRed}}
+
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+\renewcommand{\arraystretch}{1.25}
+
+% =====================================================================
+\begin{document}
+
+% La numérotation commence à 3 (conformément au plan fourni).
+\setcounter{section}{2}
+
+% ---------------------------------------------------------------------
+\section{Hify à l'œuvre}
+
+Cette partie suit le travail réel d'un service de formation, étape par
+étape. Elle ne décrit pas l'application écran par écran : elle part de ce
+que vivent les gestionnaires au quotidien et montre, à chaque fois, ce
+que Hify change concrètement. Pour les cinq moments clés du métier, le
+même triptyque : la situation \emph{avant} Hify, ce que l'application
+apporte, et le gain pour Air Algérie — complété d'un tableau de
+référence et d'un court scénario \og en pratique \fg.
+
+Les cinq moments forment un cycle cohérent : on garde les agents
+conformes, on planifie et on tient les sessions, on construit le plan et
+le budget, on reprend l'historique existant, et l'on pilote l'ensemble.
+Chaque action alimente la suivante, sans ressaisie.
+
+\begin{center}
+\begin{tabularx}{\linewidth}{>{\RaggedRight\bfseries}p{3.1cm}X}
+\hrow \hc{Le moment} & \hc{Ce que Hify met entre vos mains} \\
+\midrule
+Conformité ATE        & Suivi automatique des heures et des échéances, matrice de conformité de tout l'effectif. \\
+Sessions              & Planification fiable, formateur habilité, présence et preuve rattachées à la séance. \\
+Plan \& budget        & Catalogue, affectations par service, coût prévu \emph{vs} réalisé, réaffectation maîtrisée. \\
+Historique            & Reprise des données existantes par import Excel, sans retaper. \\
+Pilotage              & Tableau de bord vivant, vues par période, journal d'audit de toutes les opérations. \\
+\end{tabularx}
+\end{center}
+
+% ====================================================================
+\subsection{Garder chaque ATE conforme}
+
+La conformité des Agents Techniques d'Exploitation (ATE) est une
+obligation à enjeu opérationnel et réglementaire. Elle repose sur des
+\textbf{formations récurrentes} : un volume d'heures à atteindre, à
+renouveler selon une périodicité fixée (par exemple tous les douze ou
+vingt-quatre mois). L'échéance de chaque agent dépend de sa propre date
+d'entrée ; il n'existe donc pas une seule date à surveiller, mais autant
+d'échéances que d'agents. C'est précisément ce qui rend le suivi manuel
+fragile.
+
+\begin{boxavant}
+Le suivi vit dans des tableurs entretenus à la main. Les échéances se
+calculent au cas par cas (date d'entrée + périodicité), les heures
+réalisées se reportent manuellement après chaque session, et les
+justificatifs de présence s'éparpillent dans des classeurs ou des
+dossiers e-mail. Personne n'a, à un instant donné, une vue fiable de
+\emph{l'ensemble} de l'effectif : un agent arrivé à expiration peut
+passer inaperçu jusqu'au contrôle, c'est-à-dire trop tard.
+\end{boxavant}
+
+\begin{boxhify}
+Chaque programme récurrent est défini \emph{une seule fois} : population
+ciblée, heures requises, périodicité en mois. À partir de là, Hify
+génère automatiquement, pour \emph{chaque} agent concerné, une ligne de
+progression individuelle. Il cumule les heures validées en session,
+calcule la date d'échéance à partir de la date d'entrée de l'agent, et
+en déduit un statut \og à jour \fg{} ou \og expiré \fg. Une
+\textbf{matrice de conformité} affiche l'état de tout l'effectif d'un
+seul coup d'œil, et un recalcul complet d'un programme est disponible à
+la demande. Les sessions, la présence agent par agent et les preuves
+jointes alimentent ce suivi sans aucune ressaisie.
+\end{boxhify}
+
+\begin{boxgain}
+Plus aucun agent hors conformité ne passe entre les mailles. L'état de
+conformité est lisible en permanence, par programme et par agent, et le
+dossier justificatif se constitue au fil de l'eau — prêt pour un
+contrôle ou un audit. Le risque réglementaire devient \emph{maîtrisé}
+plutôt que subi, et l'anticipation remplace l'urgence.
+\end{boxgain}
+
+\textbf{Ce que Hify suit, pour chaque agent et chaque programme :}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{>{\RaggedRight\bfseries}p{4.2cm}X}
+\hrow \hc{Élément suivi} & \hc{Rôle dans la conformité} \\
+\midrule
+Heures requises      & Volume à atteindre, défini par le programme. \\
+Heures cumulées      & Total validé en session, mis à jour automatiquement. \\
+Date d'échéance      & Calculée depuis la date d'entrée + la périodicité du programme. \\
+Statut               & \og À jour \fg{} ou \og expiré \fg, recalculable à la demande. \\
+Preuves              & Justificatifs de présence rattachés aux séances. \\
+\end{tabularx}
+\end{center}
+
+\begin{boxscenario}
+Un nouveau contrôleur est affecté au service. Plutôt que de reconstituer
+sa situation à la main, le gestionnaire ouvre la matrice de conformité,
+filtre les agents dont l'échéance approche, et planifie les sessions
+manquantes en quelques minutes. Le jour d'un contrôle, l'état de
+l'effectif et les preuves sont déjà là, à jour.
+\end{boxscenario}
+
+% ====================================================================
+\subsection{Planifier une session sans erreur}
+
+Organiser une session de formation, c'est enchaîner plusieurs gestes
+sensibles : fixer une date et une durée, retenir un formateur
+\emph{habilité} au programme, relever la présence, puis conserver la
+preuve. Chacun de ces gestes, isolé dans un outil différent, est une
+occasion d'erreur.
+
+\begin{boxavant}
+La planification se fait sur un agenda partagé ou un tableur. Rien ne
+garantit que le formateur retenu est bien autorisé à dispenser ce
+programme. La feuille de présence circule sur papier, puis se ressaisit
+ailleurs — avec le risque d'écart entre les deux. Et la preuve (feuille
+signée, attestation) finit rangée \og quelque part \fg, difficile à
+retrouver le jour où on en a besoin.
+\end{boxavant}
+
+\begin{boxhify}
+La session se crée directement sous son programme, avec sa date, sa
+durée, son ordre de séance et son formateur. Et Hify ne propose que les
+formateurs \emph{habilités} sur ce programme : l'erreur d'habilitation
+est écartée à la source. La présence se coche agent par agent, et le
+justificatif se joint directement à la séance. Le formateur recherché
+n'existe pas encore dans le système ? Il se crée \og à la volée \fg,
+sans quitter l'écran de planification. Chaque séance porte enfin un
+statut clair — planifiée, réalisée ou annulée.
+\end{boxhify}
+
+\begin{boxgain}
+Zéro double saisie, zéro formateur non habilité, zéro preuve égarée. La
+séance est tracée de bout en bout, et les heures validées remontent
+\emph{automatiquement} dans la conformité ATE (\S\,3.1). Planifier
+devient un acte simple, fiable et immédiatement exploitable.
+\end{boxgain}
+
+\textbf{Les attributs d'une session :}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{>{\RaggedRight\bfseries}p{3.6cm}X}
+\hrow \hc{Attribut} & \hc{Détail} \\
+\midrule
+Date \& durée        & Date de la séance et durée en minutes. \\
+Ordre de séance      & Position de la séance dans le programme. \\
+Formateur            & Choisi parmi les formateurs habilités (internes ou externes). \\
+Statut               & Planifiée, réalisée ou annulée. \\
+Présence             & Relevée individuellement, agent par agent. \\
+Preuve               & Document justificatif rattaché à la séance. \\
+\end{tabularx}
+\end{center}
+
+\begin{boxscenario}
+Le formateur prévu se désiste la veille. Le gestionnaire ouvre la
+séance, sélectionne un autre formateur — Hify n'affiche que ceux
+habilités au programme —, et confirme. Aucun risque de désigner par
+erreur une personne non autorisée, et la séance reste tracée avec son
+nouvel intervenant.
+\end{boxscenario}
+
+% ====================================================================
+\subsection{Bâtir le plan de formation et arbitrer le budget}
+
+Le plan annuel et son budget sont le cœur du métier : quelles
+formations, pour quel service, à quel coût, et avec quel écart à
+l'arrivée. Hify réunit ces trois questions au même endroit, du
+prévisionnel jusqu'au réalisé.
+
+\begin{boxavant}
+Le catalogue des formations, les affectations par service et les
+estimations de coût se tiennent dans des classeurs séparés. Le budget se
+calcule à part, en appliquant à la main des barèmes (mission, transport,
+hébergement). Une fois la formation passée, le coût réel est rarement
+rapproché du prévisionnel de façon systématique — et l'écart se découvre
+en fin d'exercice, quand il est trop tard pour agir.
+\end{boxavant}
+
+\begin{boxhify}
+Hify réunit le \textbf{catalogue} (formations communes à plusieurs
+services ou spécifiques à un seul, internes ou externes), les
+\textbf{affectations} par service et par exercice, et le \textbf{statut}
+de chaque action tout au long de son cycle de vie. Les barèmes
+journaliers sont saisis une fois comme \emph{profils budgétaires} : le
+coût prévisionnel se calcule alors automatiquement selon les agents
+inscrits. À la clôture, on saisit le coût \emph{réalisé}, ventilé selon
+les quatre rubriques standard. Une jauge prévu / réalisé et un
+indicateur de conformité budgétaire rendent l'écart immédiatement
+lisible.
+\end{boxhify}
+
+\begin{boxgain}
+Le plan et le budget vivent au même endroit, du prévisionnel au réalisé.
+Les arbitrages se font sur des chiffres à jour, et la vue Réalisation
+(filtres mensuel, trimestriel, semestriel, annuel ou personnalisé)
+permet de défendre les écarts en réunion sans reconstruire un tableur.
+\end{boxgain}
+
+\textbf{Le cycle de vie d'une action de formation :}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{>{\RaggedRight\bfseries}p{3.4cm}X}
+\hrow \hc{Statut} & \hc{Signification} \\
+\midrule
+En attente   & Action proposée, pas encore validée. \\
+Approuvée    & Validée et inscrite au plan. \\
+Urgente      & Priorité à traiter rapidement. \\
+Réalisée     & Formation effectuée ; coût réel saisi. \\
+Rejetée      & Écartée du plan. \\
+Annulée      & Retirée après inscription (budget éventuellement réaffecté). \\
+\end{tabularx}
+\end{center}
+
+\textbf{Les quatre rubriques du coût réalisé :}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{>{\RaggedRight\bfseries}p{4.6cm}X}
+\hrow \hc{Rubrique} & \hc{Couvre} \\
+\midrule
+Frais de stage            & Coût pédagogique de la formation. \\
+Frais de mission          & Indemnités de déplacement des agents. \\
+Hébergement \& restauration & Nuitées et repas durant la formation. \\
+Total formation           & Consolidation du coût réel de l'action. \\
+\end{tabularx}
+\end{center}
+
+\paragraph{La réaffectation : traiter l'imprévu sans casser le budget.}
+Il arrive — rarement, mais cela arrive — qu'un service ait besoin en
+cours d'année d'une formation qui n'était pas prévue. Plutôt que de
+demander une rallonge, on peut alors \textbf{réaffecter un budget déjà
+notifié mais non consommé} d'une formation existante vers cette nouvelle
+action, à l'intérieur du même exercice. C'est une situation urgente, qui
+exige une décision rapide et bien documentée. En réunissant sous les
+yeux du gestionnaire le budget notifié, ce qui a réellement été consommé
+et ce qui reste disponible, Hify permet d'identifier la source à
+mobiliser et de réaffecter en confiance. L'action est marquée comme
+réaffectation et tracée dans le journal d'audit (\S\,3.5).
+
+\begin{boxscenario}
+En milieu d'exercice, un besoin de formation imprévu apparaît dans un
+service. Le gestionnaire repère, à l'écran, une action approuvée mais
+non consommée dont le budget peut être libéré, réaffecte le montant vers
+la nouvelle formation, et lance celle-ci sans attendre l'exercice
+suivant. L'opération reste tracée et justifiable.
+\end{boxscenario}
+
+% ====================================================================
+\subsection{Récupérer votre historique sans ressaisie}
+
+Adopter un nouvel outil ne doit jamais signifier repartir d'une page
+blanche ni retaper des années de données. C'est souvent le principal
+frein au changement — Hify le lève dès le premier jour.
+
+\begin{boxavant}
+L'historique des formations, le personnel, les formateurs et les
+programmes existent déjà, mais dispersés dans des fichiers hétérogènes,
+aux formats et aux intitulés de colonnes différents. Les reprendre
+suppose une longue ressaisie, source d'erreurs, coûteuse en temps et
+décourageante avant même d'avoir commencé.
+\end{boxavant}
+
+\begin{boxhify}
+Quatre assistants d'import Excel reprennent vos fichiers existants. Pour
+chacun, la \emph{correspondance des colonnes} est configurable et
+mémorisée : vous indiquez une seule fois quelle colonne de votre fichier
+correspond à quel champ de Hify. L'import est \textbf{validé avant
+exécution}, et les lignes qui posent problème sont signalées plutôt que
+silencieusement perdues. L'historique de formation se rattache ensuite à
+chaque agent, avec son résultat : réalisé, absent ou partiel.
+\end{boxhify}
+
+\begin{boxgain}
+La mise en route part de vos données réelles, pas d'une base vide. La
+reprise se compte en minutes de paramétrage plutôt qu'en semaines de
+saisie, et l'historique individuel de chaque agent est consultable
+immédiatement. L'adhésion des équipes en est d'autant plus facile.
+\end{boxgain}
+
+\textbf{Les quatre assistants d'import :}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{>{\RaggedRight\bfseries}p{4cm}X}
+\hrow \hc{Assistant} & \hc{Données reprises} \\
+\midrule
+Plan de formation     & Intitulé, lieu, durée, quotas par grade, budget. \\
+Personnel             & Nom, spécialité, grade, service, statut ATE, date d'entrée, sous-service, fonction, diplôme. \\
+Formateurs            & Nom, courriel, téléphone. \\
+Programmes récurrents & Nom, population ciblée, heures, périodicité. \\
+\end{tabularx}
+\end{center}
+
+\begin{boxscenario}
+Jour de bascule. Le gestionnaire charge son fichier de personnel,
+ajuste une fois la correspondance des colonnes, lance l'import : les
+lignes valides sont créées, les quelques lignes incomplètes sont
+listées pour correction. En une matinée, l'effectif et son historique
+sont dans Hify.
+\end{boxscenario}
+
+% ====================================================================
+\subsection{Piloter et rendre compte}
+
+Au-delà de la saisie, la direction attend une vision d'ensemble fiable
+et des comptes rendus que l'on n'a pas à fabriquer dans l'urgence. Hify
+sépare clairement ces deux besoins : un \textbf{tableau de bord} pour
+voir, et un \textbf{journal d'audit} pour superviser.
+
+\begin{boxavant}
+Le reporting se fabrique à la demande : on consolide plusieurs tableurs,
+on recopie des chiffres, on met en forme. C'est long, et le résultat est
+figé à l'instant où il est produit. Quant à savoir \emph{qui} a modifié
+\emph{quoi} et \emph{quand}, c'est tout simplement impossible à
+reconstituer.
+\end{boxavant}
+
+\begin{boxhify}
+Un tableau de bord vivant résume l'essentiel en quatre volets :
+effectifs par statut, actions de formation par état, sessions à venir ou
+récentes, et conformité des programmes ATE. La vue Réalisation et les
+rapports déclinent ces chiffres par période. En parallèle, un
+\textbf{journal d'audit} enregistre, horodatée, chaque opération
+sensible de l'application — imports, présences, réaffectations et plus
+largement les créations, modifications et suppressions.
+\end{boxhify}
+
+\begin{boxgain}
+Rendre compte ne demande plus de chantier préalable : les indicateurs
+sont déjà là, à jour et traçables. La direction décide sur une image
+fidèle de l'activité, et chaque action reste \emph{auditable} bien après
+coup.
+\end{boxgain}
+
+\textbf{Les quatre volets du tableau de bord :}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{>{\RaggedRight\bfseries}p{3.2cm}X}
+\hrow \hc{Volet} & \hc{Ce qu'il montre} \\
+\midrule
+Effectifs   & Répartition des agents par statut. \\
+Formation   & Actions de formation par état d'avancement. \\
+Sessions    & Séances à venir et récentes. \\
+Récurrents  & Conformité des programmes ATE en un coup d'œil. \\
+\end{tabularx}
+\end{center}
+
+\paragraph{Le journal d'audit, un second mur de sécurité.}
+Le journal ne sert pas qu'au reporting : c'est une \emph{supervision} de
+tout ce qui se passe dans l'application. Chaque opération y laisse une
+trace horodatée — qui, quoi, quand. Pour l'administrateur, c'est un mur
+de sécurité supplémentaire : si l'application a été utilisée en son
+absence, le journal le révèle. Ces traces sont par ailleurs incluses
+dans les sauvegardes de la base (\S\,4.2), ce qui les rend durables.
+
+\begin{boxscenario}
+À son retour, l'administrateur veut s'assurer que rien n'a été modifié
+à son insu pendant son absence. Il ouvre le journal d'audit, filtre sur
+la période concernée, et lit la liste horodatée des opérations. Aucune
+zone d'ombre : ce qui a été fait est écrit.
+\end{boxscenario}
+
+% ====================================================================
+% ====================================================================
+\section{Une solution fiable et sécurisée}
+
+La confiance ne se décrète pas. Hify a été conçu pour que les bonnes
+personnes accèdent aux bonnes données, que rien ne se perde, et que
+l'exploitation reste simple — sans serveur ni administrateur système
+dédié. Cette partie détaille ces quatre garanties.
+
+% ----------------------------------------------------------------
+\subsection{Chaque gestionnaire à sa place : les accès par rôle}
+
+Hify distingue deux usages clairement séparés, avec deux niveaux d'accès
+différents :
+
+\begin{itemize}
+  \item \textbf{L'administration (poste de gestion)} dispose de
+        l'application de bureau complète : création et modification des
+        données, plans, budgets, sessions, imports et sauvegardes.
+  \item \textbf{Les responsables de service} accèdent, via un portail
+        web en \emph{lecture seule}, uniquement aux données de
+        \emph{leur} service : leurs agents, leurs formations, leurs
+        historiques. Ils consultent, mais ne modifient pas.
+\end{itemize}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{>{\RaggedRight\bfseries}p{3.6cm}p{2.8cm}X}
+\hrow \hc{Rôle} & \hc{Accès} & \hc{Périmètre} \\
+\midrule
+Administrateur     & Application de bureau, lecture/écriture & Toutes les données. \\
+Responsable de service & Portail web, lecture seule & Son service uniquement. \\
+\end{tabularx}
+\end{center}
+
+\begin{keybox}
+Techniquement, chaque compte de service est cloisonné : l'authentification
+s'appuie sur un jeton signé (JWT) portant l'identité de l'utilisateur et
+son service, et les mots de passe sont stockés sous forme chiffrée
+(bcrypt). Un responsable ne peut donc, en aucun cas, consulter les
+données d'un autre service.
+\end{keybox}
+
+% ----------------------------------------------------------------
+\subsection{Vos données protégées : sauvegarde et restauration}
+
+Toutes les données de Hify vivent dans un fichier unique. Depuis l'écran
+Paramètres, l'administrateur peut à tout moment :
+
+\begin{itemize}
+  \item \textbf{Exporter} une sauvegarde complète au format JSON : toutes
+        les tables, dans un fichier daté et versionné ;
+  \item \textbf{Restaurer} une sauvegarde, l'opération s'exécutant de
+        façon \emph{atomique} — un remplacement intégral en une seule
+        transaction : soit tout est restauré, soit rien ne change. Il n'y
+        a pas d'état intermédiaire incohérent.
+\end{itemize}
+
+\begin{keybox}
+Concrètement : une copie régulière de la sauvegarde sur une clé ou un
+dossier réseau suffit à mettre vos données à l'abri. En cas de besoin,
+la restauration ramène l'application dans un état parfaitement cohérent,
+sans demi-mesure — y compris le journal d'audit, lui aussi inclus dans
+la sauvegarde.
+\end{keybox}
+
+% ----------------------------------------------------------------
+\subsection{Aucune infrastructure à gérer}
+
+Hify embarque sa propre base de données : un moteur léger, contenu dans
+un \emph{seul fichier}. Il n'y a \textbf{ni serveur de base de données à
+installer, ni cloud à souscrire, ni administrateur système à mobiliser}.
+L'application fonctionne sur le poste de gestion ; le portail de
+consultation, lui aussi, se lance et s'arrête depuis l'application, sur
+votre propre réseau.
+
+\begin{boxgain}
+Pas de coût d'infrastructure récurrent, pas de dépendance à un
+prestataire d'hébergement, et surtout : vos données restent chez vous,
+sur vos postes et votre réseau. Un atout décisif pour une organisation
+publique soucieuse de souveraineté et de maîtrise de ses informations.
+\end{boxgain}
+
+% ----------------------------------------------------------------
+\subsection{Une application légère et rapide}
+
+Hify est une \textbf{application de bureau native} (technologie Tauri,
+cœur écrit en Rust), et non une lourde application web déguisée en
+logiciel. L'empreinte sur le poste est réduite et le démarrage rapide.
+La base étant locale et \emph{indexée}, les recherches, listes et
+tableaux s'affichent sans latence perceptible ; l'interface conserve par
+ailleurs en mémoire les données déjà chargées pour éviter les
+allers-retours inutiles.
+
+\begin{keybox}
+Le résultat : un outil réactif sur du matériel ordinaire, qui s'installe
+et s'ouvre comme n'importe quelle application bureautique — sans
+configuration technique pour l'utilisateur final.
+\end{keybox}
+
+% ====================================================================
+% ====================================================================
+\section{Déploiement, formation et évolutions}
+
+Une bonne solution doit aussi être simple à mettre en place, à prendre
+en main, et capable d'évoluer. Cette dernière partie décrit le chemin,
+de l'installation aux prochaines étapes.
+
+% ----------------------------------------------------------------
+\subsection{Mise en place sur vos postes}
+
+Le déploiement est volontairement simple et se déroule en quelques
+étapes :
+
+\begin{enumerate}
+  \item Installation de l'application de bureau sur le ou les postes de
+        gestion ;
+  \item Reprise de l'existant via les assistants d'import Excel
+        (personnel, formateurs, plan, programmes) — des modèles de
+        fichiers prêts à remplir sont fournis ;
+  \item Paramétrage initial : services, profils budgétaires et
+        programmes récurrents ATE ;
+  \item Ouverture, si souhaité, du portail de consultation et création
+        des comptes par service.
+\end{enumerate}
+
+Aucune migration manuelle n'est nécessaire : la base se met à niveau
+d'elle-même au premier lancement.
+
+\begin{center}
+\begin{tabularx}{\linewidth}{>{\RaggedRight\bfseries}p{3cm}X>{\itshape}p{4cm}}
+\hrow \hc{Phase} & \hc{Activité} & \hc{Résultat} \\
+\midrule
+Installation & Pose de l'application sur les postes de gestion & Application prête à l'emploi. \\
+Reprise      & Import des fichiers existants & Données réelles en place. \\
+Paramétrage  & Services, barèmes, programmes ATE & Conformité et budget actifs. \\
+Ouverture    & Comptes de consultation par service & Responsables autonomes. \\
+\end{tabularx}
+\end{center}
+
+% ----------------------------------------------------------------
+\subsection{Formation et accompagnement}
+
+La prise en main est rapide grâce à une interface en français et à des
+parcours guidés. L'accompagnement prévu comprend :
+
+\begin{itemize}
+  \item un \textbf{guide utilisateur} et un \textbf{guide d'import Excel}
+        pas à pas ;
+  \item des \textbf{modèles de fichiers} prêts à remplir pour la reprise
+        des données ;
+  \item une \textbf{session de prise en main} avec les gestionnaires,
+        menée directement sur leurs propres données ;
+  \item un \textbf{accompagnement} sur les premières clôtures de plan et
+        de budget, moments où les questions concrètes apparaissent.
+\end{itemize}
+
+L'objectif est l'autonomie : à l'issue de l'accompagnement, les équipes
+maîtrisent le cycle complet décrit en partie 3.
+
+% ----------------------------------------------------------------
+\subsection{Feuille de route : les prochaines étapes}
+
+Hify est déjà opérationnel sur l'ensemble du cycle décrit dans ce
+rapport. Les évolutions envisagées prolongent cette base sans la
+remettre en cause :
+
+\begin{itemize}
+  \item \textbf{Alertes d'échéance} : notifications anticipées avant
+        l'expiration de conformité d'un agent ATE, pour passer
+        définitivement de la réaction à l'anticipation ;
+  \item \textbf{Exports de rapports} prêts à diffuser (PDF / Excel)
+        depuis le tableau de bord et la vue Réalisation ;
+  \item \textbf{Tableaux de bord enrichis} : tendances pluriannuelles et
+        comparaisons entre services ;
+  \item \textbf{Renforcement de la sécurité} : durcissement des accès du
+        portail et gestion plus fine des droits ;
+  \item \textbf{Multilingue étendu}, au-delà du français, selon les
+        besoins des sites.
+\end{itemize}
+
+\vspace{6pt}
+\begin{keybox}
+\centering
+\textbf{\color{aaRed}Hify} transforme la gestion de la formation et de la
+conformité ATE en un processus fiable, traçable et sans ressaisie —
+sans infrastructure à gérer, et avec vos données qui restent chez vous.
+\end{keybox}
+
+\end{document}

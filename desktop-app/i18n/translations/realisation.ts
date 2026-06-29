@@ -1,6 +1,13 @@
 export type RealisationTranslation = {
   title: string;
   titleAccent: string;
+  titleAccents: {
+    mois: string;
+    trimestre: string;
+    semestre: string;
+    annee: string;
+    custom: string;
+  };
   loading: string;
   type: string;
   from: string;
@@ -59,6 +66,13 @@ export type RealisationTranslation = {
 export const REALISATION_EN: RealisationTranslation = {
   title: "Realisation",
   titleAccent: "Monthly",
+  titleAccents: {
+    mois: "Monthly",
+    trimestre: "Quarterly",
+    semestre: "Half-yearly",
+    annee: "Annual",
+    custom: "Custom",
+  },
   loading: "Loading data…",
   type: "Type",
   from: "From",
@@ -118,6 +132,13 @@ export const REALISATION_EN: RealisationTranslation = {
 export const REALISATION_FR: RealisationTranslation = {
   title: "Réalisation",
   titleAccent: "Mensuelle",
+  titleAccents: {
+    mois: "Mensuelle",
+    trimestre: "Trimestrielle",
+    semestre: "Semestrielle",
+    annee: "Annuelle",
+    custom: "Personnalisée",
+  },
   loading: "Chargement des données…",
   type: "Type",
   from: "De",

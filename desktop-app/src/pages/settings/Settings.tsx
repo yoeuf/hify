@@ -456,7 +456,26 @@ export default function SettingsPage() {
 
             {/* ── Footer ────────────────────────────────────────────────── */}
             <div className="border-t border-[var(--border)] pt-8 pb-6">
-              {/* reserved for future footer content */}
+              <div className="flex flex-col items-center gap-3 text-center">
+                <span className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--text-muted)]">
+                  <span className="text-[var(--accent-crimson)]">hify</span> — created by
+                </span>
+                <div className="flex flex-col items-center gap-0.5">
+                  {[
+                    "Belhadj Yacine Otmane",
+                    "Mehenni Youcef Islam",
+                    "Fares Ahcene",
+                    "Toumi Islem Fateh",
+                  ].map(name => (
+                    <span key={name} className="text-[13px] font-semibold text-[var(--text-primary)]">
+                      {name}
+                    </span>
+                  ))}
+                </div>
+                <span className="text-[11px] text-[var(--text-muted)]">
+                  Students of USTHB
+                </span>
+              </div>
             </div>
 
           </Stack>

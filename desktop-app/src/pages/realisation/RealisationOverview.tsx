@@ -527,7 +527,7 @@ const RealisationPage: React.FC = () => {
         {/* Header */}
         <header className="flex-none">
           <Heading level={1}>
-            {t("title")} <span className="text-[var(--accent-crimson)]">{t("titleAccent")}</span>
+            {t("title")} <span className="text-[var(--accent-crimson)]">{t(`titleAccents.${period}` as any)}</span>
           </Heading>
         </header>
 
